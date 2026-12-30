@@ -5,6 +5,9 @@ import { initializeTheme } from '@/hooks/use-appearance';
 import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
 import SettingsLayout from '@/layouts/settings/layout';
+import StoreLayout from '@/layouts/store/store-layout';
+import AccountLayout from '@/layouts/account/account-layout';
+import AdminLayout from '@/layouts/admin/admin-layout';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
@@ -19,6 +22,16 @@ void createInertiaApp({
             case name.startsWith('settings/'):
             case name.startsWith('teams/'):
                 return [AppLayout, SettingsLayout];
+            case name.startsWith('errors/'):
+                return null;
+            case name.startsWith('admin/'):
+                return AdminLayout;
+            case name.startsWith('account/'):
+                return [StoreLayout, AccountLayout];
+            case name.startsWith('storefront/'):
+            case name.startsWith('cart/'):
+            case name.startsWith('checkout/'):
+                return StoreLayout;
             default:
                 return AppLayout;
         }
@@ -37,5 +50,4 @@ void createInertiaApp({
     },
 });
 
-// This will set light / dark mode on load...
 initializeTheme();

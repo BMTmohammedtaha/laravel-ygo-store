@@ -30,6 +30,10 @@ Table per `DATABASE_DESIGN.md` §4.7. Defaults seeded idempotently (`updateOrCre
 until flushed), `set()`/`setMany()` persist + `Cache::forget`, `all()` for shared props. No cache
 tags (database cache driver). Never cache user-specific data.
 
+The settings service supplies defaults when a row is missing, so existing environments do not need
+to run the seeder before Inertia pages can render. `setMany()` wraps writes in one transaction and
+invalidates the settings cache once after the transaction succeeds.
+
 `StoreSettingSeeder` must be safe to run repeatedly; tests use `RefreshDatabase` and call the
 service with explicit DB rows rather than relying on seeded state.
 
@@ -39,7 +43,8 @@ service with explicit DB rows rather than relying on seeded state.
   uses `NumberFormatter` (intl extension available) with fallback to `sprintf('%s%.2f', ...)`.
 - TS: `formatMoney(cents: number, currency: string, locale = 'en-US')` using `Intl.NumberFormat`
   with `style: 'currency'`, `minimumFractionDigits: 2`; never divide in business logic, only for
-  display formatting.
+  display formatting. Locale strings from settings accept either `en_US` or `en-US` and normalize
+  underscores before calling the browser formatter.
 - `formatPercentFromBps(bps)` for admin coupon display (e.g. `1500 → 15%`).
 
 ## Design tokens (direction)
@@ -101,6 +106,20 @@ report via Laravel logger with context (route, user id) without secrets.
 
 Use `cn()` from `@/lib/utils`; no business calculations inside components.
 
+Component behavior:
+
+- `PriceDisplay` formats integer cents and shows the original price only when it exceeds the
+  current price.
+- `ConditionBadge` uses semantic status tones for NM/LP, MP/HP and DMG, with a neutral fallback;
+  `RarityBadge` uses the gold semantic palette.
+- `StockBadge` classifies zero or fewer as out of stock, positive quantities through the threshold
+  as low stock, and larger quantities as in stock. Passing `threshold={null}` disables the low-stock
+  state.
+- `Pagination` consumes Laravel paginator `links` (whose URLs already preserve query strings),
+  marks the active page accessibly and renders unavailable links as disabled text.
+- `SectionHeading`, `EmptyState`, and `StoreBreadcrumbs` accept React content for secondary copy,
+  actions, icons, and titles. Breadcrumb links are optional for the current page.
+
 ## No new dependencies
 
 Everything uses Laravel 13, existing shadcn components, `intl`/`NumberFormatter`, and GD later.
@@ -114,3 +133,8 @@ If a dependency becomes necessary, stop and record an ADR first.
   named routes before TypeScript checks in CI.
 - Do not cache `store` settings in a way that breaks tests (`RefreshDatabase` + cache array store is
   default in tests; still flush in seeder).
+
+## Verification status
+
+Frontend build, TypeScript, frontend lint, PHP lint, and PHPStan pass. Feature tests and the
+light/dark contrast review remain pending; see `TESTING.md` for recorded results.

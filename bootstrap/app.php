@@ -8,6 +8,8 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -29,4 +31,56 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        $exceptions->context(fn () => [
+            'route' => request()->route()?->getName(),
+            'user_id' => request()->user()?->id,
+        ]);
+
+        $exceptions->render(function (Throwable $e, Request $request) {
+            if ($request->expectsJson() || $request->is('api/*')) {
+                return null;
+            }
+
+            $status = 500;
+
+            if ($e instanceof HttpExceptionInterface) {
+                $status = $e->getStatusCode();
+            }
+
+            $mapped = [403, 404, 419, 429, 500, 503];
+
+            if (! in_array($status, $mapped, true)) {
+                if (config('app.debug') === true) {
+                    return null;
+                }
+            }
+
+            $messages = [
+                403 => 'You don\'t have permission to access this page.',
+                404 => 'The page you\'re looking for doesn\'t exist.',
+                419 => 'Your session has expired. Please refresh the page.',
+                429 => 'Too many requests. Please slow down.',
+                500 => 'Something went wrong on our side. Please try again later.',
+                503 => 'The service is temporarily unavailable. Please try again later.',
+            ];
+
+            $titles = [
+                403 => 'Access Denied',
+                404 => 'Page Not Found',
+                419 => 'Page Expired',
+                429 => 'Too Many Requests',
+                500 => 'Server Error',
+                503 => 'Service Unavailable',
+            ];
+
+            $message = $messages[$status] ?? $messages[500];
+            $title = $titles[$status] ?? $titles[500];
+
+            return Inertia::render('errors/error', [
+                'status' => $status,
+                'title' => $title,
+                'message' => $message,
+            ])->toResponse($request)->setStatusCode($status);
+        });
     })->create();

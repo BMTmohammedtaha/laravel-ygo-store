@@ -2,6 +2,20 @@
 
 ## Automated Tests
 
+**Current result:** frontend build, TypeScript, frontend lint, PHP lint, and PHPStan pass. The
+feature tests below are present but were not run in this implementation pass. Do not treat the phase
+as accepted until the suite passes and the manual checks are recorded.
+
+| Check | Result |
+|---|---|
+| `npm run types:check` | Pass |
+| `npm run check` | Pass — 106 files formatted, 100 linted |
+| `npm run build` | Pass — existing optional `fontaine` notice and large app chunk warning |
+| `composer lint:check` | Pass |
+| `composer types:check` | Pass — 0 errors |
+| `composer test` | Not run |
+| Manual light/dark contrast and auth/settings regression | Not run |
+
 ### Settings & money (Unit/Feature)
 
 - `StoreSettingService` returns seeded defaults when no row exists; casts bool/int/json correctly.
@@ -31,8 +45,8 @@
 2. `store` shared prop present on existing Inertia pages with correct currency/name; legacy props
    unchanged.
 3. Error pages render for 403/404/419/429/500/503 in HTML, JSON preserved for JSON clients.
-4. Base components exist at documented paths with typed props; `PriceDisplay` formats cents without
-   floating-point math; badges map condition/rarity/stock values correctly (type-checked).
+4. Base components exist at documented paths with typed props; `PriceDisplay` accepts integer cents
+   and formats them for display; badges map condition/rarity/stock values correctly (type-checked).
 5. `StoreLayout`, `AccountLayout`, `AdminLayout` components compile and are reachable through
    resolver rules for future page prefixes; **no temporary/fake routes or placeholder pages were
    added**.

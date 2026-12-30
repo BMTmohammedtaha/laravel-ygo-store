@@ -1,7 +1,7 @@
 # Progress Tracker
 
-> Last updated: 2026-12-30 (Phase 00 complete; ad-hoc pending-purchase slice delivered; awaiting approval for Phase 01)
-> Current phase: **Phase 00 — work complete; ad-hoc pending-purchase lifecycle implemented outside phase order**
+> Last updated: 2026-12-31 (Phase 01 implementation underway; acceptance checks pending)
+> Current phase: **Phase 01 — foundation and design system implementation complete; verification pending**
 > Store feature phases remain unstarted; see §1 for the ad-hoc slice.
 
 ## 1. Status Snapshot
@@ -11,7 +11,7 @@
 | Discovery completed | Yes — full project inspection, baseline checks, risk list |
 | Architecture / DB / roadmap / ADRs | Approved by owner 2026-12-30; O-01…O-07 resolved (`docs/DECISIONS.md`) |
 | Phase docs | All 13 folders × 4 docs complete (52 files) |
-| Application code changes | Phase 00 baseline remediation plus ad-hoc pending-purchase lifecycle slice (catalog/cart/checkout/order/admin models, migrations, services, routes and Inertia pages; see ADR-024). Other store phases not started |
+| Application code changes | Phase 00 baseline remediation, ad-hoc pending-purchase lifecycle slice (ADR-024), and Phase 01 foundation implementation. Later phase work remains unstarted |
 | Ad-hoc feature | **Implemented** — purchase holds card/product as `pending_purchase` and hides them publicly until admin approve/cancel; approve decrements stock, cancel restores |
 | Roadmap approval | **Approved** (2026-12-30) |
 | Test suite | **Pass** — 105 tests, 461 assertions (96 baseline + 9 pending-purchase lifecycle) |
@@ -26,8 +26,8 @@
 
 | Phase | Name | Status | Completion notes |
 |---|---|---|---|
-| 00 | Project Discovery and Architecture | Awaiting approval (work complete) | Docs approved; baseline remediation done; 96 tests + all static checks pass; completion report delivered |
-| 01 | Foundation and Design System | Not started | Blocked by Phase 00 approval |
+| 00 | Project Discovery and Architecture | Complete | Docs approved; baseline remediation done; completion report delivered |
+| 01 | Foundation and Design System | In progress | Implementation is present; frontend build, TypeScript/lint, PHP lint and PHPStan pass. Tests and manual checks pending |
 | 02 | Authentication and User Management | Not started | Redirect behavior updated for approved O-02/O-05 |
 | 03 | Database and Product Catalog | Not started | |
 | 04 | Admin Dashboard and Product Management | Not started | Includes `/admin` landing for admins (O-05) |
@@ -82,7 +82,6 @@ Status vocabulary: `Not started`, `In progress`, `Blocked`, `Awaiting approval`,
 | Issue | Owner | Resolution |
 |---|---|---|
 | PHP `redis` extension API mismatch warning (local) | Environment | Not used (database cache/queue/session); fix local extension if desired, do not require redis |
-| No git repo | Owner | Recommend `git init` + baseline commit before Phase 01 |
 | Fresh `npm run build` needs network to `fonts.bunny.net` | Environment/CI | First attempt timed out, retry succeeded and cached locally; keep network available in CI or switch to local/Fontsource font later if offline builds matter |
 | Build warnings (optional `fontaine` missing; `app` chunk >500 kB) | Later phases | Non-blocking; revisit asset splitting/font optimization in Phase 11 |
 | `docs/**` excluded from `vp check` lint/format | Tooling | Docs are hand-maintained; avoids formatter churn |
@@ -90,15 +89,15 @@ Status vocabulary: `Not started`, `In progress`, `Blocked`, `Awaiting approval`,
 
 ## 7. Next Action
 
-1. Owner reviews Phase 00 completion report and (optionally) decides git init/baseline commit and
-   final store name.
-2. On approval, start **Phase 01 only** (`phase-01-foundation-and-design-system`), run its tests and
-   checks, update docs/PROGRESS, present completion report, and wait for approval before Phase 02.
+1. Run the Phase 01 automated test suite.
+2. Complete the light/dark contrast and existing auth/settings regression checks.
+3. Record results, then present the Phase 01 completion report and wait for approval before Phase 02.
 
 ## 8. Change Log
 
 | Date | Change |
 |---|---|
+| 2026-12-31 | Phase 01 implementation: settings foundation, typed money helpers, shared Inertia store props, error handling, brand tokens, layout shells and reusable store components. Frontend build/type/lint and PHP lint/PHPStan pass; tests and manual acceptance checks remain pending. |
 | 2026-12-30 | Project inspected; global docs + all 13 phase doc sets completed; schema additions documented (`imports`, image thumb paths, `payments.refunded_amount_cents`, `orders.restocked_at`, `/card-sets`, contact recipient key); no code modified. |
 | 2026-12-30 | Owner approved architecture/DB/roadmap/ADRs and resolved O-01…O-07. |
 | 2026-12-30 | Phase 00 baseline remediation: `npm install` + build, `withoutVite()` in `Tests\TestCase`, PHPStan memory limit in composer script, `docs/**` ignored by `vp check`, storage link, `APP_NAME="YGO Store"`; 96 tests + lint/Larastan/TS/vp checks pass. Awaiting approval for Phase 01. |
