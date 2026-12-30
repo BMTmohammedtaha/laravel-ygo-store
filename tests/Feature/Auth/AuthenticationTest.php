@@ -10,6 +10,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Inertia\Testing\AssertableInertia as Assert;
+use Laravel\Fortify\Contracts\TwoFactorLoginResponse;
 use Laravel\Fortify\Features;
 /* @chisel-passkeys */
 use Laravel\Passkeys\Contracts\PasskeyLoginResponse;
@@ -59,11 +60,26 @@ class AuthenticationTest extends TestCase
         ]);
 
         $this->assertAuthenticated();
-        $response->assertRedirect(route('dashboard'));
+        $response->assertRedirect(route('home'));
+    }
+
+    public function test_login_preserves_the_intended_destination(): void
+    {
+        $user = User::factory()->create();
+        $destination = route('profile.edit');
+
+        $this->get($destination)->assertRedirect(route('login'));
+
+        $response = $this->post(route('login.store'), [
+            'email' => $user->email,
+            'password' => 'password',
+        ]);
+
+        $response->assertRedirect($destination);
     }
 
     /* @chisel-passkeys */
-    public function test_passkey_login_response_redirects_to_the_current_team_dashboard(): void
+    public function test_passkey_login_response_redirects_to_the_storefront(): void
     {
         $user = User::factory()->create();
 
@@ -76,11 +92,25 @@ class AuthenticationTest extends TestCase
         $jsonResponse = app(PasskeyLoginResponse::class)->toResponse($request);
 
         $this->assertSame(
-            route('dashboard', ['current_team' => $user->personalTeam()->slug]),
+            route('home'),
             $jsonResponse->getData()->redirect,
         );
     }
     /* @end-chisel-passkeys */
+
+    /* @chisel-2fa */
+    public function test_two_factor_login_response_falls_back_to_the_storefront(): void
+    {
+        $user = User::factory()->create();
+        $request = Request::create(route('two-factor.login', absolute: false), 'POST');
+        $request->setLaravelSession($this->app['session.store']);
+        $request->setUserResolver(fn () => $user);
+
+        $response = app(TwoFactorLoginResponse::class)->toResponse($request);
+
+        $this->assertSame(route('home'), $response->getTargetUrl());
+    }
+    /* @end-chisel-2fa */
 
     /* @chisel-2fa */
     public function test_users_with_two_factor_enabled_are_redirected_to_two_factor_challenge()

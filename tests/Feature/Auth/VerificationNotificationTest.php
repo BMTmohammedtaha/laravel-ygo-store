@@ -30,11 +30,9 @@ class VerificationNotificationTest extends TestCase
         Notification::fake();
 
         $user = User::factory()->create();
-        $team = $user->personalTeam();
-
         $this->actingAs($user)
             ->post(route('verification.send'))
-            ->assertRedirect("/{$team->slug}/dashboard");
+            ->assertRedirect(route('home'));
 
         Notification::assertNothingSent();
     }

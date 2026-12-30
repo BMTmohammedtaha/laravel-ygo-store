@@ -6,6 +6,7 @@ use App\Actions\Teams\CreateTeam;
 use App\Concerns\PasswordValidationRules;
 use App\Concerns\ProfileValidationRules;
 use App\Models\User;
+use App\Services\Auth\RoleProvisioner;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Laravel\Fortify\Contracts\CreatesNewUsers;
@@ -14,10 +15,10 @@ class CreateNewUser implements CreatesNewUsers
 {
     use PasswordValidationRules, ProfileValidationRules;
 
-    public function __construct(private CreateTeam $createTeam)
-    {
-        //
-    }
+    public function __construct(
+        private CreateTeam $createTeam,
+        private RoleProvisioner $roles,
+    ) {}
 
     /**
      * Validate and create a newly registered user.
@@ -39,6 +40,7 @@ class CreateNewUser implements CreatesNewUsers
             ]);
 
             $this->createTeam->handle($user, $user->name."'s Team", isPersonal: true);
+            $user->assignRole($this->roles->ensure('customer'));
 
             return $user;
         });

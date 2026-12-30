@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\User;
+use App\Support\PermissionCatalog;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -35,7 +36,15 @@ class AppServiceProvider extends ServiceProvider
     {
         Date::use(CarbonImmutable::class);
 
-        Gate::before(fn (User $user): ?bool => $user->isAdmin() ? true : null);
+        Gate::before(function (User $user, string $ability): ?bool {
+            if ($user->isAdmin()) {
+                return true;
+            }
+
+            return PermissionCatalog::contains($ability)
+                ? $user->hasPermission($ability)
+                : null;
+        });
 
         DB::prohibitDestructiveCommands(
             app()->isProduction(),

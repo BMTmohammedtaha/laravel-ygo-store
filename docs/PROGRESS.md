@@ -1,7 +1,7 @@
 # Progress Tracker
 
-> Last updated: 2026-12-31 (Phase 01 implementation underway; acceptance checks pending)
-> Current phase: **Phase 01 — foundation and design system implementation complete; verification pending**
+> Last updated: 2026-12-31 (Phase 02 implementation complete; automated acceptance checks pass)
+> Current phase: **Phase 02 — authentication and user management complete; manual browser smoke pending**
 > Store feature phases remain unstarted; see §1 for the ad-hoc slice.
 
 ## 1. Status Snapshot
@@ -11,10 +11,10 @@
 | Discovery completed | Yes — full project inspection, baseline checks, risk list |
 | Architecture / DB / roadmap / ADRs | Approved by owner 2026-12-30; O-01…O-07 resolved (`docs/DECISIONS.md`) |
 | Phase docs | All 13 folders × 4 docs complete (52 files) |
-| Application code changes | Phase 00 baseline remediation, ad-hoc pending-purchase lifecycle slice (ADR-024), and Phase 01 foundation implementation. Later phase work remains unstarted |
+| Application code changes | Phase 00 baseline remediation, ad-hoc pending-purchase lifecycle slice (ADR-024), and completed Phase 01/02 foundations |
 | Ad-hoc feature | **Implemented** — purchase holds card/product as `pending_purchase` and hides them publicly until admin approve/cancel; approve decrements stock, cancel restores |
 | Roadmap approval | **Approved** (2026-12-30) |
-| Test suite | **Pass** — 105 tests, 461 assertions (96 baseline + 9 pending-purchase lifecycle) |
+| Test suite | **Pass** — 133 tests, 699 assertions |
 | Static checks | **Pass** — Pint, Larastan level 7 (0 errors), `tsc --noEmit`, `vp check` |
 | Frontend deps installed | Yes — 236 packages; `package-lock.json` created |
 | Frontend build | **Pass** — `public/build/manifest.json` present (needs network to `fonts.bunny.net` on fresh builds) |
@@ -27,8 +27,8 @@
 | Phase | Name | Status | Completion notes |
 |---|---|---|---|
 | 00 | Project Discovery and Architecture | Complete | Docs approved; baseline remediation done; completion report delivered |
-| 01 | Foundation and Design System | In progress | Implementation is present; frontend build, TypeScript/lint, PHP lint and PHPStan pass. Tests and manual checks pending |
-| 02 | Authentication and User Management | Not started | Redirect behavior updated for approved O-02/O-05 |
+| 01 | Foundation and Design System | In progress | Implementation and automated checks pass; manual contrast/browser review pending |
+| 02 | Authentication and User Management | In progress | RBAC, admin bootstrap, redirects and auth branding implemented; automated gates pass; browser smoke pending |
 | 03 | Database and Product Catalog | Not started | |
 | 04 | Admin Dashboard and Product Management | Not started | Includes `/admin` landing for admins (O-05) |
 | 05 | Public Storefront | Not started | Includes legal draft templates (O-07) |
@@ -73,9 +73,9 @@ Status vocabulary: `Not started`, `In progress`, `Blocked`, `Awaiting approval`,
 - Laravel 13.50.0 / PHP 8.5.14 runtime (composer requires ^8.3)
 - 7 migrations, 4 app models (`User`, `Team`, `Membership`, `TeamInvitation`) + Fortify passkey model
 - 59 registered routes (Fortify auth + starter + teams/settings)
-- 96 PHPUnit test methods in `tests/` (Auth, Settings, Teams, Dashboard, Example)
+- 132 PHPUnit test methods in `tests/` (Auth, Authorization, Console, Settings, Teams and domain features)
 - ~45 shadcn/ui components, 4 layouts, 14 pages (welcome, dashboard, auth, settings, teams)
-- No git repository; no README
+- Git repository available; README status unchanged from project baseline
 
 ## 6. Known Issues / Notes
 
@@ -89,15 +89,15 @@ Status vocabulary: `Not started`, `In progress`, `Blocked`, `Awaiting approval`,
 
 ## 7. Next Action
 
-1. Run the Phase 01 automated test suite.
-2. Complete the light/dark contrast and existing auth/settings regression checks.
-3. Record results, then present the Phase 01 completion report and wait for approval before Phase 02.
+1. Complete the Phase 02 manual browser smoke checks in `TESTING.md`.
+2. Present the Phase 02 completion report and wait for approval before Phase 03.
 
 ## 8. Change Log
 
 | Date | Change |
 |---|---|
-| 2026-12-31 | Phase 01 implementation: settings foundation, typed money helpers, shared Inertia store props, error handling, brand tokens, layout shells and reusable store components. Frontend build/type/lint and PHP lint/PHPStan pass; tests and manual acceptance checks remain pending. |
+| 2026-12-31 | Phase 02 implementation: global roles/permissions, admin authorization, store user fields, customer registration role, safe admin bootstrap command, storefront Fortify redirects, and store-branded auth shell. Full suite passes (133 tests, 699 assertions); frontend and PHP checks pass. Browser smoke checks remain. |
+| 2026-12-31 | Phase 01 implementation: settings foundation, typed money helpers, shared Inertia store props, error handling, brand tokens, layout shells and reusable store components. Frontend build/type/lint, PHP lint/PHPStan and full test suite pass. Manual visual checks remain. |
 | 2026-12-30 | Project inspected; global docs + all 13 phase doc sets completed; schema additions documented (`imports`, image thumb paths, `payments.refunded_amount_cents`, `orders.restocked_at`, `/card-sets`, contact recipient key); no code modified. |
 | 2026-12-30 | Owner approved architecture/DB/roadmap/ADRs and resolved O-01…O-07. |
 | 2026-12-30 | Phase 00 baseline remediation: `npm install` + build, `withoutVite()` in `Tests\TestCase`, PHPStan memory limit in composer script, `docs/**` ignored by `vp check`, storage link, `APP_NAME="YGO Store"`; 96 tests + lint/Larastan/TS/vp checks pass. Awaiting approval for Phase 01. |

@@ -136,5 +136,5 @@ If a dependency becomes necessary, stop and record an ADR first.
 
 ## Verification status
 
-Frontend build, TypeScript, frontend lint, PHP lint, and PHPStan pass. Feature tests and the
-light/dark contrast review remain pending; see `TESTING.md` for recorded results.
+Frontend build, TypeScript, frontend lint, PHP lint, PHPStan, and the full test suite pass. Manual
+light/dark contrast and browser regression review remain pending; see `TESTING.md`.

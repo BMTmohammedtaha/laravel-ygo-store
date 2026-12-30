@@ -1,13 +1,18 @@
 <?php
 
+use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SetTeamUrlDefaults;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
@@ -26,6 +31,10 @@ return Application::configure(basePath: dirname(__DIR__))
             AddLinkHeadersForPreloadedAssets::class,
             SetTeamUrlDefaults::class,
         ]);
+
+        $middleware->alias([
+            'admin' => EnsureAdmin::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
@@ -38,7 +47,13 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $exceptions->render(function (Throwable $e, Request $request) {
-            if ($request->expectsJson() || $request->is('api/*')) {
+            if (
+                $e instanceof AuthenticationException
+                || $e instanceof ValidationException
+                || $e instanceof HttpResponseException
+                || $request->expectsJson()
+                || $request->is('api/*')
+            ) {
                 return null;
             }
 
@@ -46,6 +61,8 @@ return Application::configure(basePath: dirname(__DIR__))
 
             if ($e instanceof HttpExceptionInterface) {
                 $status = $e->getStatusCode();
+            } elseif ($e instanceof AuthorizationException) {
+                $status = $e->status() ?? 403;
             }
 
             $mapped = [403, 404, 419, 429, 500, 503];

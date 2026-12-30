@@ -20,6 +20,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 #[Fillable(['name', 'label', 'description', 'is_system'])]
 class Role extends Model
 {
+    public const ADMIN = 'admin';
+
+    public const CUSTOMER = 'customer';
+
     /** @use HasFactory<RoleFactory> */
     use HasFactory;
 
@@ -29,6 +33,14 @@ class Role extends Model
     public function permissions(): BelongsToMany
     {
         return $this->belongsToMany(Permission::class);
+    }
+
+    /**
+     * @return BelongsToMany<User, $this>
+     */
+    public function users(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class);
     }
 
     protected function casts(): array

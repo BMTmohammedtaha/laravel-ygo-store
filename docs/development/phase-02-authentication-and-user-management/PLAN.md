@@ -48,12 +48,13 @@ tests green, with post-login redirects updated per approved O-02/O-05.
 ## Approach
 
 1. Add migrations + models + seeder + `User` methods; write unit tests for role/permission checks.
-2. Register `Gate::before` in `AppServiceProvider` (or a dedicated `AuthServiceProvider` if
-   preferred; keep provider list unchanged unless needed) and middleware alias in `bootstrap/app.php`.
+2. Register permission-aware `Gate::before` behavior in `AppServiceProvider` and the `admin`
+   middleware alias in `bootstrap/app.php`; use the alias in the existing admin route group.
 3. Update `CreateNewUser` transaction to attach the customer role; keep validation and team creation.
-4. Add `store:create-admin` command; test via Laravel Prompts test helpers.
+4. Add `store:create-admin` command with hidden Symfony console password prompts; test via Laravel
+   Artisan command helpers.
 5. Update `UserFactory` for consistent roles; ensure existing tests remain green.
-6. Verify with a test-only route registered inside tests (no production probe/placeholder route).
+6. Verify with a test-only route registered inside tests; do not add a production probe route.
 7. Lightly brand auth pages (title/description/logo text) without touching Fortify endpoints.
 
 ## Deliverables
@@ -78,7 +79,8 @@ tests green, with post-login redirects updated per approved O-02/O-05.
 
 ## Exit Criteria
 
-- All 96 existing tests pass (redirect assertions updated only for approved O-05).
+- The complete existing and new test suite passes (133 tests, 699 assertions; redirect assertions
+  updated only for approved O-05).
 - Post-login/registration/2FA/passkey/verification redirects land on `/` (or the intended URL);
   Teams routes/dashboard still work.
 - RBAC tests pass: admin has all permissions; customer has none; `Gate::before` works; unknown role

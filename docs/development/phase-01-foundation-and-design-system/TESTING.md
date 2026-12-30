@@ -2,9 +2,8 @@
 
 ## Automated Tests
 
-**Current result:** frontend build, TypeScript, frontend lint, PHP lint, and PHPStan pass. The
-feature tests below are present but were not run in this implementation pass. Do not treat the phase
-as accepted until the suite passes and the manual checks are recorded.
+**Current result:** automated checks pass, including the full 133-test suite. Manual light/dark
+contrast and browser regression checks remain pending.
 
 | Check | Result |
 |---|---|
@@ -13,7 +12,7 @@ as accepted until the suite passes and the manual checks are recorded.
 | `npm run build` | Pass — existing optional `fontaine` notice and large app chunk warning |
 | `composer lint:check` | Pass |
 | `composer types:check` | Pass — 0 errors |
-| `composer test` | Not run |
+| `composer test` | Pass — 133 tests, 699 assertions |
 | Manual light/dark contrast and auth/settings regression | Not run |
 
 ### Settings & money (Unit/Feature)
