@@ -311,3 +311,23 @@
   admin CRUD/advanced restrictions UI in Phase 09.
 - **Consequences**: Avoids premature admin UI; checkout totals remain authoritative; tests cover
   valid/invalid/expired/limit-reached coupons and tampering.
+
+## ADR-024 — Pending purchase hold lifecycle
+
+- **Status**: Accepted (implemented 2026-12-30, ahead of phase order)
+- **Context**: A purchased card must not remain publicly available while an order awaits admin
+  approval, but stock should not be decremented until the sale is confirmed. The existing
+  `cards` table had no lifecycle status, and `ProductStatus` had no pending-purchase state.
+- **Decision**: Add `cards.status` (`active`, `pending_purchase`, `archived`; default `active`)
+  and `ProductStatus::PendingPurchase`. Checkout creates the order as `pending` without changing
+  stock, sets purchased products and their linked cards to `pending_purchase`, and public scopes
+  only expose active products and cards (a product whose linked card is not `active` is hidden).
+  Admin approval transitions `pending -> confirmed`, decrements stock through `InventoryService`
+  (`sale`), and restores product/card availability only when no other pending order references
+  them. Admin cancellation of a pending order restores availability without a stock movement;
+  cancelling a confirmed order restocks through `InventoryService` (`cancellation`) and restores
+  availability. Repeated transitions are rejected with `InvalidOrderTransitionException`.
+- **Consequences**: Requires admin resolution before a held card becomes public again; stock is
+  reserved by pending order items and validated at checkout and approval; checkout blocks a second
+  purchase while the first is pending. Lifecycle is covered by
+  `tests/Feature/PendingPurchaseLifecycleTest.php` (9 tests).

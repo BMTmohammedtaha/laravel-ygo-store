@@ -1,8 +1,8 @@
 # Progress Tracker
 
-> Last updated: 2026-12-30 (Phase 00 complete; awaiting approval for Phase 01)
-> Current phase: **Phase 00 — work complete, awaiting approval to start Phase 01**
-> Store feature code (domain models/migrations/routes/pages) has not been started.
+> Last updated: 2026-12-30 (Phase 00 complete; ad-hoc pending-purchase slice delivered; awaiting approval for Phase 01)
+> Current phase: **Phase 00 — work complete; ad-hoc pending-purchase lifecycle implemented outside phase order**
+> Store feature phases remain unstarted; see §1 for the ad-hoc slice.
 
 ## 1. Status Snapshot
 
@@ -11,15 +11,16 @@
 | Discovery completed | Yes — full project inspection, baseline checks, risk list |
 | Architecture / DB / roadmap / ADRs | Approved by owner 2026-12-30; O-01…O-07 resolved (`docs/DECISIONS.md`) |
 | Phase docs | All 13 folders × 4 docs complete (52 files) |
-| Application code changes | Phase 00 baseline remediation only: `tests/TestCase.php` (`withoutVite()`), `composer.json` (PHPStan memory limit), `vite.config.ts` (exclude `docs/**` from `vp check`), `.env`/`.env.example` (`APP_NAME="YGO Store"`). No store feature code |
+| Application code changes | Phase 00 baseline remediation plus ad-hoc pending-purchase lifecycle slice (catalog/cart/checkout/order/admin models, migrations, services, routes and Inertia pages; see ADR-024). Other store phases not started |
+| Ad-hoc feature | **Implemented** — purchase holds card/product as `pending_purchase` and hides them publicly until admin approve/cancel; approve decrements stock, cancel restores |
 | Roadmap approval | **Approved** (2026-12-30) |
-| Baseline test suite | **Pass** — 96 tests, 344 assertions |
-| Static checks | **Pass** — Pint, Larastan level 7 (0 errors), `tsc --noEmit`, `vp check`, `composer ci:check` |
+| Test suite | **Pass** — 105 tests, 461 assertions (96 baseline + 9 pending-purchase lifecycle) |
+| Static checks | **Pass** — Pint, Larastan level 7 (0 errors), `tsc --noEmit`, `vp check` |
 | Frontend deps installed | Yes — 236 packages; `package-lock.json` created |
 | Frontend build | **Pass** — `public/build/manifest.json` present (needs network to `fonts.bunny.net` on fresh builds) |
 | Storage link | Present (`public/storage -> storage/app/public`) |
-| Git repository | Not initialized (owner decision; recommended before Phase 01) |
-| Local DB | SQLite, 7 starter migrations run, 0 users, 0 teams |
+| Git repository | Initialized (`main`, baseline commit `e49cce1`) |
+| Local DB | SQLite; run `php artisan migrate` to apply the pending-purchase migrations locally |
 
 ## 2. Phase Status
 
@@ -101,3 +102,4 @@ Status vocabulary: `Not started`, `In progress`, `Blocked`, `Awaiting approval`,
 | 2026-12-30 | Project inspected; global docs + all 13 phase doc sets completed; schema additions documented (`imports`, image thumb paths, `payments.refunded_amount_cents`, `orders.restocked_at`, `/card-sets`, contact recipient key); no code modified. |
 | 2026-12-30 | Owner approved architecture/DB/roadmap/ADRs and resolved O-01…O-07. |
 | 2026-12-30 | Phase 00 baseline remediation: `npm install` + build, `withoutVite()` in `Tests\TestCase`, PHPStan memory limit in composer script, `docs/**` ignored by `vp check`, storage link, `APP_NAME="YGO Store"`; 96 tests + lint/Larastan/TS/vp checks pass. Awaiting approval for Phase 01. |
+| 2026-12-30 | Ad-hoc pending-purchase lifecycle (ADR-024): cards/products set to `pending_purchase` and hidden after checkout; admin approve/cancel restores availability; approve/cancel-confirmed adjusts stock via `InventoryService`; 9 lifecycle tests added (105 tests total, all checks passing). |

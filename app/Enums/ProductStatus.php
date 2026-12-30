@@ -1,0 +1,28 @@
+<?php
+
+namespace App\Enums;
+
+enum ProductStatus: string
+{
+    case Draft = 'draft';
+    case Active = 'active';
+    case PendingPurchase = 'pending_purchase';
+    case Archived = 'archived';
+
+    /** @return list<string> */
+    public static function values(): array
+    {
+        return array_map(static fn (self $value): string => $value->value, self::cases());
+    }
+
+    /** @return list<string> */
+    public static function publicValues(): array
+    {
+        return [self::Active->value];
+    }
+
+    public function isPurchasable(): bool
+    {
+        return $this === self::Active;
+    }
+}

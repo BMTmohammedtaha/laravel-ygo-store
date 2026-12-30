@@ -150,8 +150,9 @@ maintained on save); `slug` string unique; `card_type` string(40) index (enum `C
 unsigned tinyint; `atk` nullable integer (null when undefined, e.g. `?`); `def` nullable integer
 (null for Link monsters / not applicable); `archetype_id` nullable FK archetypes nullOnDelete;
 `card_text` nullable text; `description` nullable text; `image_path` nullable string;
-`image_thumb_path` nullable string; `image_source_url` nullable string(2048); timestamps.
-Indexes: `[card_type, attribute]`, `[level]`, `[atk]`, `[def]`, `[archetype_id]`.
+`image_thumb_path` nullable string; `image_source_url` nullable string(2048);
+`status` string(30) default `active` (`active`, `pending_purchase`, `archived`); timestamps.
+Indexes: `[card_type, attribute]`, `[level]`, `[atk]`, `[def]`, `[archetype_id]`, `[status]`.
 Unique card identity is not enforced by name (different card artworks/names could collide);
 imports use `(name, card_type)` matching with explicit mapping.
 
@@ -440,6 +441,9 @@ Indexes: `[user_id, created_at]`, `[subject_type, subject_id]`, `[event]`.
    generated on create; slugs unique and regenerated/validated on rename.
 9. `order_addresses` has at most one `shipping` and one `billing` row; billing row is only created
    when billing differs from shipping (policy in `PlaceOrder`).
+10. A pending-purchase order hides its card and linked products publicly (`cards.status =
+    pending_purchase`, `products.status = pending_purchase`) until the order is approved or
+    cancelled; only active cards/products are publicly visible (ADR-024).
 
 ## 8. Query & Index Strategy
 
