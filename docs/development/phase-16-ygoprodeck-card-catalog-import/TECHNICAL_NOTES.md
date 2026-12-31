@@ -20,6 +20,7 @@
 
 - Added nullable unique `cards.ygoprodeck_id`, plus nullable `scale` and JSON `link_markers` fields. These preserve stable provider identity and Pendulum/Link data.
 - `/admin/products/ygoprodeck/search` and `/admin/products/ygoprodeck/stage` are permission-gated and throttled. Search returns bounded card/printing metadata; staging re-fetches the selected card and keeps provider data in a user-scoped, two-hour cache token.
+- The provider's `cardsetsinfo.php` response is a single JSON object for a matched printing, while `cardinfo.php` uses a `{data: [...]}` response. The API client accepts both response shapes.
 - Final single-card product submission consumes the staged token inside the existing product transaction. It creates/reuses the card, archetype, set, rarity, language-specific printing, and single-product detail. Existing local card fields are only filled where null, protecting merchant edits.
 - Set-code lookup replaces/inserts a recognized language segment with `EN` for `cardsetsinfo.php`. The staged local code and selected language remain distinct and are used for `CardPrinting.set_code`, `language_id`, and `card_number`.
 - `CardSet.code` uses the printing code prefix and `CardSet.name` uses the provider printing's set name. `cardsets.php` metadata is matched by set name and prefix; `tcg_date` and `num_of_cards` fill release date and card count when available. `CardPrinting` stores the complete local code, suffix/card number (preserving leading zeroes), rarity, language, and admin-selected edition.

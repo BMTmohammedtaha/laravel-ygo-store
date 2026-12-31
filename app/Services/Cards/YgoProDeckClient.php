@@ -96,6 +96,12 @@ class YgoProDeckClient
                 return array_values(array_filter($payload['data'], 'is_array'));
             }
 
+            // cardsetsinfo.php returns a single printing as an object, unlike
+            // cardinfo.php which returns a {data: [...]} envelope.
+            if (is_array($payload) && isset($payload['id']) && (isset($payload['set_code']) || isset($payload['name']))) {
+                return [$payload];
+            }
+
             if (is_array($payload) && isset($payload['error'])) {
                 return [];
             }
