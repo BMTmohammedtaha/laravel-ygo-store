@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\ProductStatus;
+use App\Enums\ProductType;
 use App\Models\Banner;
 use App\Models\Card;
 use App\Models\CardCondition;
@@ -27,13 +28,23 @@ class StorefrontPhaseFiveTest extends TestCase
         $product = Product::factory()->create(['is_featured' => true]);
         Banner::query()->create(['title' => 'Current banner', 'image_path' => 'banner.webp', 'placement' => 'home_hero', 'is_active' => true]);
         Banner::query()->create(['title' => 'Future banner', 'image_path' => 'future.webp', 'placement' => 'home_hero', 'is_active' => true, 'starts_at' => now()->addDay()]);
-        HomepageSection::query()->create(['type' => 'featured_products', 'title' => 'Featured for real', 'is_active' => true]);
+        HomepageSection::query()->create(['type' => 'featured_products', 'title' => 'Featured for real', 'is_active' => true, 'sort_order' => 0]);
+        $card = Card::factory()->create(['name' => 'Popular card']);
+        $printing = CardPrinting::factory()->create(['card_id' => $card->id]);
+        $single = Product::factory()->create(['type' => ProductType::Single, 'stock_quantity' => 2]);
+        ProductSingleDetail::query()->create([
+            'product_id' => $single->id,
+            'card_printing_id' => $printing->id,
+            'condition_id' => CardCondition::factory()->create()->id,
+        ]);
+        HomepageSection::query()->create(['type' => 'popular_cards', 'title' => 'Popular cards', 'is_active' => true, 'sort_order' => 1]);
 
         $this->get('/')->assertOk()->assertInertia(fn (Assert $page) => $page
             ->component('storefront/home')
             ->has('banners', 1)
             ->where('banners.0.title', 'Current banner')
-            ->where('sections.0.items.0.id', $product->id));
+            ->where('sections.0.items.0.id', $product->id)
+            ->where('sections.1.items.0.id', $card->id));
     }
 
     public function test_catalog_filters_products_and_excludes_non_active_rows(): void
