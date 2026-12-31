@@ -13,6 +13,7 @@ use App\Exceptions\InsufficientStockException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreProductRequest;
 use App\Http\Requests\Admin\UpdateProductRequest;
+use App\Models\Archetype;
 use App\Models\CardCondition;
 use App\Models\CardPrinting;
 use App\Models\CardSet;
@@ -38,7 +39,7 @@ class ProductController extends Controller
 {
     public function index(Request $request): InertiaResponse
     {
-        $query = Product::query()->with('category')->withCount('images');
+        $query = Product::query()->with(['category', 'primaryImage', 'singleDetail.cardPrinting.card'])->withCount('images');
         if ($request->boolean('archived')) {
             $query->onlyTrashed();
         }
@@ -73,6 +74,10 @@ class ProductController extends Controller
                 'type' => $product->type->value, 'status' => $product->status->value, 'price_cents' => $product->price_cents,
                 'stock_quantity' => $product->stock_quantity, 'availability' => $product->availability()->value,
                 'category' => $product->category?->name, 'images_count' => $product->images_count,
+                'image_path' => $product->primaryImage?->thumb_path ?? $product->primaryImage?->path
+                    ?? $product->singleDetail?->cardPrinting?->card?->image_thumb_path
+                    ?? $product->singleDetail?->cardPrinting?->card?->image_path,
+                'image_alt' => $product->primaryImage?->alt ?: $product->name,
                 'deleted_at' => $product->deleted_at?->toIso8601String(),
             ]),
             'filters' => $request->only(['type', 'status', 'category_id', 'featured', 'search', 'sort', 'archived']),
@@ -157,18 +162,24 @@ class ProductController extends Controller
         return back()->with('success', 'Stock updated.');
     }
 
-    public function bulk(Request $request, ArchiveProduct $archive): RedirectResponse
+    public function bulk(Request $request, ArchiveProduct $archive, InventoryService $inventory): RedirectResponse
     {
         $data = $request->validate([
             'ids' => ['required', 'array', 'min:1', 'max:200'], 'ids.*' => ['integer', 'distinct', 'exists:products,id'],
-            'action' => ['required', Rule::in(['activate', 'draft', 'archive', 'change_category', 'adjust_price'])],
+            'action' => ['required', Rule::in(['activate', 'draft', 'archive', 'change_category', 'adjust_price', 'set_quantity', 'set_status'])],
             'category_id' => ['required_if:action,change_category', 'nullable', 'exists:product_categories,id'],
             'adjustment_type' => ['required_if:action,adjust_price', Rule::in(['fixed', 'percent'])],
             'adjustment_value' => ['required_if:action,adjust_price', 'numeric', 'min:0', 'max:1000000'],
             'direction' => ['required_if:action,adjust_price', Rule::in(['increase', 'decrease'])],
+            'quantity' => ['required_if:action,set_quantity', 'integer', 'between:0,1000000'],
+            'status' => ['required_if:action,set_status', Rule::in(array_values(array_diff(ProductStatus::values(), [ProductStatus::Archived->value])))],
         ]);
-        $products = Product::query()->whereIn('id', $data['ids'])->get();
-        DB::transaction(function () use ($products, $data, $archive): void {
+        $count = count($data['ids']);
+        DB::transaction(function () use ($data, $archive, $inventory, $request, $count): void {
+            $products = Product::query()->whereIn('id', $data['ids'])->orderBy('id')->lockForUpdate()->get();
+            if ($products->count() !== $count) {
+                throw ValidationException::withMessages(['ids' => 'One or more selected products are archived or no longer available. Refresh the list and try again.']);
+            }
             foreach ($products as $product) {
                 match ((string) $data['action']) {
                     'activate' => $product->update(['status' => ProductStatus::Active]),
@@ -176,13 +187,15 @@ class ProductController extends Controller
                     'archive' => $archive->handle($product),
                     'change_category' => $product->update(['category_id' => $data['category_id']]),
                     'adjust_price' => $this->adjustPrice($product, $data),
+                    'set_quantity' => $inventory->setStock($product, (int) $data['quantity'], InventoryMovementType::Adjustment, 'Bulk quantity update', null, $request->user()),
+                    'set_status' => $product->update(['status' => ProductStatus::from((string) $data['status'])]),
                     default => null,
                 };
             }
         });
-        app(ActivityLogger::class)->log('product.bulk_updated', 'Bulk product update', null, ['action' => $data['action'], 'count' => $products->count()]);
+        app(ActivityLogger::class)->log('product.bulk_updated', 'Bulk product update', null, ['action' => $data['action'], 'count' => $count]);
 
-        return back()->with('success', $products->count().' products updated.');
+        return back()->with('success', $count.' products updated.');
     }
 
     public function export(ProductExport $export): StreamedResponse
@@ -236,6 +249,7 @@ class ProductController extends Controller
             'conditions' => CardCondition::query()->orderBy('sort_order')->get(['id', 'name', 'abbreviation']),
             'sets' => CardSet::query()->orderBy('name')->get(['id', 'name', 'code']),
             'languages' => Language::query()->where('is_active', true)->orderBy('sort_order')->get(['id', 'name', 'code']),
+            'archetypes' => Archetype::query()->orderBy('name')->get(['id', 'name']),
         ];
     }
 

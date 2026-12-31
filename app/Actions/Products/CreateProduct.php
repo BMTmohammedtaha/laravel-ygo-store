@@ -5,6 +5,8 @@ namespace App\Actions\Products;
 use App\Enums\InventoryMovementType;
 use App\Enums\ProductType;
 use App\Models\AccessoryDetail;
+use App\Models\Archetype;
+use App\Models\CardPrinting;
 use App\Models\Deck;
 use App\Models\DeckCard;
 use App\Models\LotDetail;
@@ -36,11 +38,7 @@ class CreateProduct
             $detail = $data['type'];
             // Detail payload is removed from common fields before Product construction.
             match (ProductType::from($detail)) {
-                ProductType::Single => ProductSingleDetail::query()->create([
-                    'product_id' => $product->id,
-                    'card_printing_id' => $typeData['card_printing_id'],
-                    'condition_id' => $typeData['condition_id'],
-                ]),
+                ProductType::Single => $this->createSingle($product, $typeData),
                 ProductType::Deck => $this->createDeck($product, $typeData, $deckCards),
                 ProductType::Set => ProductSetDetail::query()->create(['product_id' => $product->id] + $typeData),
                 ProductType::Sealed => SealedProductDetail::query()->create(['product_id' => $product->id] + $typeData),
@@ -56,6 +54,42 @@ class CreateProduct
 
             return $product->load(['singleDetail', 'deck.deckCards', 'setDetail', 'sealedDetail', 'lotDetail', 'accessoryDetail']);
         });
+    }
+
+    /** @param array<string, mixed> $detail */
+    private function createSingle(Product $product, array $detail): void
+    {
+        $printingId = (int) $detail['card_printing_id'];
+        $archetypeId = $detail['archetype_id'] ?? null;
+        $newArchetypeName = trim((string) ($detail['new_archetype_name'] ?? ''));
+        unset($detail['archetype_id'], $detail['new_archetype_name']);
+
+        ProductSingleDetail::query()->create([
+            'product_id' => $product->id,
+            'card_printing_id' => $printingId,
+            'condition_id' => $detail['condition_id'],
+        ]);
+
+        if ($archetypeId === null && $newArchetypeName === '') {
+            return;
+        }
+
+        $printing = CardPrinting::query()->with('card')->lockForUpdate()->findOrFail($printingId);
+        if ($newArchetypeName !== '') {
+            $normalized = $this->normalizeArchetypeName($newArchetypeName);
+            $archetype = Archetype::query()->lockForUpdate()->get()->first(
+                fn (Archetype $item): bool => $this->normalizeArchetypeName($item->name) === $normalized,
+            );
+            $archetype ??= Archetype::query()->create(['name' => $newArchetypeName]);
+            $archetypeId = $archetype->id;
+        }
+
+        $printing->card->update(['archetype_id' => $archetypeId]);
+    }
+
+    private function normalizeArchetypeName(string $name): string
+    {
+        return mb_strtolower(trim(preg_replace('/\s+/u', ' ', $name) ?? $name));
     }
 
     /**

@@ -13,6 +13,8 @@ type ProductRow = {
     availability: string;
     category: string | null;
     images_count: number;
+    image_path: string | null;
+    image_alt: string;
     deleted_at: string | null;
 };
 type Page<T> = {
@@ -41,6 +43,8 @@ export default function ProductsIndex({
         adjustment_type: 'fixed' | 'percent';
         adjustment_value: number;
         direction: 'increase' | 'decrease';
+        quantity: number;
+        status: string;
     }>({
         ids: [],
         action: 'activate',
@@ -48,6 +52,8 @@ export default function ProductsIndex({
         adjustment_type: 'fixed',
         adjustment_value: 0,
         direction: 'increase',
+        quantity: 0,
+        status: 'active',
     });
     const filter = (key: string, value: string) =>
         router.get(
@@ -215,7 +221,38 @@ export default function ProductsIndex({
                         <option value="archive">Archive</option>
                         <option value="change_category">Change category</option>
                         <option value="adjust_price">Adjust price</option>
+                        <option value="set_quantity">Set stock quantity</option>
+                        <option value="set_status">Change status</option>
                     </select>
+                    {bulk.data.action === 'set_quantity' && (
+                        <label className="text-sm">
+                            Quantity
+                            <input
+                                aria-label="Bulk stock quantity"
+                                type="number"
+                                min="0"
+                                max="1000000"
+                                step="1"
+                                value={bulk.data.quantity}
+                                onChange={(event) =>
+                                    bulk.setData('quantity', Number(event.target.value))
+                                }
+                                className="ml-2 w-28 rounded-md border bg-background px-3 py-2"
+                            />
+                        </label>
+                    )}
+                    {bulk.data.action === 'set_status' && (
+                        <select
+                            aria-label="Bulk product status"
+                            value={bulk.data.status}
+                            onChange={(event) => bulk.setData('status', event.target.value)}
+                            className="rounded-md border bg-background px-3 py-2 text-sm"
+                        >
+                            <option value="draft">Draft</option>
+                            <option value="active">Active</option>
+                            <option value="pending_purchase">Pending purchase</option>
+                        </select>
+                    )}
                     {bulk.data.action === 'change_category' && (
                         <select
                             aria-label="Bulk category"
@@ -290,6 +327,11 @@ export default function ProductsIndex({
                     >
                         Apply to {selected.length} selected
                     </button>
+                    {Object.keys(bulk.errors).length > 0 && (
+                        <span role="alert" className="text-sm text-destructive">
+                            {Object.values(bulk.errors).join(' ')}
+                        </span>
+                    )}
                     <span className="text-sm text-muted-foreground">
                         {products.total} products
                     </span>
@@ -353,17 +395,37 @@ export default function ProductsIndex({
                                         />
                                     </td>
                                     <td className="p-3">
-                                        <Link
-                                            className="font-medium hover:underline"
-                                            href={`/admin/products/${product.ulid}`}
-                                        >
-                                            {product.name}
-                                        </Link>
-                                        <div className="text-xs text-muted-foreground">
-                                            {product.sku}
-                                            {product.category
-                                                ? ` · ${product.category}`
-                                                : ''}
+                                        <div className="flex items-center gap-3">
+                                            {product.image_path ? (
+                                                <img
+                                                    src={`/storage/${product.image_path}`}
+                                                    alt={product.image_alt}
+                                                    className="h-12 w-12 shrink-0 rounded border object-cover"
+                                                    loading="lazy"
+                                                />
+                                            ) : (
+                                                <div
+                                                    role="img"
+                                                    aria-label={`No image for ${product.name}`}
+                                                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded border bg-muted text-[10px] text-muted-foreground"
+                                                >
+                                                    No image
+                                                </div>
+                                            )}
+                                            <div>
+                                                <Link
+                                                    className="font-medium hover:underline"
+                                                    href={`/admin/products/${product.ulid}`}
+                                                >
+                                                    {product.name}
+                                                </Link>
+                                                <div className="text-xs text-muted-foreground">
+                                                    {product.sku}
+                                                    {product.category
+                                                        ? ` · ${product.category}`
+                                                        : ''}
+                                                </div>
+                                            </div>
                                         </div>
                                     </td>
                                     <td className="p-3 capitalize">

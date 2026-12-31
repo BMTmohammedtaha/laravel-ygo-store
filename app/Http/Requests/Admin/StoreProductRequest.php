@@ -14,9 +14,14 @@ class StoreProductRequest extends FormRequest
 {
     protected function prepareForValidation(): void
     {
+        $detail = (array) $this->input('detail', []);
+        if (isset($detail['new_archetype_name']) && is_string($detail['new_archetype_name'])) {
+            $detail['new_archetype_name'] = trim(preg_replace('/\s+/u', ' ', $detail['new_archetype_name']) ?? $detail['new_archetype_name']);
+        }
         $this->merge([
             'price_cents' => $this->toCents($this->input('price')),
             'original_price_cents' => $this->filled('original_price') ? $this->toCents($this->input('original_price')) : null,
+            'detail' => $detail,
         ]);
     }
 
@@ -63,7 +68,12 @@ class StoreProductRequest extends FormRequest
         ];
 
         foreach (match ($type) {
-            'single' => ['card_printing_id' => ['required', 'integer', 'exists:card_printings,id'], 'condition_id' => ['required', 'integer', 'exists:card_conditions,id']],
+            'single' => [
+                'card_printing_id' => ['required', 'integer', 'exists:card_printings,id'],
+                'condition_id' => ['required', 'integer', 'exists:card_conditions,id'],
+                'archetype_id' => ['nullable', 'integer', 'exists:archetypes,id'],
+                'new_archetype_name' => ['nullable', 'string', 'max:255'],
+            ],
             'deck' => ['format' => ['nullable', 'string', 'max:50'], 'deck_description' => ['nullable', 'string']],
             'set' => ['card_set_id' => ['required', 'integer', 'exists:card_sets,id'], 'includes_full_set' => ['boolean'], 'notes' => ['nullable', 'string']],
             'sealed' => ['card_set_id' => ['nullable', 'integer', 'exists:card_sets,id'], 'sealed_type' => ['required', Rule::in(['booster_box', 'booster_pack', 'tin', 'structure_deck', 'special_edition', 'other'])], 'language_id' => ['required', 'integer', 'exists:languages,id'], 'edition' => ['required', Rule::in(['first_edition', 'unlimited', 'limited'])], 'release_date' => ['nullable', 'date'], 'manufacturer' => ['nullable', 'string', 'max:255']],
@@ -93,6 +103,9 @@ class StoreProductRequest extends FormRequest
                 if ($duplicateQuery->exists()) {
                     $validator->errors()->add('detail.condition_id', 'A listing already exists for this printing and condition.');
                 }
+            }
+            if ($type === 'single' && ! empty($detail['archetype_id']) && trim((string) ($detail['new_archetype_name'] ?? '')) !== '') {
+                $validator->errors()->add('detail.new_archetype_name', 'Choose an existing archetype or enter a new name, not both.');
             }
             foreach ((array) $this->input('deck_cards', []) as $index => $row) {
                 if (isset($row['card_printing_id'], $row['card_id']) && ! CardPrinting::query()->whereKey($row['card_printing_id'])->where('card_id', $row['card_id'])->exists()) {

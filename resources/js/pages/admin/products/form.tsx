@@ -79,6 +79,7 @@ type Props = {
     conditions: Option[];
     sets: Option[];
     languages: Option[];
+    archetypes: Option[];
 };
 
 const emptyForm: ProductForm = {
@@ -106,6 +107,9 @@ const emptyForm: ProductForm = {
 
 export default function ProductFormPage(props: Props) {
     const product = props.product;
+    const archetypeNameError = (
+        formErrors: Record<string, string | undefined>,
+    ) => formErrors['detail.new_archetype_name'];
     const form = useForm<ProductForm>(
         product
             ? {
@@ -136,6 +140,9 @@ export default function ProductFormPage(props: Props) {
             : emptyForm,
     );
     const [files, setFiles] = useState<File[]>([]);
+    const newArchetypeError = archetypeNameError(
+        form.errors as Record<string, string | undefined>,
+    );
     const updateDetail = (
         key: string,
         value: string | number | boolean | null,
@@ -376,6 +383,53 @@ export default function ProductFormPage(props: Props) {
                                         updateDetail('condition_id', value)
                                     }
                                 />
+                                {props.mode === 'create' && (
+                                    <>
+                                        <label className="text-sm">
+                                            Archetype
+                                            <select
+                                                value={String(form.data.detail.archetype_id ?? '')}
+                                                onChange={(event) => {
+                                                    form.setData('detail', {
+                                                        ...form.data.detail,
+                                                        archetype_id: event.target.value ? Number(event.target.value) : null,
+                                                        new_archetype_name: '',
+                                                    });
+                                                }}
+                                                className="mt-1 block w-full rounded-md border bg-background px-3 py-2"
+                                            >
+                                                <option value="">Keep the card's current archetype</option>
+                                                {props.archetypes.map((archetype) => (
+                                                    <option key={archetype.id} value={archetype.id}>{archetype.name}</option>
+                                                ))}
+                                            </select>
+                                        </label>
+                                        <label className="text-sm">
+                                            Or add a new archetype
+                                            <input
+                                                value={String(form.data.detail.new_archetype_name ?? '')}
+                                                onChange={(event) => {
+                                                    form.setData('detail', {
+                                                        ...form.data.detail,
+                                                        new_archetype_name: event.target.value,
+                                                        ...(event.target.value ? { archetype_id: null } : {}),
+                                                    });
+                                                }}
+                                                maxLength={255}
+                                                className="mt-1 block w-full rounded-md border bg-background px-3 py-2"
+                                                placeholder="Archetype name"
+                                            />
+                                            {newArchetypeError && (
+                                                <span className="mt-1 block text-xs text-destructive">
+                                                    {newArchetypeError}
+                                                </span>
+                                            )}
+                                            <span className="mt-1 block text-xs text-muted-foreground">
+                                                The selected card will be linked to this archetype. Matching names reuse the existing record.
+                                            </span>
+                                        </label>
+                                    </>
+                                )}
                             </div>
                         )}
                         {form.data.type === 'deck' && (

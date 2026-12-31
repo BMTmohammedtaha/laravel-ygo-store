@@ -41,6 +41,7 @@
 | 12 | `phase-12-production-readiness` | Env/build/MySQL/queue/storage/backups/deployment docs, final acceptance | 11 | M |
 | 13 | `phase-13-ui-shell-and-admin-account` | Remove duplicate storefront chrome and isolate admin account/settings navigation | 09 | S |
 | 14 | `phase-14-zr-express-shipping` | Make DZD primary, add 69-wilaya/baladiya data, and integrate ZR Express quotes and tracking | 07, 09 | Implemented; operational setup pending |
+| 15 | `phase-15-admin-product-workflow-improvements` | Improve `/admin/products` bulk quantity/status actions, image visibility, and inline archetype creation for single-card products | 04 | Implemented; verification pending |
 
 Sizes are relative (S/M/L/XL) for planning, not calendar estimates. "XL" phases are expected to be
 split into multiple delivery checkpoints internally; approval is still per phase unless the owner
@@ -212,6 +213,16 @@ strategy and restore test; deployment runbook + rollback; final acceptance check
 requirement to implementation/tests; seeded reference data procedure; admin bootstrap procedure.
 **Exit**: fresh production-like install succeeds end-to-end using only documentation; full
 `composer ci:check` + production build pass; owner acceptance checklist complete.
+
+### Phase 15 — Admin Product Workflow Improvements (M)
+**Deliverables**: `/admin/products` list displays product images; authorized admins can bulk-change
+quantity and status for selected products with validated, auditable inventory changes; creating a
+single-card product can create and associate a previously unknown archetype inline, without leaving
+the form; validation, authorization, and feature tests cover the workflows.
+**Exit**: bulk quantity changes use the inventory service and ledger, bulk status changes validate
+each selected product, image previews reflect the actual product image, and newly entered archetypes
+are persisted once and linked to the new card; failure cases do not leave partial writes; tests and
+static analysis pass.
 
 ## 6. Definition of Done (per phase)
 

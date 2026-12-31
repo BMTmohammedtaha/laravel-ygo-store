@@ -1,7 +1,7 @@
 # Progress Tracker
 
-> Last updated: 2026-12-31 (Phase 14 core implementation)
-> Current phase: **Phase 14 — implemented; deployment and live provider setup pending**
+> Last updated: 2026-12-31 (Phase 15 implementation)
+> Current phase: **Phase 15 — implementation in place; verification pending. Phase 14 deployment and live provider setup also remain.**
 > Earlier phases retain their remaining manual/acceptance follow-ups.
 
 ## 1. Status Snapshot
@@ -11,7 +11,7 @@
 | Discovery completed | Yes — full project inspection, baseline checks, risk list |
 | Architecture / DB / roadmap / ADRs | Approved by owner 2026-12-30; O-01…O-07 resolved (`docs/DECISIONS.md`) |
 | Phase docs | All 15 folders × 4 docs present (60 files), including Phase 14 implementation notes |
-| Application code changes | Phase 00 baseline remediation, ad-hoc pending-purchase lifecycle slice (ADR-024), Phases 01–08, Phase 09 advanced admin features, Phase 13 UI shell/admin account fixes, and Phase 14 DZD/ZR Express implementation |
+| Application code changes | Phase 00 baseline remediation, ad-hoc pending-purchase lifecycle slice (ADR-024), Phases 01–08, Phase 09 advanced admin features, Phase 13 UI shell/admin account fixes, Phase 14 DZD/ZR Express implementation, and Phase 15 admin product workflow improvements |
 | Ad-hoc feature | **Implemented** — purchase holds card/product as `pending_purchase` and hides them publicly until admin approve/cancel; approve decrements stock, cancel restores |
 | Roadmap approval | **Approved** (2026-12-30) |
 | Test suite | **Pass** — 208 tests, 1,855 assertions |
@@ -41,6 +41,7 @@
 | 12 | Production Readiness | Not started | |
 | 13 | UI Shell and Admin Account | Implemented | Duplicate storefront shell removed; admin account destination/menu links added; manual browser review pending |
 | 14 | ZR Express Shipping Integration | Implemented | DZD defaults, 69 wilayas/1541 baladiyas, address selectors, encrypted provider settings, territory sync, live quotes, and customer tracking implemented. Migration/seed, merchant credentials, catalog DZD price review, and acceptance checks remain |
+| 15 | Admin Product Workflow Improvements | In progress | Product image previews, bulk quantity/status actions, and inline archetype selection/creation implemented. Automated tests and phase checks remain pending |
 
 Status vocabulary: `Not started`, `In progress`, `Blocked`, `Awaiting approval`, `Complete`.
 
@@ -91,14 +92,16 @@ Status vocabulary: `Not started`, `In progress`, `Blocked`, `Awaiting approval`,
 
 ## 7. Next Action
 
-1. Apply Phase 14 migrations and seed the location reference data in the target environment.
-2. Configure/verify ZR credentials, sync supported destinations, review active catalog prices in DZD, and run the documented acceptance checks.
+1. Run Phase 15 automated tests, required checks, and manual acceptance review.
+2. Continue Phase 14 target-environment setup and acceptance checks.
 3. Continue earlier phase acceptance follow-ups and validate migrations against MySQL when a local service is available.
 
 ## 8. Change Log
 
 | Date | Change |
 |---|---|
+| 2026-12-31 | Phase 15 implementation: added admin product image previews, transactional bulk quantity/status updates, and single-card inline archetype selection/creation. Automated tests and required checks remain pending. |
+| 2026-12-31 | Phase 15 plan: documented admin product image visibility, bulk quantity/status workflows, and inline archetype creation for single-card products. No application code changed. |
 | 2026-12-31 | Phase 09 advanced admin implementation: customer management and inactive-account enforcement; coupon/banner/homepage section/page/contact administration; settings, gateways, shipping methods, users and roles; activity logs, reports, dashboard KPIs, navigation, and queued notifications. Fixed revenue query joins and coupon category pivot mapping. Automated checks pass (208 tests, 1,855 assertions; Pint, PHPStan, TypeScript, frontend check, and build); manual browser acceptance remains pending. |
 | 2026-12-31 | Phase 13 UI shell and admin account fix: stopped wrapping legacy storefront pages in the second starter shell; added `/admin/account` in the admin layout, linked the sidebar and admin user menu to admin account/store settings, and documented scope/acceptance. Automated checks and manual browser review have not been run. |
 | 2026-12-31 | Phase 14 plan: recorded DZD currency, 69-wilaya/baladiya data, protected ZR Express settings, quotes, and tracking scope. |
