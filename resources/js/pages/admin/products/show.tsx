@@ -1,5 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { FormEvent } from 'react';
+import { formatAmount } from '@/lib/format';
 
 type Product = {
     id: number;
@@ -105,7 +106,7 @@ export default function ProductShow({
                             {[
                                 [
                                     'Price',
-                                    `$${(product.price_cents / 100).toFixed(2)}`,
+                                    `DA ${formatAmount(product.price_cents / 100)}`,
                                 ],
                                 ['Stock', String(product.stock_quantity)],
                                 ['Slug', product.slug],

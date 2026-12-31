@@ -6,9 +6,16 @@ export function formatMoney(
     return new Intl.NumberFormat(locale.replaceAll('_', '-'), {
         style: 'currency',
         currency,
-        minimumFractionDigits: 2,
+        minimumFractionDigits: 0,
         maximumFractionDigits: 2,
     }).format(cents / 100);
+}
+
+export function formatAmount(amount: number, locale = 'en-US'): string {
+    return new Intl.NumberFormat(locale.replaceAll('_', '-'), {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 2,
+    }).format(amount);
 }
 
 export function formatPercentFromBps(bps: number): string {

@@ -2,6 +2,7 @@ import { Head, Link } from '@inertiajs/react';
 import AddToCartButton from '@/components/store/add-to-cart-button';
 import WishlistButton from '@/components/store/wishlist-button';
 import StorefrontLayout from '@/layouts/storefront-layout';
+import { formatAmount } from '@/lib/format';
 
 type Product = {
     id: number;
@@ -95,18 +96,18 @@ export default function ProductShow({
                         )}
                         <div className="mt-6 flex flex-wrap items-end gap-3">
                             <p className="text-3xl font-semibold">
-                                ${(product.price_cents / 100).toFixed(2)}
+                                DA {formatAmount(product.price_cents / 100)}
                             </p>
                             {product.original_price_cents &&
                                 product.original_price_cents >
                                     product.price_cents && (
                                     <>
                                         <del className="text-lg text-muted-foreground">
-                                            $
-                                            {(
+                                            DA{' '}
+                                            {formatAmount(
                                                 product.original_price_cents /
-                                                100
-                                            ).toFixed(2)}
+                                                    100,
+                                            )}
                                         </del>
                                         <span className="rounded-full bg-rose-100 px-2.5 py-1 text-xs font-semibold text-rose-800">
                                             {Math.round(
@@ -167,10 +168,8 @@ export default function ProductShow({
                                             {item.name}
                                         </p>
                                         <p className="mt-2 text-sm font-semibold">
-                                            $
-                                            {(item.price_cents / 100).toFixed(
-                                                2,
-                                            )}
+                                            DA{' '}
+                                            {formatAmount(item.price_cents / 100)}
                                         </p>
                                     </div>
                                 </Link>

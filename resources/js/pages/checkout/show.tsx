@@ -1,4 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
+import { formatAmount } from '@/lib/format';
 
 type CartItem = {
     id: number;
@@ -152,15 +153,15 @@ export default function CheckoutShow({
                                             {item.name} × {item.quantity}
                                         </span>
                                         <span>
-                                            {(
-                                                item.line_total_cents / 100
-                                            ).toFixed(2)}
+                                            {formatAmount(
+                                                item.line_total_cents / 100,
+                                            )}
                                         </span>
                                     </li>
                                 ))}
                             </ul>
                             <p className="mt-4 font-semibold">
-                                Total: {(subtotal_cents / 100).toFixed(2)} USD
+                                Total: {formatAmount(subtotal_cents / 100)} DA
                             </p>
                         </aside>
                     </div>

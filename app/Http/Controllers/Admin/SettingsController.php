@@ -49,7 +49,7 @@ class SettingsController extends Controller
         if (in_array('currency', $allowedGroups, true)) {
             $values['currency'] = [
                 'currency_code' => (string) ($all['currency.code'] ?? 'DZD'),
-                'currency_symbol' => (string) ($all['currency.symbol'] ?? '$'),
+                'currency_symbol' => (string) ($all['currency.symbol'] ?? 'DA'),
                 'currency_locale' => (string) ($all['currency.locale'] ?? 'fr_DZ'),
             ];
         }

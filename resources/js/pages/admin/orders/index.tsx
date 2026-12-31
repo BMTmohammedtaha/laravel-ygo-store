@@ -1,6 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { Search, X } from 'lucide-react';
 import { useState } from 'react';
+import { formatAmount } from '@/lib/format';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -279,7 +280,7 @@ export default function AdminOrdersIndex({
                                         </td>
                                         <td className="px-4 py-3 text-right font-medium">
                                             {order.grand_total_formatted ??
-                                                `${(order.grand_total_cents / 100).toFixed(2)} ${order.currency}`}
+                                                `${formatAmount(order.grand_total_cents / 100)} DA`}
                                         </td>
                                         <td className="px-4 py-3 text-muted-foreground">
                                             {order.placed_at

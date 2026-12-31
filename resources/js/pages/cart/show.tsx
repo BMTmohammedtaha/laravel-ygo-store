@@ -3,6 +3,7 @@ import { Loader2, ShoppingCart, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import EmptyState from '@/components/store/empty-state';
 import QuantitySelector from '@/components/store/quantity-selector';
+import { formatAmount } from '@/lib/format';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import type { CartItem, CartPayload } from '@/types/cart';
@@ -273,7 +274,7 @@ function CartLine({ item }: { item: CartItem }) {
                             >
                                 Price changed from{' '}
                                 {item.previous_price_formatted ??
-                                    `$${((item.previous_price_cents ?? 0) / 100).toFixed(2)}`}{' '}
+                                    `DA ${formatAmount((item.previous_price_cents ?? 0) / 100)}`}{' '}
                                 to {item.unit_price_formatted}.
                             </p>
                         )}

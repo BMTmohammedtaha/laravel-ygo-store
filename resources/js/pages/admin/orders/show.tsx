@@ -1,6 +1,7 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import { Download, Package, Printer, Truck } from 'lucide-react';
 import { useState } from 'react';
+import { formatAmount } from '@/lib/format';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -454,10 +455,10 @@ export default function AdminOrderShow({ order, can }: Props) {
                                 </ul>
                             )}
                             <p className="mt-3 text-xs text-muted-foreground">
-                                Paid {(paidTotal / 100).toFixed(2)}{' '}
-                                {order.currency} · Refunded{' '}
-                                {(refundedTotal / 100).toFixed(2)}{' '}
-                                {order.currency}
+                                Paid {formatAmount(paidTotal / 100)}{' '}
+                                DA · Refunded{' '}
+                                {formatAmount(refundedTotal / 100)}{' '}
+                                DA
                             </p>
                         </section>
 
@@ -834,7 +835,7 @@ export default function AdminOrderShow({ order, can }: Props) {
                                         }}
                                     >
                                         <label className="block text-xs text-muted-foreground">
-                                            Amount ({order.currency})
+                                            Amount (DA)
                                             <Input
                                                 className="mt-1"
                                                 type="number"

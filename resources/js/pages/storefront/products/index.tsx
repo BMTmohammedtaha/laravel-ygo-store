@@ -2,6 +2,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
 import AddToCartButton from '@/components/store/add-to-cart-button';
 import StorefrontLayout from '@/layouts/storefront-layout';
+import { formatAmount } from '@/lib/format';
 
 type Product = {
     id: number;
@@ -463,10 +464,10 @@ export default function ProductsIndex({
                                                 </p>
                                             )}
                                             <p className="mt-3 font-semibold">
-                                                $
-                                                {(
-                                                    product.price_cents / 100
-                                                ).toFixed(2)}
+                                                DA{' '}
+                                                {formatAmount(
+                                                    product.price_cents / 100,
+                                                )}
                                             </p>
                                             <p
                                                 className={`mt-1 text-xs ${product.stock_quantity > 0 ? 'text-emerald-700' : 'text-muted-foreground'}`}

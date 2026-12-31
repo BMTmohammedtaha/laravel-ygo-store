@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import { CheckCircle2, CreditCard, MapPin, Package, Truck } from 'lucide-react';
+import { formatAmount } from '@/lib/format';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 
@@ -208,7 +209,7 @@ export default function OrderConfirmation({
                                         </div>
                                         <span className="font-medium whitespace-nowrap">
                                             {item.line_total_formatted ??
-                                                `${(item.line_total_cents / 100).toFixed(2)} ${order.currency}`}
+                                                `${formatAmount(item.line_total_cents / 100)} DA`}
                                         </span>
                                     </li>
                                 ))}
@@ -329,7 +330,7 @@ export default function OrderConfirmation({
                                     <dt>Subtotal</dt>
                                     <dd>
                                         {order.subtotal_formatted ??
-                                            `${(order.subtotal_cents / 100).toFixed(2)} ${order.currency}`}
+                                            `${formatAmount(order.subtotal_cents / 100)} DA`}
                                     </dd>
                                 </div>
                                 {order.discount_total_cents > 0 && (
@@ -343,7 +344,7 @@ export default function OrderConfirmation({
                                         <dd>
                                             −
                                             {order.discount_total_formatted ??
-                                                `${(order.discount_total_cents / 100).toFixed(2)} ${order.currency}`}
+                                                `${formatAmount(order.discount_total_cents / 100)} DA`}
                                         </dd>
                                     </div>
                                 )}
@@ -351,7 +352,7 @@ export default function OrderConfirmation({
                                     <dt>Shipping</dt>
                                     <dd>
                                         {order.shipping_total_formatted ??
-                                            `${(order.shipping_total_cents / 100).toFixed(2)} ${order.currency}`}
+                                            `${formatAmount(order.shipping_total_cents / 100)} DA`}
                                     </dd>
                                 </div>
                                 {order.tax_total_cents > 0 && (
@@ -359,7 +360,7 @@ export default function OrderConfirmation({
                                         <dt>Tax</dt>
                                         <dd>
                                             {order.tax_total_formatted ??
-                                                `${(order.tax_total_cents / 100).toFixed(2)} ${order.currency}`}
+                                            `${formatAmount(order.tax_total_cents / 100)} DA`}
                                         </dd>
                                     </div>
                                 )}
@@ -367,7 +368,7 @@ export default function OrderConfirmation({
                                     <dt>Total</dt>
                                     <dd>
                                         {order.grand_total_formatted ??
-                                            `${(order.grand_total_cents / 100).toFixed(2)} ${order.currency}`}
+                                            `${formatAmount(order.grand_total_cents / 100)} DA`}
                                     </dd>
                                 </div>
                             </dl>

@@ -204,7 +204,7 @@ function CurrencyTab({
                         onChange={(e) =>
                             form.setData('currency_symbol', e.target.value)
                         }
-                        placeholder="$"
+                        placeholder="DA"
                     />
                     <InputError message={form.errors.currency_symbol} />
                 </div>

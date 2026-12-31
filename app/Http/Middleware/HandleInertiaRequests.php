@@ -184,7 +184,7 @@ class HandleInertiaRequests extends Middleware
             'contact_recipient' => (string) ($values['store.contact_recipient'] ?? ''),
             'currency' => [
                 'code' => (string) ($values['currency.code'] ?? 'DZD'),
-                'symbol' => (string) ($values['currency.symbol'] ?? '$'),
+                'symbol' => (string) ($values['currency.symbol'] ?? 'DA'),
                 'locale' => (string) ($values['currency.locale'] ?? 'fr_DZ'),
             ],
             'tax' => [

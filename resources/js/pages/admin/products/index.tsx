@@ -1,5 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
+import { formatAmount } from '@/lib/format';
 
 type ProductRow = {
     id: number;
@@ -440,8 +441,8 @@ export default function ProductsIndex({
                                               )}
                                     </td>
                                     <td className="p-3">
-                                        $
-                                        {(product.price_cents / 100).toFixed(2)}
+                                        DA{' '}
+                                        {formatAmount(product.price_cents / 100)}
                                     </td>
                                     <td className="p-3">
                                         {product.stock_quantity}{' '}

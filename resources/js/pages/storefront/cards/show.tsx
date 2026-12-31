@@ -1,6 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 import AddToCartButton from '@/components/store/add-to-cart-button';
 import StorefrontLayout from '@/layouts/storefront-layout';
+import { formatAmount } from '@/lib/format';
 
 type Card = {
     name: string;
@@ -174,10 +175,10 @@ export default function CardShow({
                                                     : 'Out of stock'}
                                             </td>
                                             <td className="p-4 text-right font-semibold">
-                                                $
-                                                {(
-                                                    listing.price_cents / 100
-                                                ).toFixed(2)}
+                                                DA{' '}
+                                                {formatAmount(
+                                                    listing.price_cents / 100,
+                                                )}
                                             </td>
                                             <td className="p-4">
                                                 <AddToCartButton

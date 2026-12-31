@@ -1,6 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 import AddToCartButton from '@/components/store/add-to-cart-button';
 import StorefrontLayout from '@/layouts/storefront-layout';
+import { formatAmount } from '@/lib/format';
 
 type Item = {
     id: number | string;
@@ -235,11 +236,11 @@ export default function Home({
                                                     {item.price_cents !==
                                                         undefined && (
                                                         <p className="mt-2 font-semibold">
-                                                            $
-                                                            {(
+                                                            DA{' '}
+                                                            {formatAmount(
                                                                 item.price_cents /
-                                                                100
-                                                            ).toFixed(2)}
+                                                                    100,
+                                                            )}
                                                         </p>
                                                     )}
                                                     {item.stock_quantity !==

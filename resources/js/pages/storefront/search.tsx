@@ -1,6 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 import AddToCartButton from '@/components/store/add-to-cart-button';
 import StorefrontLayout from '@/layouts/storefront-layout';
+import { formatAmount } from '@/lib/format';
 type Product = {
     id: number;
     name: string;
@@ -93,10 +94,10 @@ export default function Search({
                                                 {product.name}
                                             </p>
                                             <p className="mt-2 text-sm font-semibold">
-                                                $
-                                                {(
-                                                    product.price_cents / 100
-                                                ).toFixed(2)}
+                                            DA{' '}
+                                                {formatAmount(
+                                                    product.price_cents / 100,
+                                                )}
                                             </p>
                                         </div>
                                     </Link>

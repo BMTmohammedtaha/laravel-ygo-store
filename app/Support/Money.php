@@ -84,10 +84,15 @@ final class Money
     public static function format(int $cents, ?string $currency = null, ?string $locale = null): string
     {
         $currency = $currency ?? (string) self::setting('currency.code', 'DZD');
+        if (strtoupper($currency) === 'USD') {
+            $currency = (string) self::setting('currency.code', 'DZD');
+        }
         $locale = $locale ?? (string) self::setting('currency.locale', 'fr_DZ');
 
         if (class_exists(NumberFormatter::class)) {
             $formatter = new NumberFormatter($locale, NumberFormatter::CURRENCY);
+            $formatter->setAttribute(NumberFormatter::MIN_FRACTION_DIGITS, 0);
+            $formatter->setAttribute(NumberFormatter::MAX_FRACTION_DIGITS, 2);
             $formatted = $formatter->formatCurrency($cents / 100, $currency);
 
             if ($formatted !== false) {
@@ -111,7 +116,8 @@ final class Money
             $symbol = (string) self::setting('currency.symbol', $currency);
         }
 
-        $number = number_format((float) $major, 0, '.', ',').'.'.str_pad((string) $minor, 2, '0', STR_PAD_LEFT);
+        $number = number_format((float) $major, 0, '.', ',')
+            .($minor === 0 ? '' : '.'.str_pad((string) $minor, 2, '0', STR_PAD_LEFT));
 
         return ($negative ? '-' : '').$symbol.$number;
     }
