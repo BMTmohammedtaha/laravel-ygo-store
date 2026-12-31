@@ -132,6 +132,10 @@ class StorefrontController extends Controller
         abort_if(($product->card()?->isVisiblePublicly() ?? true) === false, 404);
 
         $detail = $product->resolveDetail();
+        $detailData = $detail?->toArray() ?? [];
+        if ($product->type === ProductType::Single) {
+            $detailData['condition'] = $product->singleDetail?->condition?->name;
+        }
         $related = Product::query()->visible()->whereKeyNot($product->getKey())
             ->where(fn (Builder $query) => $query->where('type', $product->type)->orWhere('category_id', $product->category_id))
             ->with($this->productRelations())->orderByDesc('stock_quantity')->limit(8)->get();
@@ -139,7 +143,7 @@ class StorefrontController extends Controller
 
         return Inertia::render('storefront/products/show', [
             'product' => $this->presentProduct($product, true),
-            'detail' => $detail?->toArray() ?? [],
+            'detail' => $detailData,
             'related' => $this->productRows($related),
             'wishlisted' => $user instanceof User ? app(WishlistManager::class)->has($user, $product) : false,
             'meta' => ['title' => $product->name, 'description' => $product->meta_description ?: $product->short_description ?: $product->name],
