@@ -8,6 +8,7 @@ use App\Enums\InventoryMovementType;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\ProductStatus;
+use App\Jobs\SendProductOwnerOrderNotifications;
 use App\Models\Address;
 use App\Models\Card;
 use App\Models\Cart;
@@ -23,6 +24,7 @@ use App\Services\ActivityLogger;
 use App\Services\Checkout\AddressService;
 use App\Services\Checkout\CheckoutCalculator;
 use App\Services\Checkout\CouponService;
+use App\Services\Content\StoreSettingService;
 use App\Services\Inventory\InventoryService;
 use App\Services\Orders\OrderItemSnapshotBuilder;
 use App\Services\Payments\PaymentGatewayManager;
@@ -67,7 +69,7 @@ class PlaceOrder
                 ->lockForUpdate()
                 ->get()
                 ->keyBy('id')
-                ->load(['images', 'singleDetail.cardPrinting.card']);
+                ->load(['images', 'owner', 'singleDetail.cardPrinting.card']);
 
             $cartItems = $lockedCart->items()->orderBy('product_id')->lockForUpdate()->get();
             $lines = [];
@@ -197,6 +199,11 @@ class PlaceOrder
 
                 $lineTotalSum += $line['line_total_cents'];
 
+                $ownerEmail = $product->owner?->email;
+                if ($product->owner_id === null) {
+                    $ownerEmail = (string) (app(StoreSettingService::class)->get('notifications.admin_email') ?: config('mail.from.address'));
+                }
+
                 OrderItem::query()->create([
                     'order_id' => $order->id,
                     'product_id' => $product->id,
@@ -209,6 +216,9 @@ class PlaceOrder
                     'quantity' => $line['quantity'],
                     'line_total_cents' => $line['line_total_cents'],
                     'product_snapshot' => $this->snapshots->build($product),
+                    'owner_name_snapshot' => $product->owner_id === null ? 'Platform Admin' : $product->owner->name,
+                    'owner_email_snapshot' => $ownerEmail,
+                    'owner_user_id_snapshot' => $product->owner_id,
                 ]);
 
                 $this->inventory->decrement(
@@ -253,6 +263,7 @@ class PlaceOrder
 
             DB::afterCommit(function () use ($order): void {
                 $this->coupons->removeFromSession();
+                SendProductOwnerOrderNotifications::dispatch($order->id)->afterCommit();
                 Notification::route('mail', $order->email)->notify(new OrderConfirmation($order));
             });
 

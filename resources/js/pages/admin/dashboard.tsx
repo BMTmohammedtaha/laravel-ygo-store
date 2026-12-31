@@ -62,13 +62,115 @@ export default function AdminDashboard({
     recent_orders = [],
     recent_products = [],
     recent_activity = [],
+    owner_dashboard = false,
+    owner_stats,
+    owner_notifications = [],
 }: {
-    stats: Stats;
-    products_by_type: Record<string, number>;
+    stats?: Stats;
+    products_by_type?: Record<string, number>;
     recent_orders?: RecentOrder[];
     recent_products?: Product[];
     recent_activity?: Activity[];
+    owner_dashboard?: boolean;
+    owner_stats?: {
+        products_total: number;
+        products_active: number;
+        products_low_stock: number;
+    };
+    owner_notifications?: {
+        id: string;
+        data: {
+            order_number?: string;
+            items?: { name: string; quantity: number }[];
+        };
+        created_at: string | null;
+        read_at: string | null;
+    }[];
 }) {
+    if (owner_dashboard) {
+        return (
+            <>
+                <Head title="Product owner dashboard" />
+                <main className="mx-auto w-full max-w-7xl space-y-6">
+                    <header>
+                        <h1 className="text-2xl font-semibold">
+                            Your products
+                        </h1>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                            Products assigned to your account and purchase
+                            updates.
+                        </p>
+                    </header>
+                    <section
+                        className="grid gap-3 sm:grid-cols-3"
+                        aria-label="Product metrics"
+                    >
+                        {[
+                            ['Products', owner_stats?.products_total ?? 0],
+                            ['Active', owner_stats?.products_active ?? 0],
+                            ['Low stock', owner_stats?.products_low_stock ?? 0],
+                        ].map(([label, value]) => (
+                            <article
+                                key={String(label)}
+                                className="rounded-lg border bg-card p-4"
+                            >
+                                <p className="text-sm text-muted-foreground">
+                                    {label}
+                                </p>
+                                <p className="mt-2 text-2xl font-semibold">
+                                    {value}
+                                </p>
+                            </article>
+                        ))}
+                    </section>
+                    <section className="rounded-lg border p-5">
+                        <h2 className="font-semibold">
+                            Purchase notifications
+                        </h2>
+                        {owner_notifications.length ? (
+                            <ul className="mt-3 divide-y">
+                                {owner_notifications.map((notification) => (
+                                    <li key={notification.id} className="py-3">
+                                        <p className="font-medium">
+                                            Order{' '}
+                                            {notification.data.order_number ??
+                                                'placed'}
+                                        </p>
+                                        <ul className="mt-1 text-sm text-muted-foreground">
+                                            {(
+                                                notification.data.items ?? []
+                                            ).map((item, index) => (
+                                                <li
+                                                    key={`${item.name}-${index}`}
+                                                >
+                                                    {item.name} ×{' '}
+                                                    {item.quantity}
+                                                </li>
+                                            ))}
+                                        </ul>
+                                        {notification.created_at && (
+                                            <time className="mt-1 block text-xs text-muted-foreground">
+                                                {new Date(
+                                                    notification.created_at,
+                                                ).toLocaleString()}
+                                            </time>
+                                        )}
+                                    </li>
+                                ))}
+                            </ul>
+                        ) : (
+                            <p className="mt-2 text-sm text-muted-foreground">
+                                No purchases have been recorded for your
+                                products.
+                            </p>
+                        )}
+                    </section>
+                </main>
+            </>
+        );
+    }
+
+    if (!stats) return null;
     return (
         <>
             <Head title="Admin dashboard" />
@@ -104,6 +206,37 @@ export default function AdminDashboard({
                         </Link>
                     </div>
                 </header>
+
+                {owner_notifications.length > 0 && (
+                    <section className="rounded-lg border p-5">
+                        <h2 className="font-semibold">
+                            Product purchase notifications
+                        </h2>
+                        <ul className="mt-3 divide-y">
+                            {owner_notifications.map((notification) => (
+                                <li key={notification.id} className="py-3">
+                                    <p className="font-medium">
+                                        Order{' '}
+                                        {notification.data.order_number ??
+                                            'placed'}
+                                    </p>
+                                    <ul className="mt-1 text-sm text-muted-foreground">
+                                        {(notification.data.items ?? []).map(
+                                            (item, index) => (
+                                                <li
+                                                    key={`${item.name}-${index}`}
+                                                >
+                                                    {item.name} ×{' '}
+                                                    {item.quantity}
+                                                </li>
+                                            ),
+                                        )}
+                                    </ul>
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                )}
 
                 <section
                     aria-label="Revenue metrics"
@@ -293,7 +426,7 @@ export default function AdminDashboard({
                     <section className="rounded-lg border p-4">
                         <h2 className="font-semibold">Catalog mix</h2>
                         <div className="mt-3 flex flex-wrap gap-2">
-                            {Object.entries(products_by_type).map(
+                            {Object.entries(products_by_type ?? {}).map(
                                 ([type, count]) => (
                                     <span
                                         key={type}
@@ -303,7 +436,8 @@ export default function AdminDashboard({
                                     </span>
                                 ),
                             )}
-                            {Object.keys(products_by_type).length === 0 && (
+                            {Object.keys(products_by_type ?? {}).length ===
+                                0 && (
                                 <span className="text-sm text-muted-foreground">
                                     No catalog products yet.
                                 </span>

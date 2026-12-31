@@ -12,6 +12,7 @@ use App\Models\CardRarity;
 use App\Models\CardSet;
 use App\Models\Language;
 use App\Models\ProductSingleDetail;
+use App\Models\User;
 use App\Services\Images\ImageProcessor;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
@@ -29,12 +30,12 @@ class YgoProDeckCatalogService
     ) {}
 
     /** @return list<array<string, mixed>> */
-    public function search(string $mode, string $query): array
+    public function search(string $mode, string $query, ?User $user = null): array
     {
-        return collect($this->client->search($mode, $query))
+        return array_values(collect($this->client->search($mode, $query))
             ->filter(fn (array $card): bool => isset($card['id'], $card['name']))
             ->take(20)
-            ->map(function (array $card): array {
+            ->map(function (array $card) use ($user): array {
                 $cardType = $this->cardType((string) ($card['type'] ?? ''), (string) ($card['frameType'] ?? ''));
                 $local = Card::query()->where('ygoprodeck_id', (int) $card['id'])->first()
                     ?? Card::query()->where('search_name', mb_strtolower((string) $card['name']))->where('card_type', $cardType)->first();
@@ -49,16 +50,16 @@ class YgoProDeckCatalogService
                     'archetype' => $card['archetype'] ?? null,
                     'description' => $card['desc'] ?? null,
                     'local_card_exists' => $local !== null,
-                    'local_listings' => $local === null ? [] : $this->localListings($local),
-                    'printings' => collect($printings)->filter(fn ($row): bool => is_array($row) && isset($row['set_code'], $row['set_name']))
-                        ->take(60)->map(fn (array $printing): array => [
+                    'local_listings' => $local === null ? [] : $this->localListings($local, $user),
+                    'printings' => collect($printings)->filter(fn (array $row): bool => isset($row['set_code'], $row['set_name']))
+                        ->take(60)->map(fn ($printing): array => [
                             'set_code' => strtoupper((string) $printing['set_code']),
                             'set_name' => (string) $printing['set_name'],
                             'rarity' => (string) ($printing['set_rarity'] ?? $printing['rarity'] ?? ''),
                             'rarity_code' => (string) ($printing['set_rarity_code'] ?? ''),
                         ])->values()->all(),
                 ];
-            })->values()->all();
+            })->values()->all());
     }
 
     /** @return array<string, mixed> */
@@ -99,8 +100,7 @@ class YgoProDeckCatalogService
 
         $token = (string) Str::uuid();
         try {
-            $setMeta = collect($this->client->cardSets())->first(fn ($row): bool => is_array($row)
-                && mb_strtolower(trim((string) ($row['set_name'] ?? ''))) === mb_strtolower(trim((string) ($printing['set_name'] ?? '')))
+            $setMeta = collect($this->client->cardSets())->first(fn (array $row): bool => mb_strtolower(trim((string) ($row['set_name'] ?? ''))) === mb_strtolower(trim((string) ($printing['set_name'] ?? '')))
                 && strtoupper((string) ($row['set_code'] ?? '')) === $providerParts['prefix']);
         } catch (\Throwable) {
             $setMeta = null;
@@ -150,7 +150,7 @@ class YgoProDeckCatalogService
                 'edition' => $editionEnum->value,
             ],
             'local_card_exists' => $local !== null,
-            'local_listings' => $local === null ? [] : $this->localListings($local),
+            'local_listings' => $local === null ? [] : $this->localListings($local, User::query()->find($userId)),
         ];
     }
 
@@ -250,18 +250,20 @@ class YgoProDeckCatalogService
     }
 
     /** @return list<array<string, mixed>> */
-    private function localListings(Card $card): array
+    private function localListings(Card $card, ?User $user): array
     {
-        return $card->printings()->with(['set', 'rarity', 'language', 'singleDetail.condition', 'singleDetail.product'])
+        return array_values($card->printings()->with(['set', 'rarity', 'language', 'singleDetail.condition', 'singleDetail.product'])
             ->get()->map(fn (CardPrinting $printing): array => [
                 'set_code' => $printing->set_code,
                 'set_name' => $printing->set?->name,
                 'rarity' => $printing->rarity?->name,
                 'language' => $printing->language?->name,
                 'edition' => $printing->edition->value,
-                'conditions' => ProductSingleDetail::query()->where('card_printing_id', $printing->id)->with('condition')
-                    ->get()->map(fn (ProductSingleDetail $detail): string => $detail->condition?->name ?? 'Unknown')->values()->all(),
-            ])->values()->all();
+                'conditions' => ProductSingleDetail::query()->where('card_printing_id', $printing->id)
+                    ->when($user !== null && ! $user->isAdmin(), fn ($query) => $query->whereHas('product', fn ($productQuery) => $productQuery->manageableBy($user)))
+                    ->with('condition')
+                    ->get()->map(fn (ProductSingleDetail $detail): string => $detail->condition->name)->values()->all(),
+            ])->values()->all());
     }
 
     /** @return array{prefix: string, language: string, number: string} */

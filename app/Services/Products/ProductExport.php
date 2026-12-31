@@ -3,6 +3,7 @@
 namespace App\Services\Products;
 
 use App\Models\Product;
+use App\Models\User;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ProductExport
@@ -19,15 +20,15 @@ class ProductExport
         'deck_cards', 'lot_items',
     ];
 
-    public function response(): StreamedResponse
+    public function response(User $user): StreamedResponse
     {
-        return response()->streamDownload(function (): void {
+        return response()->streamDownload(function () use ($user): void {
             $stream = fopen('php://output', 'w');
             if (! is_resource($stream)) {
                 return;
             }
             fputcsv($stream, self::HEADERS);
-            Product::query()->with(['singleDetail', 'deck.deckCards', 'setDetail', 'sealedDetail', 'lotDetail', 'accessoryDetail'])->orderBy('id')->chunk(300, function ($products) use ($stream): void {
+            Product::query()->manageableBy($user)->with(['singleDetail', 'deck.deckCards', 'setDetail', 'sealedDetail', 'lotDetail', 'accessoryDetail'])->orderBy('id')->chunk(300, function ($products) use ($stream): void {
                 foreach ($products as $product) {
                     $detail = $product->resolveDetail();
                     $row = array_fill_keys(self::HEADERS, '');

@@ -70,10 +70,10 @@ Route::middleware(['auth', 'verified', 'admin'])
             ->middleware(['can:products.manage', 'throttle:30,1'])
             ->name('products.generate-slug');
         Route::get('/products/ygoprodeck/search', [YgoProDeckController::class, 'search'])
-            ->middleware(['can:products.manage', 'throttle:20,1'])
+            ->middleware(['can:cards.manage', 'throttle:20,1'])
             ->name('products.ygoprodeck.search');
         Route::post('/products/ygoprodeck/stage', [YgoProDeckController::class, 'stage'])
-            ->middleware(['can:products.manage', 'throttle:20,1'])
+            ->middleware(['can:cards.manage', 'throttle:20,1'])
             ->name('products.ygoprodeck.stage');
         Route::get('/products/export', [ProductController::class, 'export'])->middleware('can:products.view')->name('products.export');
         Route::get('/products/import', [ProductImportController::class, 'index'])->middleware('can:products.manage')->name('products.import.index');

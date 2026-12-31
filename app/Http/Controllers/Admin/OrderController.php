@@ -113,6 +113,7 @@ class OrderController extends Controller
     {
         $order->load(['user', 'items.product', 'items.card', 'addresses', 'payments', 'shipments', 'coupon', 'shippingMethod']);
         $currency = $order->currency;
+        $platformOwnerEmail = (string) app(StoreSettingService::class)->get('notifications.admin_email', config('mail.from.address'));
         $availableTransitions = array_values(array_map(
             fn (OrderStatus $status): string => $status->value,
             array_filter(
@@ -180,6 +181,8 @@ class OrderController extends Controller
                     'unit_price_formatted' => Money::format($item->unit_price_cents, $currency),
                     'line_total_formatted' => Money::format($item->line_total_cents, $currency),
                     'product_snapshot' => $item->product_snapshot,
+                    'owner_name' => $item->owner_name_snapshot ?? 'Platform Admin',
+                    'owner_email' => $item->owner_email_snapshot ?? $platformOwnerEmail,
                     'product_status' => $item->product?->status->value,
                     'card_status' => $item->card?->status,
                 ])->all(),

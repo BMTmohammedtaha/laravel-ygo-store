@@ -1,7 +1,7 @@
 # Progress Tracker
 
-> Last updated: 2026-12-31 (Phase 12 production readiness slice)
-> Current phase: **Phase 12 — production-readiness implementation is in progress; bootstrap/configuration and deploy examples are in place, with install/restore and operational sign-off checks still open.**
+> Last updated: 2027-01-01 (Phase 18 ownership implementation)
+> Current phase: **Phase 18 — product ownership, access scoping, notifications, and order-item attribution are implemented; automated tests and full phase checks remain.**
 > Earlier phases retain their remaining manual/acceptance follow-ups.
 
 ## 1. Status Snapshot
@@ -10,12 +10,12 @@
 |---|---|
 | Discovery completed | Yes — full project inspection, baseline checks, risk list |
 | Architecture / DB / roadmap / ADRs | Approved by owner 2026-12-30; O-01…O-07 resolved (`docs/DECISIONS.md`) |
-| Phase docs | All 17 folders × 4 docs present (68 files), including Phase 16 YGOPRODeck integration and Phase 17 product identifiers/defaults |
-| Application code changes | Phase 00 baseline remediation, ad-hoc pending-purchase lifecycle slice (ADR-024), Phases 01–08, Phase 09 advanced admin features, Phase 13 UI shell/admin account fixes, Phase 14 DZD/ZR Express implementation, Phase 15 admin product workflow improvements, Phase 16 YGOPRODeck catalog import, and Phase 17 product identifiers/defaults |
+| Phase docs | 18 folders × 4 docs present (72 files), including Phase 18 admin product ownership and owner notifications |
+| Application code changes | Phase 00 baseline remediation, ad-hoc pending-purchase lifecycle slice (ADR-024), Phases 01–08, Phase 09 advanced admin features, Phase 13 UI shell/admin account fixes, Phase 14 DZD/ZR Express implementation, Phase 15 admin product workflow improvements, Phase 16 YGOPRODeck catalog import, Phase 17 product identifiers/defaults, and Phase 18 product ownership/notifications |
 | Ad-hoc feature | **Implemented** — purchase holds card/product as `pending_purchase` and hides them publicly until admin approve/cancel; approve decrements stock, cancel restores |
 | Roadmap approval | **Approved** (2026-12-30) |
 | Test suite | **Pass** — 211 tests, 1,871 assertions |
-| Static checks | Pint, `tsc --noEmit`, and `vp check` pass; current Larastan run reports 13 errors (see Phase 10 notes) |
+| Static checks | Pint, `tsc --noEmit`, and `vp check` pass; current Larastan run reports 6 existing errors outside Phase 18 |
 | Frontend deps installed | Yes — 236 packages; `package-lock.json` created |
 | Frontend build | **Pass** — Phase 09 production bundle generated; optional fontaine and large chunk warnings remain non-blocking |
 | Storage link | Present (`public/storage -> storage/app/public`) |
@@ -44,8 +44,11 @@
 | 15 | Admin Product Workflow Improvements | In progress | Product image previews, bulk quantity/status actions, and inline archetype selection/creation implemented. Automated tests and phase checks remain pending |
 | 16 | YGOPRODeck Card Catalog Import | In progress | Lookup, staging, local card/set/printing creation, image processing, and create-form integration implemented. Tests and phase checks remain pending |
 | 17 | Admin Product Identifiers and Defaults | In progress | Unique SKU/slug suggestions, 50 DZD default, and 1.65 g single-card weight with decimal persistence implemented. Tests and phase checks remain pending |
+| 18 | Admin Product Ownership and Owner Notifications | In progress | Owner assignment, scoped admin product surfaces, product-owner dashboard, post-commit email/database notifications, and immutable order-item attribution implemented. Automated tests and phase checks remain pending |
 
 ## Recent updates
+
+- 2027-01-01 — Phase 18 implementation: added nullable product ownership, the seeded product-owner role and permissions, owner-scoped admin product CRUD/images/stock/bulk/lookup/import/export, safe owner assignment and account lifecycle guards, isolated owner dashboard, post-commit grouped purchase email/database notifications with per-order owner ledger, and purchase-time owner snapshots shown in admin order items. `composer lint:check`, `npm run check`, and `npm run types:check` pass. Larastan still reports 6 existing errors outside Phase 18; automated Phase 18 tests remain pending.
 
 - 2026-12-31 — Phase 11 partial implementation: added CSP/security response headers, exception
   sensitive-input exclusions, recursive Monolog redaction, settings/homepage/page cache behavior

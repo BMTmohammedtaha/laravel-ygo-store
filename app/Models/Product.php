@@ -23,6 +23,7 @@ use Illuminate\Support\Str;
  * @property int $id
  * @property string $ulid
  * @property int|null $category_id
+ * @property int|null $owner_id
  * @property ProductType $type
  * @property string $name
  * @property string $search_name
@@ -44,7 +45,7 @@ use Illuminate\Support\Str;
  * @property-read ProductSingleDetail|null $singleDetail
  */
 #[Fillable([
-    'category_id', 'type', 'name', 'search_name', 'slug', 'sku', 'short_description',
+    'category_id', 'owner_id', 'type', 'name', 'search_name', 'slug', 'sku', 'short_description',
     'description', 'price_cents', 'original_price_cents',
     'low_stock_threshold', 'status', 'is_featured', 'weight_grams', 'published_at',
     'meta_title', 'meta_description',
@@ -102,8 +103,7 @@ class Product extends Model
 
     public function availability(): ProductAvailability
     {
-        $threshold = $this->low_stock_threshold
-            ?? (int) app(StoreSettingService::class)->get('inventory.low_stock_threshold', 3);
+        $threshold = $this->low_stock_threshold ?? (int) app(StoreSettingService::class)->get('inventory.low_stock_threshold', 3);
 
         if ($this->stock_quantity <= 0) {
             return ProductAvailability::OutOfStock;
@@ -146,6 +146,21 @@ class Product extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(ProductCategory::class, 'category_id');
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function owner(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'owner_id');
+    }
+
+    /**
+     * @param  Builder<Product>  $query
+     * @return Builder<Product>
+     */
+    public function scopeManageableBy(Builder $query, User $user): Builder
+    {
+        return $user->isAdmin() ? $query : $query->where('owner_id', $user->id);
     }
 
     /**

@@ -349,3 +349,19 @@
 - **Consequences**: Dashboard and reports use the same revenue definition. Current product
   category is used for category reporting; missing/deleted products are Uncategorized. Automated
   guard and report coverage is in the Phase 09 test suite.
+
+## ADR-026 — Product ownership and purchase attribution
+
+- **Status**: Accepted (Phase 18 plan, 2026-12-31)
+- **Context**: Added admin users need isolated product catalogs and purchase alerts, while the
+  platform administrator must retain control over all products. Order items need stable owner
+  identity even if a product is reassigned later.
+- **Decision**: Add nullable `products.owner_id`; a null owner is platform-owned and accessible
+  only to the global platform administrator. Added owner-admin users can view/manage only their own
+  products, while the global `admin` role retains all permissions. Snapshot owner name/email on
+  order items at purchase time. Notify each affected owner after order commit through persistent
+  dashboard notification and email, grouped and idempotent per order-owner pair. Route
+  platform-owned item notifications to the configured primary admin recipient.
+- **Consequences**: Every product admin surface requires row-level authorization, including
+  indirect lookup, export, image, bulk, and dashboard paths. Order data for an owner must be
+  restricted to that owner's items; snapshots and notification retries require explicit tests.

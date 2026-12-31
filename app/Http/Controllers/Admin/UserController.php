@@ -262,6 +262,21 @@ class UserController extends Controller
         $selectedHasAdmin = in_array(Role::ADMIN, $selectedRoleNames, true);
         $nextActive = (bool) $data['is_active'];
 
+        if (! $nextActive && $user->ownedProducts()->exists()) {
+            throw ValidationException::withMessages([
+                'is_active' => 'Reassign this admin’s products before deactivating the account.',
+            ]);
+        }
+
+        $retainsProductAccess = $selectedHasAdmin || $selectedRoles->contains(
+            fn (Role $role): bool => $role->permissions->contains(fn ($permission): bool => in_array($permission->name, ['products.manage', 'products.manage_own'], true)),
+        );
+        if ($user->ownedProducts()->exists() && ! $retainsProductAccess) {
+            throw ValidationException::withMessages([
+                'roles' => 'Reassign this admin’s products before removing product-management access.',
+            ]);
+        }
+
         if (! $actorIsAdmin && $selectedHasAdmin) {
             abort(403, 'Only administrators can assign the administrator role.');
         }
@@ -371,6 +386,12 @@ class UserController extends Controller
         if ($user->is($actor)) {
             throw ValidationException::withMessages([
                 'user' => 'You cannot delete your own account.',
+            ]);
+        }
+
+        if ($user->ownedProducts()->exists()) {
+            throw ValidationException::withMessages([
+                'user' => 'Reassign this admin’s products before deleting the account.',
             ]);
         }
 

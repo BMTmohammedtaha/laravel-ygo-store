@@ -6,6 +6,7 @@ use App\Enums\ProductType;
 use App\Models\CardPrinting;
 use App\Models\Product;
 use App\Models\ProductSingleDetail;
+use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -40,6 +41,7 @@ class StoreProductRequest extends FormRequest
             'slug' => ['nullable', 'string', 'max:255', 'unique:products,slug'],
             'sku' => ['required', 'string', 'max:64', 'unique:products,sku'],
             'category_id' => ['nullable', 'integer', 'exists:product_categories,id'],
+            'owner_id' => ['nullable', 'integer', Rule::exists('users', 'id'), Rule::prohibitedIf(fn (): bool => ! ($this->user()?->isAdmin() ?? false))],
             'short_description' => ['nullable', 'string', 'max:500'],
             'description' => ['nullable', 'string'],
             'price' => ['required', 'regex:/^\d{1,12}(\.\d{1,2})?$/'],
@@ -94,8 +96,22 @@ class StoreProductRequest extends FormRequest
     public function withValidator(Validator $validator): void
     {
         $validator->after(function (Validator $validator): void {
-            $type = $this->input('type');
+            $ownerId = $this->input('owner_id');
             $detail = (array) $this->input('detail', []);
+            $owner = $ownerId === null ? null : User::query()->staff()->where('is_active', true)->whereKey($ownerId)->first();
+            if ($ownerId !== null && $this->user()?->isAdmin() && ($owner === null || ! $owner->can('products.manage'))) {
+                $validator->errors()->add('owner_id', 'Choose an active admin account as the product owner.');
+            }
+            if (! ($this->user()?->isAdmin() ?? false) && (
+                filled($detail['ygoprodeck_token'] ?? null)
+                || filled($detail['archetype_id'] ?? null)
+                || filled($detail['new_archetype_name'] ?? null)
+                || filled($detail['card_image_url'] ?? null)
+                || $this->hasFile('card_image')
+            )) {
+                $validator->errors()->add('detail', 'Product-owner admins can use existing card printings but cannot change shared card catalog data.');
+            }
+            $type = $this->input('type');
             if ($type === 'single' && isset($detail['card_printing_id'], $detail['condition_id'])) {
                 $duplicateQuery = ProductSingleDetail::query()
                     ->where('card_printing_id', $detail['card_printing_id'])

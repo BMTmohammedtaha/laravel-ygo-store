@@ -114,9 +114,12 @@ string(50) (products, orders, customers, marketing, content, settings, access); 
 index `user_id`.
 
 Seeded permissions: `admin.access`, `dashboard.view`, `products.view`, `products.manage`,
-`inventory.manage`, `cards.manage`, `orders.view`, `orders.manage`, `orders.refund`,
+`inventory.manage`, `products.view_own`, `products.manage_own`, `inventory.manage_own`,
+`owner_notifications.view`, `cards.manage`, `orders.view`, `orders.manage`, `orders.refund`,
 `customers.view`, `customers.manage`, `marketing.manage`, `content.manage`, `shipping.manage`,
 `tax.manage`, `settings.manage`, `users.manage`, `roles.manage`, `reports.view`, `activity.view`.
+`product_owner` is a system role with admin access, dashboard, own-product read/manage, own inventory,
+and own purchase notifications only. The global `admin` role retains its all-permissions bypass.
 `admin` role: `is_system=true`, all permissions (and `Gate::before` super-admin bypass).
 `customer`: `is_system=true`, no admin permissions.
 
@@ -177,7 +180,8 @@ nullable string(20) (filter hint, enum `ProductType`); `sort_order` unsigned sma
 `is_active` bool default true; timestamps. Index: `[parent_id, sort_order]`.
 
 **products** — id; `ulid` char(26) unique; `category_id` nullable FK product_categories
-nullOnDelete; `type` string(20) (enum `ProductType`); `name` string; `search_name` string index;
+nullOnDelete; `owner_id` nullable FK users restrictOnDelete (null means platform-owned and only
+the global admin can access it); `type` string(20) (enum `ProductType`); `name` string; `search_name` string index;
 `slug` string unique; `sku` string(64) unique; `short_description` nullable string(500);
 `description` nullable longText; `price_cents` unsignedBigInteger; `original_price_cents`
 nullable unsignedBigInteger; `stock_quantity` unsignedInteger default 0; `low_stock_threshold`
@@ -186,7 +190,7 @@ nullable unsignedInteger; `status` string(20) default `draft` (enum `ProductStat
 `published_at` nullable timestamp; `meta_title` nullable string; `meta_description` nullable
 string(500); timestamps; softDeletes.
 Indexes: `[type, status]`, `[category_id, status]`, `[status, price_cents]`, `[is_featured,
-status]`, `[created_at]`, `[stock_quantity]`, `[name]`, `[search_name]`.
+status]`, `[created_at]`, `[stock_quantity]`, `[name]`, `[search_name]`, `[owner_id, status]`.
 *Availability is derived (stock/status), not stored.*
 
 **product_images** — id; `product_id` FK cascade; `path` string; `thumb_path` nullable string;
@@ -320,7 +324,17 @@ nullOnDelete; `product_name` string (snapshot); `product_slug` nullable string (
 unsignedBigInteger; `quantity` unsignedInteger; `line_total_cents` unsignedBigInteger
 (`unit_price_cents * quantity`); `product_snapshot` json nullable (image, condition, rarity,
 edition, language, set name/code, card number, deck composition summary, accessory info);
-`created_at` timestamp. Indexes: `[order_id]`, `[product_id]`, `[product_type]`.
+nullable purchase-time `owner_name_snapshot`, `owner_email_snapshot`, and `owner_user_id_snapshot`;
+`created_at` timestamp. Indexes: `[order_id]`, `[product_id]`, `[product_type]`,
+`[owner_user_id_snapshot]`.
+
+**notifications** — Laravel database notifications: UUID `id`, `type`, polymorphic notifiable,
+JSON `data`, nullable `read_at`, timestamps.
+
+**order_owner_notifications** — id; `order_id` FK orders cascade; `owner_key` string (user id or
+`platform`); nullable `owner_user_id` FK users nullOnDelete; recipient email/name; nullable
+`dashboard_notified_at` and `email_sent_at`; `created_at`. Unique: `[order_id, owner_key]` for
+per-order/per-owner notification idempotency.
 
 **payments** — id; `ulid` char(26) unique; `order_id` FK orders cascade; `method` string(30)
 (gateway key: `manual`, `cash_on_delivery`, future keys); `gateway` nullable string(50);
@@ -475,6 +489,7 @@ Indexes: `[user_id, created_at]`, `[subject_type, subject_id]`, `[event]`.
 | 08–12 | No new core tables (reporting uses existing data; indexes added only if profiling requires) |
 | 16 | `add_ygoprodeck_id_to_cards` (`cards.ygoprodeck_id`, unique nullable provider ID); `add_ygoprodeck_card_fields` (`cards.scale`, `cards.link_markers`) |
 | 17 | `change_product_weight_grams_to_decimal` (`products.weight_grams`: nullable decimal(8,2), previously unsigned integer) |
+| 18 | `add_product_ownership_and_order_owner_snapshots` (`products.owner_id`, order-item owner snapshots, `order_owner_notifications`); `create_notifications_table` (database notifications) |
 
 Migrations must be reversible (`down()` drops FKs/tables in reverse order) and SQLite-compatible
 (no raw `ALTER` statements, no MySQL-only syntax outside conditional driver checks).

@@ -13,10 +13,10 @@ use Inertia\Response;
 
 class ProductImportController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request): Response
     {
         return Inertia::render('admin/products/import', [
-            'imports' => Import::query()->where('type', 'products')->latest()->paginate(20),
+            'imports' => Import::query()->where('type', 'products')->when(! $request->user()->isAdmin(), fn ($query) => $query->where('user_id', $request->user()->id))->latest()->paginate(20),
         ]);
     }
 

@@ -12,5 +12,6 @@ class RolePermissionSeeder extends Seeder
         $provisioner = app(RoleProvisioner::class);
         $provisioner->ensure('admin');
         $provisioner->ensure('customer');
+        $provisioner->ensure('product_owner');
     }
 }

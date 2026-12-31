@@ -24,6 +24,8 @@ class Role extends Model
 
     public const CUSTOMER = 'customer';
 
+    public const PRODUCT_OWNER = 'product_owner';
+
     /** @use HasFactory<RoleFactory> */
     use HasFactory;
 

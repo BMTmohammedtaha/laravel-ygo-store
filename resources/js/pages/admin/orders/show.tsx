@@ -35,6 +35,8 @@ type OrderItem = {
     unit_price_formatted: string;
     line_total_formatted: string;
     product_snapshot: Record<string, unknown> | null;
+    owner_name: string;
+    owner_email: string;
     product_status: string | null;
     card_status: string | null;
 };
@@ -344,6 +346,10 @@ export default function AdminOrderShow({ order, can }: Props) {
                                                 {statusLabel(item.product_type)}{' '}
                                                 · Qty {item.quantity} ·{' '}
                                                 {item.unit_price_formatted} each
+                                            </p>
+                                            <p className="mt-1 text-xs text-muted-foreground">
+                                                Owner: {item.owner_name} ·{' '}
+                                                {item.owner_email}
                                             </p>
                                             {(item.product_status ||
                                                 item.card_status) && (

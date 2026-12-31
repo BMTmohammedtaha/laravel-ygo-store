@@ -11,11 +11,12 @@ class RoleProvisioner
 {
     public function ensure(string $name): Role
     {
-        $systemRole = in_array($name, [Role::ADMIN, Role::CUSTOMER], true);
+        $systemRole = in_array($name, [Role::ADMIN, Role::CUSTOMER, Role::PRODUCT_OWNER], true);
 
         $roleLabel = match ($name) {
             Role::ADMIN => 'Administrator',
             Role::CUSTOMER => 'Customer',
+            Role::PRODUCT_OWNER => 'Product Owner',
             default => Str::of($name)->replace(['-', '_'], ' ')->title()->toString(),
         };
 
@@ -49,6 +50,20 @@ class RoleProvisioner
             $role->permissions()->sync($permissionIds);
         } elseif ($name === Role::CUSTOMER) {
             $role->permissions()->sync([]);
+        } elseif ($name === Role::PRODUCT_OWNER) {
+            $permissionIds = [];
+            foreach (['admin.access', 'dashboard.view', 'products.view_own', 'products.manage_own', 'inventory.manage_own', 'owner_notifications.view'] as $permissionName) {
+                $permissionIds[] = Permission::query()->updateOrCreate(
+                    ['name' => $permissionName],
+                    PermissionCatalog::all()[$permissionName],
+                )->getKey();
+            }
+            $role->forceFill([
+                'label' => 'Product Owner',
+                'description' => 'Manage assigned products and receive purchase notifications for those products.',
+                'is_system' => true,
+            ])->save();
+            $role->permissions()->sync($permissionIds);
         }
 
         return $role;

@@ -76,6 +76,12 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         return $this->hasMany(Order::class);
     }
 
+    /** @return HasMany<Product, $this> */
+    public function ownedProducts(): HasMany
+    {
+        return $this->hasMany(Product::class, 'owner_id');
+    }
+
     /**
      * @return HasMany<Address, $this>
      */
@@ -119,8 +125,23 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             return true;
         }
 
-        return $this->roles()
+        $hasDirectPermission = $this->roles()
             ->whereHas('permissions', fn ($query) => $query->where('name', $permission))
+            ->exists();
+
+        if ($hasDirectPermission) {
+            return true;
+        }
+
+        $ownerPermission = match ($permission) {
+            'products.view' => 'products.view_own',
+            'products.manage' => 'products.manage_own',
+            'inventory.manage' => 'inventory.manage_own',
+            default => null,
+        };
+
+        return $ownerPermission !== null && $this->roles()
+            ->whereHas('permissions', fn ($query) => $query->where('name', $ownerPermission))
             ->exists();
     }
 

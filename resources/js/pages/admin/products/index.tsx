@@ -14,6 +14,8 @@ type ProductRow = {
     stock_quantity: number;
     availability: string;
     category: string | null;
+    owner_id: number | null;
+    owner_name: string | null;
     images_count: number;
     image_path: string | null;
     image_alt: string;
@@ -434,6 +436,7 @@ export default function ProductsIndex({
                                                     {product.category
                                                         ? ` · ${product.category}`
                                                         : ''}
+                                                    {` · ${product.owner_name ?? 'Platform admin'}`}
                                                 </div>
                                             </div>
                                         </div>

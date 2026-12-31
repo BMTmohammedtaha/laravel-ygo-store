@@ -230,8 +230,7 @@ export default function CardShow({
                                         <LanguageFlag
                                             language={printing.language}
                                         />{' '}
-                                        ·{' '}
-                                        {printing.edition}
+                                        · {printing.edition}
                                     </p>
                                 </article>
                             ))}

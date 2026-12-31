@@ -49,6 +49,9 @@ class ImportProductsJob implements ShouldQueue
         $imported = 0;
         $line = 1;
         $user = $import->user;
+        if ($user === null) {
+            throw new \RuntimeException('The product import owner is unavailable.');
+        }
 
         try {
             while (($values = fgetcsv($stream, null, ',', '"', '')) !== false) {
@@ -65,7 +68,11 @@ class ImportProductsJob implements ShouldQueue
                 $row = array_combine($header, array_pad($values, count($header), null));
                 try {
                     $data = $this->mapRow($row);
-                    $existing = Product::query()->where('sku', $data['sku'])->first();
+                    $existingQuery = Product::query()->where('sku', $data['sku']);
+                    if (! $user->isAdmin()) {
+                        $existingQuery->where('owner_id', $user->id);
+                    }
+                    $existing = $existingQuery->first();
                     if ($existing !== null) {
                         if ($existing->type !== ProductType::from($data['type'])) {
                             throw new \InvalidArgumentException('Product type cannot be changed for an existing SKU.');
@@ -78,6 +85,7 @@ class ImportProductsJob implements ShouldQueue
                             $inventory->adjust($existing, $delta, InventoryMovementType::Import, 'CSV import', $import, $user);
                         }
                     } else {
+                        $data['owner_id'] = $user->isAdmin() ? null : $user->id;
                         $create->handle($data, $user);
                     }
                     $imported++;

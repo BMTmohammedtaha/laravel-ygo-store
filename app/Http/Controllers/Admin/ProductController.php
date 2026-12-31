@@ -21,6 +21,7 @@ use App\Models\CardSet;
 use App\Models\Language;
 use App\Models\Product;
 use App\Models\ProductCategory;
+use App\Models\User;
 use App\Services\ActivityLogger;
 use App\Services\Cards\YgoProDeckCatalogService;
 use App\Services\Content\StoreSettingService;
@@ -44,7 +45,7 @@ class ProductController extends Controller
 {
     public function index(Request $request): InertiaResponse
     {
-        $query = Product::query()->with(['category', 'primaryImage', 'singleDetail.cardPrinting.card'])->withCount('images');
+        $query = Product::query()->manageableBy($request->user())->with(['category', 'owner', 'primaryImage', 'singleDetail.cardPrinting.card'])->withCount('images');
         if ($request->boolean('archived')) {
             $query->onlyTrashed();
         }
@@ -79,9 +80,10 @@ class ProductController extends Controller
                 'type' => $product->type->value, 'status' => $product->status->value, 'price_cents' => $product->price_cents,
                 'stock_quantity' => $product->stock_quantity, 'availability' => $product->availability()->value,
                 'category' => $product->category?->name, 'images_count' => $product->images_count,
-                'image_path' => $product->primaryImage?->thumb_path ?? $product->primaryImage?->path
-                    ?? $product->singleDetail?->cardPrinting?->card?->image_thumb_path
-                    ?? $product->singleDetail?->cardPrinting?->card?->image_path,
+                'owner_id' => $product->owner_id, 'owner_name' => $product->owner?->name,
+                'image_path' => $product->primaryImage->thumb_path ?? $product->primaryImage->path
+                    ?? $product->singleDetail->cardPrinting->card->image_thumb_path
+                    ?? $product->singleDetail->cardPrinting->card->image_path,
                 'image_alt' => $product->primaryImage?->alt ?: $product->name,
                 'deleted_at' => $product->deleted_at?->toIso8601String(),
             ]),
@@ -91,9 +93,9 @@ class ProductController extends Controller
         ]);
     }
 
-    public function create(): InertiaResponse
+    public function create(Request $request): InertiaResponse
     {
-        return Inertia::render('admin/products/form', ['mode' => 'create', 'product' => null] + $this->formOptions());
+        return Inertia::render('admin/products/form', ['mode' => 'create', 'product' => null] + $this->formOptions($request->user()));
     }
 
     public function generateSku(): JsonResponse
@@ -114,7 +116,7 @@ class ProductController extends Controller
 
     public function store(StoreProductRequest $request, CreateProduct $create, ProductImageService $images): RedirectResponse
     {
-        $data = $request->productData();
+        $data = $this->ownershipData($request->productData(), $request->user());
         $token = (string) data_get($data, 'detail.ygoprodeck_token', '');
         $product = $create->handle($data, $request->user());
         if ($token !== '') {
@@ -131,8 +133,9 @@ class ProductController extends Controller
         return to_route('admin.products.show', $product)->with('success', 'Product created.');
     }
 
-    public function show(Product $product): InertiaResponse
+    public function show(Request $request, Product $product): InertiaResponse
     {
+        $this->authorizeProduct($request->user(), $product, 'products.view');
         $product->loadPresentationData()->load('inventoryMovements.user');
 
         return Inertia::render('admin/products/show', [
@@ -145,16 +148,18 @@ class ProductController extends Controller
         ]);
     }
 
-    public function edit(Product $product): InertiaResponse
+    public function edit(Request $request, Product $product): InertiaResponse
     {
+        $this->authorizeProduct($request->user(), $product, 'products.manage');
         $product->loadPresentationData();
 
-        return Inertia::render('admin/products/form', ['mode' => 'edit', 'product' => $this->serializeProduct($product)] + $this->formOptions());
+        return Inertia::render('admin/products/form', ['mode' => 'edit', 'product' => $this->serializeProduct($product)] + $this->formOptions($request->user()));
     }
 
     public function update(UpdateProductRequest $request, Product $product, UpdateProduct $update, ProductImageService $images): RedirectResponse
     {
-        $updated = $update->handle($product, $request->productData());
+        $this->authorizeProduct($request->user(), $product, 'products.manage');
+        $updated = $update->handle($product, $this->ownershipData($request->productData(), $request->user()));
         $files = array_values($request->file('images', []));
         if ($files !== []) {
             $images->storeMany($updated, $files);
@@ -166,16 +171,17 @@ class ProductController extends Controller
         return to_route('admin.products.show', $updated)->with('success', 'Product updated.');
     }
 
-    public function destroy(Product $product, ArchiveProduct $archive): RedirectResponse
+    public function destroy(Request $request, Product $product, ArchiveProduct $archive): RedirectResponse
     {
+        $this->authorizeProduct($request->user(), $product, 'products.manage');
         $archive->handle($product);
 
         return to_route('admin.products.index')->with('success', 'Product archived.');
     }
 
-    public function restore(string $product, RestoreProduct $restore): RedirectResponse
+    public function restore(Request $request, string $product, RestoreProduct $restore): RedirectResponse
     {
-        $record = Product::withTrashed()->where('ulid', $product)->firstOrFail();
+        $record = Product::withTrashed()->manageableBy($request->user())->where('ulid', $product)->firstOrFail();
         $restore->handle($record);
 
         return to_route('admin.products.show', $record)->with('success', 'Product restored.');
@@ -183,6 +189,9 @@ class ProductController extends Controller
 
     private function storeCardImage(Product $product, Request $request, ImageProcessor $processor): void
     {
+        if (! $request->user()->isAdmin()) {
+            return;
+        }
         $product->loadMissing('singleDetail.cardPrinting.card');
         $card = $product->singleDetail?->cardPrinting?->card;
         if ($card === null) {
@@ -202,6 +211,7 @@ class ProductController extends Controller
 
     public function stock(Request $request, Product $product, InventoryService $inventory): RedirectResponse
     {
+        $this->authorizeProduct($request->user(), $product, 'inventory.manage');
         $data = $request->validate(['delta' => ['required', 'integer', 'between:-1000000,1000000', 'not_in:0'], 'reason' => ['required', 'string', 'max:255']]);
         try {
             $inventory->adjust($product, (int) $data['delta'], InventoryMovementType::Adjustment, $data['reason'], null, $request->user());
@@ -216,7 +226,7 @@ class ProductController extends Controller
     public function bulk(Request $request, ArchiveProduct $archive, InventoryService $inventory): RedirectResponse
     {
         $data = $request->validate([
-            'ids' => ['required', 'array', 'min:1', 'max:200'], 'ids.*' => ['integer', 'distinct', 'exists:products,id'],
+            'ids' => ['required', 'array', 'min:1', 'max:200'], 'ids.*' => ['integer', 'distinct'],
             'action' => ['required', Rule::in(['activate', 'draft', 'archive', 'change_category', 'adjust_price', 'set_quantity', 'set_status'])],
             'category_id' => ['required_if:action,change_category', 'nullable', 'exists:product_categories,id'],
             'adjustment_type' => ['required_if:action,adjust_price', Rule::in(['fixed', 'percent'])],
@@ -227,7 +237,7 @@ class ProductController extends Controller
         ]);
         $count = count($data['ids']);
         DB::transaction(function () use ($data, $archive, $inventory, $request, $count): void {
-            $products = Product::query()->whereIn('id', $data['ids'])->orderBy('id')->lockForUpdate()->get();
+            $products = Product::query()->manageableBy($request->user())->whereIn('id', $data['ids'])->orderBy('id')->lockForUpdate()->get();
             if ($products->count() !== $count) {
                 throw ValidationException::withMessages(['ids' => 'One or more selected products are archived or no longer available. Refresh the list and try again.']);
             }
@@ -249,9 +259,9 @@ class ProductController extends Controller
         return back()->with('success', $count.' products updated.');
     }
 
-    public function export(ProductExport $export): StreamedResponse
+    public function export(Request $request, ProductExport $export): StreamedResponse
     {
-        return $export->response();
+        return $export->response($request->user());
     }
 
     public function lookup(Request $request): JsonResponse
@@ -262,7 +272,7 @@ class ProductController extends Controller
 
         $term = trim((string) ($validated['q'] ?? ''));
 
-        $query = Product::query()
+        $query = Product::query()->manageableBy($request->user())
             ->orderByRaw("CASE WHEN status = 'active' THEN 0 ELSE 1 END")
             ->orderBy('name');
 
@@ -290,12 +300,14 @@ class ProductController extends Controller
     }
 
     /** @return array<string, mixed> */
-    private function formOptions(): array
+    private function formOptions(User $user): array
     {
         return [
             'types' => ProductType::options(),
             'statuses' => ProductStatus::options(),
             'categories' => ProductCategory::query()->orderBy('name')->get(['id', 'name']),
+            'owners' => $user->isAdmin() ? User::query()->staff()->where('is_active', true)->orderBy('name')->get(['id', 'name', 'email'])->filter(fn (User $owner): bool => $owner->can('products.manage'))->values() : [],
+            'is_platform_admin' => $user->isAdmin(),
             'printings' => CardPrinting::query()->with(['card', 'set', 'rarity', 'language'])->latest('id')->limit(500)->get()->map(fn ($p): array => ['id' => $p->id, 'label' => $p->card->name.' · '.$p->set->code.' '.$p->card_number.' · '.$p->rarity->name.' · '.$p->language->code, 'card_id' => $p->card_id]),
             'conditions' => CardCondition::query()->orderBy('sort_order')->get(['id', 'name', 'abbreviation']),
             'sets' => CardSet::query()->orderBy('name')->get(['id', 'name', 'code']),
@@ -310,6 +322,7 @@ class ProductController extends Controller
     {
         return [
             'id' => $product->id, 'ulid' => $product->ulid, 'type' => $product->type->value, 'name' => $product->name,
+            'owner_id' => $product->owner_id,
             'slug' => $product->slug, 'sku' => $product->sku, 'category_id' => $product->category_id,
             'short_description' => $product->short_description, 'description' => $product->description,
             'price_cents' => $product->price_cents, 'original_price_cents' => $product->original_price_cents,
@@ -320,6 +333,24 @@ class ProductController extends Controller
             'lot_items' => $product->lotItems->map(fn ($row): array => ['card_id' => $row->card_id, 'description' => $row->description, 'quantity' => $row->quantity])->all(),
             'images' => $product->images->map(fn ($image): array => ['id' => $image->id, 'path' => $image->path, 'thumb_path' => $image->thumb_path, 'alt' => $image->alt, 'sort_order' => $image->sort_order, 'is_primary' => $image->is_primary])->all(),
         ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function ownershipData(array $data, User $user): array
+    {
+        if (! $user->isAdmin()) {
+            $data['owner_id'] = $user->id;
+        }
+
+        return $data;
+    }
+
+    private function authorizeProduct(User $user, Product $product, string $permission): void
+    {
+        abort_unless($user->isAdmin() || ($user->hasPermission($permission) && (int) $product->owner_id === (int) $user->id), 404);
     }
 
     /** @param array<string, mixed> $data */

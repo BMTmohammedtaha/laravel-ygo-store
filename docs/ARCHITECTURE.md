@@ -243,7 +243,7 @@ Fortify auth routes, `/invitations/*`) remain.
 | Group | Routes |
 |---|---|
 | Dashboard | `GET /admin` → `admin.dashboard` |
-| Products | resource `/admin/products` (index, create, store, show, edit, update, destroy = archive); `POST /admin/products/{product}/images`; `PATCH /admin/products/{product}/images/{image}` (primary/alt/sort); `DELETE /admin/products/{product}/images/{image}`; `POST /admin/products/{product}/stock` (adjust); `GET /admin/products/{product}/stock` (ledger); `POST /admin/products/bulk` (bulk action); `GET/POST /admin/products/import`; `GET /admin/products/export`; `GET /admin/products/generate-sku`; `GET /admin/products/generate-slug`; `GET /admin/products/ygoprodeck/search`; `POST /admin/products/ygoprodeck/stage` |
+| Products | resource `/admin/products` (index, create, store, show, edit, update, destroy = archive); `POST /admin/products/{product}/images`; `PATCH /admin/products/{product}/images/{image}` (primary/alt/sort); `DELETE /admin/products/{product}/images/{image}`; `POST /admin/products/{product}/stock` (adjust); `GET /admin/products/{product}/stock` (ledger); `POST /admin/products/bulk` (bulk action); `GET/POST /admin/products/import`; `GET /admin/products/export`; `GET /admin/products/generate-sku`; `GET /admin/products/generate-slug`; `GET /admin/products/ygoprodeck/search`; `POST /admin/products/ygoprodeck/stage`. Product-owner admins are scoped to `owner_id = auth user`; null-owned products are global-admin-only. |
 | Card data | resource `/admin/cards`; nested printings `/admin/cards/{card}/printings`; `/admin/card-sets`; `/admin/archetypes`; `/admin/rarities`; `/admin/conditions`; `/admin/languages`; `/admin/categories`; card import `GET/POST /admin/card-imports` |
 | Orders | `GET /admin/orders`; `GET /admin/orders/{order}`; `PATCH /admin/orders/{order}/status`; `PATCH /admin/orders/{order}/payment`; `POST /admin/orders/{order}/cancel`; `POST /admin/orders/{order}/refund`; `POST /admin/orders/{order}/shipments`; `PATCH /admin/orders/{order}/shipments/{shipment}`; `GET /admin/orders/{order}/invoice`; `GET /admin/orders/{order}/packing-slip` |
 | Customers | `GET /admin/customers`; `GET /admin/customers/{user}`; `PATCH /admin/customers/{user}/status` |
@@ -416,8 +416,9 @@ record payment → order payment_status `paid` (+ optional order status confirma
   `sync`. Production requires a worker.
 - Scheduler (`routes/console.php`): `orders:expire-unpaid` (configurable hours, cancels + restocks),
   `carts:prune` (older than 30 days), optional `activity:prune`. Documented cron `schedule:run`.
-- Notifications: Laravel mail notifications; local `MAIL_MAILER=log`; production SMTP configured
-  via env.
+- Notifications: Laravel mail and database notifications; purchase-owner notifications are grouped
+  by owner, queued after order commit, and deduplicated by `(order_id, owner_key)`. Local
+  `MAIL_MAILER=log`; production SMTP configured via env.
 
 ### 2.14 Caching
 

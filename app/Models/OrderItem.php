@@ -22,6 +22,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $quantity
  * @property int $line_total_cents
  * @property array<string, mixed>|null $product_snapshot
+ * @property string|null $owner_name_snapshot
+ * @property string|null $owner_email_snapshot
+ * @property int|null $owner_user_id_snapshot
  * @property-read Order $order
  * @property-read Product|null $product
  * @property-read Card|null $card
@@ -29,6 +32,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable([
     'order_id', 'product_id', 'card_id', 'product_name', 'product_slug', 'sku',
     'product_type', 'unit_price_cents', 'quantity', 'line_total_cents', 'product_snapshot',
+    'owner_name_snapshot', 'owner_email_snapshot', 'owner_user_id_snapshot',
 ])]
 class OrderItem extends Model
 {
@@ -68,6 +72,7 @@ class OrderItem extends Model
             'unit_price_cents' => 'integer',
             'quantity' => 'integer',
             'line_total_cents' => 'integer',
+            'owner_user_id_snapshot' => 'integer',
             'product_snapshot' => 'array',
         ];
     }

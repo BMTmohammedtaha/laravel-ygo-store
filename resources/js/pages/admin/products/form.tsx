@@ -56,6 +56,7 @@ type ProductData = {
     slug: string;
     sku: string;
     category_id: number | null;
+    owner_id: number | null;
     short_description: string | null;
     description: string | null;
     price_cents: number;
@@ -93,6 +94,7 @@ type ProductForm = {
     slug: string;
     sku: string;
     category_id: number | '';
+    owner_id: number | '';
     short_description: string;
     description: string;
     price: string;
@@ -116,6 +118,8 @@ type Props = {
     types: Record<string, string>;
     statuses: Record<string, string>;
     categories: Option[];
+    owners: { id: number; name: string; email: string }[];
+    is_platform_admin: boolean;
     printings: Printing[];
     conditions: Option[];
     sets: Option[];
@@ -130,6 +134,7 @@ const emptyForm: ProductForm = {
     slug: '',
     sku: '',
     category_id: '',
+    owner_id: '',
     short_description: '',
     description: '',
     price: '50.00',
@@ -162,6 +167,7 @@ export default function ProductFormPage(props: Props) {
                   slug: product.slug,
                   sku: product.sku,
                   category_id: product.category_id ?? '',
+                  owner_id: product.owner_id ?? '',
                   short_description: product.short_description ?? '',
                   description: product.description ?? '',
                   price: (product.price_cents / 100).toFixed(2),
@@ -407,11 +413,18 @@ export default function ProductFormPage(props: Props) {
     };
     const submit = (event: FormEvent) => {
         event.preventDefault();
-        form.transform((data) => ({
-            ...data,
-            images: files,
-            card_image: cardImageFile,
-        }));
+        form.transform((data) => {
+            const payload = {
+                ...data,
+                images: files,
+                card_image: cardImageFile,
+            };
+            if (props.is_platform_admin) return payload;
+
+            const staffPayload = { ...payload };
+            Reflect.deleteProperty(staffPayload, 'owner_id');
+            return staffPayload;
+        });
         if (props.mode === 'create')
             form.post('/admin/products', { forceFormData: true });
         else
@@ -646,6 +659,42 @@ export default function ProductFormPage(props: Props) {
                                     ))}
                                 </select>
                             </label>
+                            {props.is_platform_admin ? (
+                                <label className="text-sm font-medium">
+                                    Product owner
+                                    <select
+                                        value={form.data.owner_id}
+                                        onChange={(event) =>
+                                            form.setData(
+                                                'owner_id',
+                                                event.target.value
+                                                    ? Number(event.target.value)
+                                                    : '',
+                                            )
+                                        }
+                                        className="mt-1 block w-full rounded-md border bg-background px-3 py-2"
+                                    >
+                                        <option value="">Platform admin</option>
+                                        {props.owners.map((owner) => (
+                                            <option
+                                                key={owner.id}
+                                                value={owner.id}
+                                            >
+                                                {owner.name} ({owner.email})
+                                            </option>
+                                        ))}
+                                    </select>
+                                    {form.errors.owner_id && (
+                                        <span className="mt-1 block text-xs text-destructive">
+                                            {form.errors.owner_id}
+                                        </span>
+                                    )}
+                                </label>
+                            ) : (
+                                <p className="self-end text-sm text-muted-foreground">
+                                    You will own this product.
+                                </p>
+                            )}
                             {field('price', 'Price (DA)', 'number', true)}
                             {field(
                                 'original_price',
@@ -727,398 +776,441 @@ export default function ProductFormPage(props: Props) {
                         </h2>
                         {form.data.type === 'single' && (
                             <div className="grid gap-4 sm:grid-cols-2">
-                                {props.mode === 'create' && (
-                                    <section className="space-y-4 rounded-md border bg-muted/20 p-4 sm:col-span-2">
-                                        <div>
-                                            <h3 className="font-medium">
-                                                Find card data with YGOPRODeck
-                                            </h3>
-                                            <p className="mt-1 text-xs text-muted-foreground">
-                                                Search by card name, printing
-                                                code, or card ID. Product price,
-                                                stock, condition, and edition
-                                                remain store-managed.
-                                            </p>
-                                        </div>
-                                        <div className="flex flex-wrap items-end gap-2">
-                                            <label className="text-sm">
-                                                Search by
-                                                <select
-                                                    value={ygoMode}
-                                                    onChange={(event) =>
-                                                        setYgoMode(
-                                                            event.target
-                                                                .value as
-                                                                | 'name'
-                                                                | 'code'
-                                                                | 'id',
-                                                        )
-                                                    }
-                                                    className="mt-1 block rounded-md border bg-background px-3 py-2"
-                                                >
-                                                    <option value="name">
-                                                        Card name
-                                                    </option>
-                                                    <option value="code">
-                                                        Printing code
-                                                    </option>
-                                                    <option value="id">
-                                                        Card ID
-                                                    </option>
-                                                </select>
-                                            </label>
-                                            <label className="min-w-56 flex-1 text-sm">
-                                                Search term
-                                                <input
-                                                    value={ygoQuery}
-                                                    onChange={(event) =>
-                                                        setYgoQuery(
-                                                            event.target.value,
-                                                        )
-                                                    }
-                                                    onKeyDown={(event) => {
-                                                        if (
-                                                            event.key ===
-                                                            'Enter'
-                                                        ) {
-                                                            event.preventDefault();
-                                                            void searchYgoProDeck();
+                                {props.mode === 'create' &&
+                                    props.is_platform_admin && (
+                                        <section className="space-y-4 rounded-md border bg-muted/20 p-4 sm:col-span-2">
+                                            <div>
+                                                <h3 className="font-medium">
+                                                    Find card data with
+                                                    YGOPRODeck
+                                                </h3>
+                                                <p className="mt-1 text-xs text-muted-foreground">
+                                                    Search by card name,
+                                                    printing code, or card ID.
+                                                    Product price, stock,
+                                                    condition, and edition
+                                                    remain store-managed.
+                                                </p>
+                                            </div>
+                                            <div className="flex flex-wrap items-end gap-2">
+                                                <label className="text-sm">
+                                                    Search by
+                                                    <select
+                                                        value={ygoMode}
+                                                        onChange={(event) =>
+                                                            setYgoMode(
+                                                                event.target
+                                                                    .value as
+                                                                    | 'name'
+                                                                    | 'code'
+                                                                    | 'id',
+                                                            )
                                                         }
-                                                    }}
-                                                    maxLength={100}
-                                                    placeholder={
-                                                        ygoMode === 'code'
-                                                            ? 'LCKC-EN008 or LCKC-008'
-                                                            : ygoMode === 'id'
-                                                              ? '6983839'
-                                                              : 'Card name'
-                                                    }
-                                                    className="mt-1 block w-full rounded-md border bg-background px-3 py-2"
-                                                />
-                                            </label>
-                                            <label className="text-sm">
-                                                Printing language
-                                                <select
-                                                    disabled={ygoStage !== null}
-                                                    value={ygoLanguageId}
-                                                    onChange={(event) =>
-                                                        setYgoLanguageId(
-                                                            event.target.value
-                                                                ? Number(
-                                                                      event
-                                                                          .target
-                                                                          .value,
-                                                                  )
-                                                                : '',
-                                                        )
-                                                    }
-                                                    className="mt-1 block rounded-md border bg-background px-3 py-2 disabled:opacity-60"
-                                                >
-                                                    {props.languages.map(
-                                                        (language) => (
-                                                            <option
-                                                                key={
-                                                                    language.id
-                                                                }
-                                                                value={
-                                                                    language.id
-                                                                }
-                                                            >
-                                                                {language.name}{' '}
-                                                                ({language.code}
-                                                                )
-                                                            </option>
-                                                        ),
-                                                    )}
-                                                </select>
-                                            </label>
-                                            <label className="text-sm">
-                                                Edition
-                                                <select
-                                                    disabled={ygoStage !== null}
-                                                    value={ygoEdition}
-                                                    onChange={(event) =>
-                                                        setYgoEdition(
-                                                            event.target.value,
-                                                        )
-                                                    }
-                                                    className="mt-1 block rounded-md border bg-background px-3 py-2 disabled:opacity-60"
-                                                >
-                                                    {Object.entries(
-                                                        props.editions,
-                                                    ).map(([value, label]) => (
-                                                        <option
-                                                            key={value}
-                                                            value={value}
-                                                        >
-                                                            {label}
+                                                        className="mt-1 block rounded-md border bg-background px-3 py-2"
+                                                    >
+                                                        <option value="name">
+                                                            Card name
                                                         </option>
-                                                    ))}
-                                                </select>
-                                            </label>
-                                            <button
-                                                type="button"
-                                                onClick={() =>
-                                                    void searchYgoProDeck()
-                                                }
-                                                disabled={
-                                                    ygoLoading ||
-                                                    ygoQuery.trim() === ''
-                                                }
-                                                className="rounded-md border px-3 py-2 text-sm disabled:opacity-50"
-                                            >
-                                                {ygoLoading
-                                                    ? 'Searching…'
-                                                    : 'Search API'}
-                                            </button>
-                                        </div>
-                                        {ygoError && (
-                                            <p
-                                                role="alert"
-                                                className="text-sm text-destructive"
-                                            >
-                                                {ygoError}
-                                            </p>
-                                        )}
-                                        {ygoStage && (
-                                            <div className="flex flex-wrap items-start gap-4 rounded-md border bg-background p-3">
-                                                {ygoStage.image_path && (
-                                                    <img
-                                                        src={`/storage/${ygoStage.image_thumb_path || ygoStage.image_path}`}
-                                                        alt={`${ygoStage.name} card artwork`}
-                                                        className="h-24 w-16 rounded border object-cover"
-                                                    />
-                                                )}
-                                                <div className="min-w-48 flex-1 text-sm">
-                                                    <p className="font-medium">
-                                                        Selected:{' '}
-                                                        {ygoStage.name}
-                                                    </p>
-                                                    <p className="flex items-center gap-2 text-muted-foreground">
-                                                        {
-                                                            ygoStage.printing
-                                                                .set_name
-                                                        }{' '}
-                                                        ·{' '}
-                                                        {
-                                                            ygoStage.printing
-                                                                .set_code
-                                                        }{' '}
-                                                        <RarityBadge
-                                                            rarity={
-                                                                ygoStage
-                                                                    .printing
-                                                                    .rarity
+                                                        <option value="code">
+                                                            Printing code
+                                                        </option>
+                                                        <option value="id">
+                                                            Card ID
+                                                        </option>
+                                                    </select>
+                                                </label>
+                                                <label className="min-w-56 flex-1 text-sm">
+                                                    Search term
+                                                    <input
+                                                        value={ygoQuery}
+                                                        onChange={(event) =>
+                                                            setYgoQuery(
+                                                                event.target
+                                                                    .value,
+                                                            )
+                                                        }
+                                                        onKeyDown={(event) => {
+                                                            if (
+                                                                event.key ===
+                                                                'Enter'
+                                                            ) {
+                                                                event.preventDefault();
+                                                                void searchYgoProDeck();
                                                             }
-                                                        />{' '}
-                                                        ·{' '}
-                                                        {
-                                                            ygoStage.printing
-                                                                .language
-                                                        }{' '}
-                                                        ·{' '}
-                                                        {ygoStage.printing.edition.replaceAll(
-                                                            '_',
-                                                            ' ',
+                                                        }}
+                                                        maxLength={100}
+                                                        placeholder={
+                                                            ygoMode === 'code'
+                                                                ? 'LCKC-EN008 or LCKC-008'
+                                                                : ygoMode ===
+                                                                    'id'
+                                                                  ? '6983839'
+                                                                  : 'Card name'
+                                                        }
+                                                        className="mt-1 block w-full rounded-md border bg-background px-3 py-2"
+                                                    />
+                                                </label>
+                                                <label className="text-sm">
+                                                    Printing language
+                                                    <select
+                                                        disabled={
+                                                            ygoStage !== null
+                                                        }
+                                                        value={ygoLanguageId}
+                                                        onChange={(event) =>
+                                                            setYgoLanguageId(
+                                                                event.target
+                                                                    .value
+                                                                    ? Number(
+                                                                          event
+                                                                              .target
+                                                                              .value,
+                                                                      )
+                                                                    : '',
+                                                            )
+                                                        }
+                                                        className="mt-1 block rounded-md border bg-background px-3 py-2 disabled:opacity-60"
+                                                    >
+                                                        {props.languages.map(
+                                                            (language) => (
+                                                                <option
+                                                                    key={
+                                                                        language.id
+                                                                    }
+                                                                    value={
+                                                                        language.id
+                                                                    }
+                                                                >
+                                                                    {
+                                                                        language.name
+                                                                    }{' '}
+                                                                    (
+                                                                    {
+                                                                        language.code
+                                                                    }
+                                                                    )
+                                                                </option>
+                                                            ),
                                                         )}
-                                                    </p>
-                                                    {ygoStage.local_card_exists && (
-                                                        <p className="mt-2 rounded bg-amber-100 p-2 text-amber-950">
-                                                            This card already
-                                                            exists in your
-                                                            catalog. You can
-                                                            still add a
-                                                            different condition,
-                                                            language, or
-                                                            edition.
-                                                        </p>
-                                                    )}
-                                                    {ygoStage.local_listings
-                                                        .length > 0 && (
-                                                        <ul className="mt-2 list-inside list-disc text-xs text-muted-foreground">
-                                                            {ygoStage.local_listings.map(
-                                                                (
-                                                                    item,
-                                                                    index,
-                                                                ) => (
-                                                                    <li
-                                                                        key={`${item.set_code}-${index}`}
-                                                                    >
-                                                                        {
-                                                                            item.set_code
-                                                                        }{' '}
-                                                                        ·{' '}
-                                                                        {
-                                                                            item.language
-                                                                        }{' '}
-                                                                        ·{' '}
-                                                                        {item.edition.replaceAll(
-                                                                            '_',
-                                                                            ' ',
-                                                                        )}{' '}
-                                                                        ·{' '}
-                                                                        {item.conditions.join(
-                                                                            ', ',
-                                                                        ) ||
-                                                                            'No listings'}
-                                                                    </li>
-                                                                ),
-                                                            )}
-                                                        </ul>
-                                                    )}
-                                                </div>
+                                                    </select>
+                                                </label>
+                                                <label className="text-sm">
+                                                    Edition
+                                                    <select
+                                                        disabled={
+                                                            ygoStage !== null
+                                                        }
+                                                        value={ygoEdition}
+                                                        onChange={(event) =>
+                                                            setYgoEdition(
+                                                                event.target
+                                                                    .value,
+                                                            )
+                                                        }
+                                                        className="mt-1 block rounded-md border bg-background px-3 py-2 disabled:opacity-60"
+                                                    >
+                                                        {Object.entries(
+                                                            props.editions,
+                                                        ).map(
+                                                            ([
+                                                                value,
+                                                                label,
+                                                            ]) => (
+                                                                <option
+                                                                    key={value}
+                                                                    value={
+                                                                        value
+                                                                    }
+                                                                >
+                                                                    {label}
+                                                                </option>
+                                                            ),
+                                                        )}
+                                                    </select>
+                                                </label>
                                                 <button
                                                     type="button"
-                                                    onClick={() => {
-                                                        setYgoStage(null);
-                                                        form.setData('detail', {
-                                                            ...form.data.detail,
-                                                            ygoprodeck_token:
-                                                                null,
-                                                            card_printing_id:
-                                                                null,
-                                                        });
-                                                    }}
-                                                    className="text-sm underline"
+                                                    onClick={() =>
+                                                        void searchYgoProDeck()
+                                                    }
+                                                    disabled={
+                                                        ygoLoading ||
+                                                        ygoQuery.trim() === ''
+                                                    }
+                                                    className="rounded-md border px-3 py-2 text-sm disabled:opacity-50"
                                                 >
-                                                    Clear API card
+                                                    {ygoLoading
+                                                        ? 'Searching…'
+                                                        : 'Search API'}
                                                 </button>
                                             </div>
-                                        )}
-                                        {ygoResults.length > 0 && (
-                                            <div className="max-h-80 space-y-2 overflow-y-auto">
-                                                {ygoResults.map((result) => (
-                                                    <div
-                                                        key={result.id}
-                                                        className="rounded-md border bg-background p-3"
-                                                    >
-                                                        <div className="flex flex-wrap items-center justify-between gap-2">
-                                                            <div>
-                                                                <p className="font-medium">
-                                                                    {
-                                                                        result.name
-                                                                    }
-                                                                </p>
-                                                                <p className="text-xs text-muted-foreground">
-                                                                    ID{' '}
-                                                                    {result.id}{' '}
-                                                                    ·{' '}
-                                                                    {
-                                                                        result.type
-                                                                    }
-                                                                    {result.archetype
-                                                                        ? ` · ${result.archetype}`
-                                                                        : ''}
-                                                                </p>
-                                                            </div>
-                                                            {result.local_card_exists && (
-                                                                <span className="rounded bg-amber-100 px-2 py-1 text-xs text-amber-950">
-                                                                    Already in
-                                                                    catalog
-                                                                </span>
+                                            {ygoError && (
+                                                <p
+                                                    role="alert"
+                                                    className="text-sm text-destructive"
+                                                >
+                                                    {ygoError}
+                                                </p>
+                                            )}
+                                            {ygoStage && (
+                                                <div className="flex flex-wrap items-start gap-4 rounded-md border bg-background p-3">
+                                                    {ygoStage.image_path && (
+                                                        <img
+                                                            src={`/storage/${ygoStage.image_thumb_path || ygoStage.image_path}`}
+                                                            alt={`${ygoStage.name} card artwork`}
+                                                            className="h-24 w-16 rounded border object-cover"
+                                                        />
+                                                    )}
+                                                    <div className="min-w-48 flex-1 text-sm">
+                                                        <p className="font-medium">
+                                                            Selected:{' '}
+                                                            {ygoStage.name}
+                                                        </p>
+                                                        <p className="flex items-center gap-2 text-muted-foreground">
+                                                            {
+                                                                ygoStage
+                                                                    .printing
+                                                                    .set_name
+                                                            }{' '}
+                                                            ·{' '}
+                                                            {
+                                                                ygoStage
+                                                                    .printing
+                                                                    .set_code
+                                                            }{' '}
+                                                            <RarityBadge
+                                                                rarity={
+                                                                    ygoStage
+                                                                        .printing
+                                                                        .rarity
+                                                                }
+                                                            />{' '}
+                                                            ·{' '}
+                                                            {
+                                                                ygoStage
+                                                                    .printing
+                                                                    .language
+                                                            }{' '}
+                                                            ·{' '}
+                                                            {ygoStage.printing.edition.replaceAll(
+                                                                '_',
+                                                                ' ',
                                                             )}
-                                                        </div>
-                                                        {result.printings
-                                                            .length > 0 ? (
-                                                            <div className="mt-2 flex flex-wrap items-end gap-2">
-                                                                <label className="min-w-56 flex-1 text-xs">
-                                                                    Printing
-                                                                    <select
-                                                                        value={
-                                                                            ygoPrintCode[
-                                                                                result
-                                                                                    .id
-                                                                            ] ??
-                                                                            ''
-                                                                        }
-                                                                        onChange={(
-                                                                            event,
-                                                                        ) =>
-                                                                            setYgoPrintCode(
-                                                                                {
-                                                                                    ...ygoPrintCode,
-                                                                                    [result.id]:
-                                                                                        event
-                                                                                            .target
-                                                                                            .value,
-                                                                                },
-                                                                            )
-                                                                        }
-                                                                        className="mt-1 block w-full rounded-md border bg-background px-2 py-2 text-sm"
-                                                                    >
-                                                                        {result.printings.map(
-                                                                            (
-                                                                                printing,
-                                                                                index,
-                                                                            ) => (
-                                                                                <option
-                                                                                    key={`${printing.set_code}-${index}`}
-                                                                                    value={
-                                                                                        printing.set_code
-                                                                                    }
-                                                                                >
-                                                                                    {
-                                                                                        printing.set_code
-                                                                                    }{' '}
-                                                                                    ·{' '}
-                                                                                    {
-                                                                                        printing.set_name
-                                                                                    }{' '}
-                                                                                    ·{' '}
-                                                                                    {printing.rarity ||
-                                                                                        'Rarity unavailable'}
-                                                                                </option>
-                                                                            ),
-                                                                        )}
-                                                                    </select>
-                                                                </label>
-                                                                <button
-                                                                    type="button"
-                                                                    disabled={
-                                                                        ygoLoading
-                                                                    }
-                                                                    onClick={() =>
-                                                                        void stageYgoCard(
-                                                                            result,
-                                                                        )
-                                                                    }
-                                                                    className="rounded-md border px-3 py-2 text-sm disabled:opacity-50"
-                                                                >
-                                                                    Use this
-                                                                    card
-                                                                </button>
-                                                            </div>
-                                                        ) : (
-                                                            <p className="mt-2 text-xs text-muted-foreground">
-                                                                No printing data
-                                                                is available for
-                                                                this result.
+                                                        </p>
+                                                        {ygoStage.local_card_exists && (
+                                                            <p className="mt-2 rounded bg-amber-100 p-2 text-amber-950">
+                                                                This card
+                                                                already exists
+                                                                in your catalog.
+                                                                You can still
+                                                                add a different
+                                                                condition,
+                                                                language, or
+                                                                edition.
                                                             </p>
                                                         )}
-                                                        {result.local_card_exists &&
-                                                            result
-                                                                .local_listings
-                                                                .length > 0 && (
-                                                                <p className="mt-2 text-xs text-muted-foreground">
-                                                                    Existing:{' '}
-                                                                    {result.local_listings
-                                                                        .map(
-                                                                            (
-                                                                                item,
-                                                                            ) =>
-                                                                                `${item.set_code} / ${item.language} / ${item.edition.replaceAll('_', ' ')}`,
-                                                                        )
-                                                                        .join(
-                                                                            '; ',
-                                                                        )}
-                                                                </p>
-                                                            )}
+                                                        {ygoStage.local_listings
+                                                            .length > 0 && (
+                                                            <ul className="mt-2 list-inside list-disc text-xs text-muted-foreground">
+                                                                {ygoStage.local_listings.map(
+                                                                    (
+                                                                        item,
+                                                                        index,
+                                                                    ) => (
+                                                                        <li
+                                                                            key={`${item.set_code}-${index}`}
+                                                                        >
+                                                                            {
+                                                                                item.set_code
+                                                                            }{' '}
+                                                                            ·{' '}
+                                                                            {
+                                                                                item.language
+                                                                            }{' '}
+                                                                            ·{' '}
+                                                                            {item.edition.replaceAll(
+                                                                                '_',
+                                                                                ' ',
+                                                                            )}{' '}
+                                                                            ·{' '}
+                                                                            {item.conditions.join(
+                                                                                ', ',
+                                                                            ) ||
+                                                                                'No listings'}
+                                                                        </li>
+                                                                    ),
+                                                                )}
+                                                            </ul>
+                                                        )}
                                                     </div>
-                                                ))}
-                                            </div>
-                                        )}
-                                    </section>
-                                )}
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            setYgoStage(null);
+                                                            form.setData(
+                                                                'detail',
+                                                                {
+                                                                    ...form.data
+                                                                        .detail,
+                                                                    ygoprodeck_token:
+                                                                        null,
+                                                                    card_printing_id:
+                                                                        null,
+                                                                },
+                                                            );
+                                                        }}
+                                                        className="text-sm underline"
+                                                    >
+                                                        Clear API card
+                                                    </button>
+                                                </div>
+                                            )}
+                                            {ygoResults.length > 0 && (
+                                                <div className="max-h-80 space-y-2 overflow-y-auto">
+                                                    {ygoResults.map(
+                                                        (result) => (
+                                                            <div
+                                                                key={result.id}
+                                                                className="rounded-md border bg-background p-3"
+                                                            >
+                                                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                                                    <div>
+                                                                        <p className="font-medium">
+                                                                            {
+                                                                                result.name
+                                                                            }
+                                                                        </p>
+                                                                        <p className="text-xs text-muted-foreground">
+                                                                            ID{' '}
+                                                                            {
+                                                                                result.id
+                                                                            }{' '}
+                                                                            ·{' '}
+                                                                            {
+                                                                                result.type
+                                                                            }
+                                                                            {result.archetype
+                                                                                ? ` · ${result.archetype}`
+                                                                                : ''}
+                                                                        </p>
+                                                                    </div>
+                                                                    {result.local_card_exists && (
+                                                                        <span className="rounded bg-amber-100 px-2 py-1 text-xs text-amber-950">
+                                                                            Already
+                                                                            in
+                                                                            catalog
+                                                                        </span>
+                                                                    )}
+                                                                </div>
+                                                                {result
+                                                                    .printings
+                                                                    .length >
+                                                                0 ? (
+                                                                    <div className="mt-2 flex flex-wrap items-end gap-2">
+                                                                        <label className="min-w-56 flex-1 text-xs">
+                                                                            Printing
+                                                                            <select
+                                                                                value={
+                                                                                    ygoPrintCode[
+                                                                                        result
+                                                                                            .id
+                                                                                    ] ??
+                                                                                    ''
+                                                                                }
+                                                                                onChange={(
+                                                                                    event,
+                                                                                ) =>
+                                                                                    setYgoPrintCode(
+                                                                                        {
+                                                                                            ...ygoPrintCode,
+                                                                                            [result.id]:
+                                                                                                event
+                                                                                                    .target
+                                                                                                    .value,
+                                                                                        },
+                                                                                    )
+                                                                                }
+                                                                                className="mt-1 block w-full rounded-md border bg-background px-2 py-2 text-sm"
+                                                                            >
+                                                                                {result.printings.map(
+                                                                                    (
+                                                                                        printing,
+                                                                                        index,
+                                                                                    ) => (
+                                                                                        <option
+                                                                                            key={`${printing.set_code}-${index}`}
+                                                                                            value={
+                                                                                                printing.set_code
+                                                                                            }
+                                                                                        >
+                                                                                            {
+                                                                                                printing.set_code
+                                                                                            }{' '}
+                                                                                            ·{' '}
+                                                                                            {
+                                                                                                printing.set_name
+                                                                                            }{' '}
+                                                                                            ·{' '}
+                                                                                            {printing.rarity ||
+                                                                                                'Rarity unavailable'}
+                                                                                        </option>
+                                                                                    ),
+                                                                                )}
+                                                                            </select>
+                                                                        </label>
+                                                                        <button
+                                                                            type="button"
+                                                                            disabled={
+                                                                                ygoLoading
+                                                                            }
+                                                                            onClick={() =>
+                                                                                void stageYgoCard(
+                                                                                    result,
+                                                                                )
+                                                                            }
+                                                                            className="rounded-md border px-3 py-2 text-sm disabled:opacity-50"
+                                                                        >
+                                                                            Use
+                                                                            this
+                                                                            card
+                                                                        </button>
+                                                                    </div>
+                                                                ) : (
+                                                                    <p className="mt-2 text-xs text-muted-foreground">
+                                                                        No
+                                                                        printing
+                                                                        data is
+                                                                        available
+                                                                        for this
+                                                                        result.
+                                                                    </p>
+                                                                )}
+                                                                {result.local_card_exists &&
+                                                                    result
+                                                                        .local_listings
+                                                                        .length >
+                                                                        0 && (
+                                                                        <p className="mt-2 text-xs text-muted-foreground">
+                                                                            Existing:{' '}
+                                                                            {result.local_listings
+                                                                                .map(
+                                                                                    (
+                                                                                        item,
+                                                                                    ) =>
+                                                                                        `${item.set_code} / ${item.language} / ${item.edition.replaceAll('_', ' ')}`,
+                                                                                )
+                                                                                .join(
+                                                                                    '; ',
+                                                                                )}
+                                                                        </p>
+                                                                    )}
+                                                            </div>
+                                                        ),
+                                                    )}
+                                                </div>
+                                            )}
+                                        </section>
+                                    )}
                                 <label className="text-sm">
                                     {ygoStage
                                         ? 'Card printing from API'
@@ -1178,84 +1270,94 @@ export default function ProductFormPage(props: Props) {
                                         updateDetail('condition_id', value)
                                     }
                                 />
-                                {props.mode === 'create' && (
-                                    <>
-                                        <label className="text-sm">
-                                            Archetype
-                                            <select
-                                                value={String(
-                                                    form.data.detail
-                                                        .archetype_id ?? '',
+                                {props.mode === 'create' &&
+                                    props.is_platform_admin && (
+                                        <>
+                                            <label className="text-sm">
+                                                Archetype
+                                                <select
+                                                    value={String(
+                                                        form.data.detail
+                                                            .archetype_id ?? '',
+                                                    )}
+                                                    onChange={(event) => {
+                                                        form.setData('detail', {
+                                                            ...form.data.detail,
+                                                            archetype_id: event
+                                                                .target.value
+                                                                ? Number(
+                                                                      event
+                                                                          .target
+                                                                          .value,
+                                                                  )
+                                                                : null,
+                                                            new_archetype_name:
+                                                                '',
+                                                        });
+                                                    }}
+                                                    className="mt-1 block w-full rounded-md border bg-background px-3 py-2"
+                                                >
+                                                    <option value="">
+                                                        Keep the card's current
+                                                        archetype
+                                                    </option>
+                                                    {props.archetypes.map(
+                                                        (archetype) => (
+                                                            <option
+                                                                key={
+                                                                    archetype.id
+                                                                }
+                                                                value={
+                                                                    archetype.id
+                                                                }
+                                                            >
+                                                                {archetype.name}
+                                                            </option>
+                                                        ),
+                                                    )}
+                                                </select>
+                                            </label>
+                                            <label className="text-sm">
+                                                Or add a new archetype
+                                                <input
+                                                    value={String(
+                                                        form.data.detail
+                                                            .new_archetype_name ??
+                                                            '',
+                                                    )}
+                                                    onChange={(event) => {
+                                                        form.setData('detail', {
+                                                            ...form.data.detail,
+                                                            new_archetype_name:
+                                                                event.target
+                                                                    .value,
+                                                            ...(event.target
+                                                                .value
+                                                                ? {
+                                                                      archetype_id:
+                                                                          null,
+                                                                  }
+                                                                : {}),
+                                                        });
+                                                    }}
+                                                    maxLength={255}
+                                                    className="mt-1 block w-full rounded-md border bg-background px-3 py-2"
+                                                    placeholder="Archetype name"
+                                                />
+                                                {newArchetypeError && (
+                                                    <span className="mt-1 block text-xs text-destructive">
+                                                        {newArchetypeError}
+                                                    </span>
                                                 )}
-                                                onChange={(event) => {
-                                                    form.setData('detail', {
-                                                        ...form.data.detail,
-                                                        archetype_id: event
-                                                            .target.value
-                                                            ? Number(
-                                                                  event.target
-                                                                      .value,
-                                                              )
-                                                            : null,
-                                                        new_archetype_name: '',
-                                                    });
-                                                }}
-                                                className="mt-1 block w-full rounded-md border bg-background px-3 py-2"
-                                            >
-                                                <option value="">
-                                                    Keep the card's current
-                                                    archetype
-                                                </option>
-                                                {props.archetypes.map(
-                                                    (archetype) => (
-                                                        <option
-                                                            key={archetype.id}
-                                                            value={archetype.id}
-                                                        >
-                                                            {archetype.name}
-                                                        </option>
-                                                    ),
-                                                )}
-                                            </select>
-                                        </label>
-                                        <label className="text-sm">
-                                            Or add a new archetype
-                                            <input
-                                                value={String(
-                                                    form.data.detail
-                                                        .new_archetype_name ??
-                                                        '',
-                                                )}
-                                                onChange={(event) => {
-                                                    form.setData('detail', {
-                                                        ...form.data.detail,
-                                                        new_archetype_name:
-                                                            event.target.value,
-                                                        ...(event.target.value
-                                                            ? {
-                                                                  archetype_id:
-                                                                      null,
-                                                              }
-                                                            : {}),
-                                                    });
-                                                }}
-                                                maxLength={255}
-                                                className="mt-1 block w-full rounded-md border bg-background px-3 py-2"
-                                                placeholder="Archetype name"
-                                            />
-                                            {newArchetypeError && (
-                                                <span className="mt-1 block text-xs text-destructive">
-                                                    {newArchetypeError}
+                                                <span className="mt-1 block text-xs text-muted-foreground">
+                                                    The selected card will be
+                                                    linked to this archetype.
+                                                    Matching names reuse the
+                                                    existing record.
                                                 </span>
-                                            )}
-                                            <span className="mt-1 block text-xs text-muted-foreground">
-                                                The selected card will be linked
-                                                to this archetype. Matching
-                                                names reuse the existing record.
-                                            </span>
-                                        </label>
-                                    </>
-                                )}
+                                            </label>
+                                        </>
+                                    )}
                             </div>
                         )}
                         {form.data.type === 'deck' && (
@@ -1491,44 +1593,46 @@ export default function ProductFormPage(props: Props) {
                                 className="mt-2 block w-full text-sm"
                             />
                         </label>
-                        {form.data.type === 'single' && (
-                            <div className="space-y-3 rounded-md border p-3">
-                                <h3 className="text-sm font-medium">
-                                    Card image
-                                </h3>
-                                <label className="block text-sm">
-                                    Card image URL
-                                    <input
-                                        type="url"
-                                        value={String(
-                                            form.data.detail.card_image_url ??
-                                                '',
-                                        )}
-                                        onChange={(event) =>
-                                            updateDetail(
-                                                'card_image_url',
-                                                event.target.value,
-                                            )
-                                        }
-                                        placeholder="https://…"
-                                        className="mt-2 block w-full rounded-md border bg-background px-3 py-2"
-                                    />
-                                </label>
-                                <label className="block text-sm">
-                                    Or upload a card image
-                                    <input
-                                        type="file"
-                                        accept="image/jpeg,image/png,image/webp"
-                                        onChange={(event) =>
-                                            setCardImageFile(
-                                                event.target.files?.[0] ?? null,
-                                            )
-                                        }
-                                        className="mt-2 block w-full text-sm"
-                                    />
-                                </label>
-                            </div>
-                        )}
+                        {form.data.type === 'single' &&
+                            props.is_platform_admin && (
+                                <div className="space-y-3 rounded-md border p-3">
+                                    <h3 className="text-sm font-medium">
+                                        Card image
+                                    </h3>
+                                    <label className="block text-sm">
+                                        Card image URL
+                                        <input
+                                            type="url"
+                                            value={String(
+                                                form.data.detail
+                                                    .card_image_url ?? '',
+                                            )}
+                                            onChange={(event) =>
+                                                updateDetail(
+                                                    'card_image_url',
+                                                    event.target.value,
+                                                )
+                                            }
+                                            placeholder="https://…"
+                                            className="mt-2 block w-full rounded-md border bg-background px-3 py-2"
+                                        />
+                                    </label>
+                                    <label className="block text-sm">
+                                        Or upload a card image
+                                        <input
+                                            type="file"
+                                            accept="image/jpeg,image/png,image/webp"
+                                            onChange={(event) =>
+                                                setCardImageFile(
+                                                    event.target.files?.[0] ??
+                                                        null,
+                                                )
+                                            }
+                                            className="mt-2 block w-full text-sm"
+                                        />
+                                    </label>
+                                </div>
+                            )}
                         {props.mode === 'edit' && product?.images.length ? (
                             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                                 {product.images.map((image) => (

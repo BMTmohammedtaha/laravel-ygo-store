@@ -44,6 +44,7 @@
 | 15 | `phase-15-admin-product-workflow-improvements` | Improve `/admin/products` bulk quantity/status actions, image visibility, and inline archetype creation for single-card products | 04 | Implemented; verification pending |
 | 16 | `phase-16-ygoprodeck-card-catalog-import` | Add YGOPRODeck-assisted card, printing, set, and image lookup; create/reuse the local card record on single-card product submission | 03, 04, 15 | In progress |
 | 17 | `phase-17-admin-product-identifiers-and-defaults` | Add unique SKU and name-based slug generators to product creation, default price to 50 DZD, and default single-card weight to 1.65 g | 04, 15, 16 | In progress |
+| 18 | `phase-18-admin-product-ownership-and-owner-notifications` | Assign products to admin owners, enforce owner-scoped admin access, notify owners on purchase, and show owner attribution on order items | 04, 07, 09 | In progress |
 
 Sizes are relative (S/M/L/XL) for planning, not calendar estimates. "XL" phases are expected to be
 split into multiple delivery checkpoints internally; approval is still per phase unless the owner
@@ -256,6 +257,21 @@ fractional grams.
 slugs use the current product name, and existing server validation remains authoritative. New
 single-card products default to 1.65 g and the exact value survives save/edit/import/export; the new
 product form defaults to 50 DZD. Tests and required checks pass.
+
+### Phase 18 — Admin Product Ownership and Owner Notifications (L)
+**Deliverables**: nullable product owner assignment for the platform administrator; an owner-admin
+role with explicit permissions and server-enforced access to only its assigned products; platform
+admin-only access to products without an owner; immutable owner name/email snapshots on order items;
+post-commit dashboard and email notifications grouped per owner and deduplicated per order; owner
+name/email displayed on every admin order item. Ownership checks cover direct URLs, list/search,
+selectors, images, imports/exports, bulk actions, and dashboard aggregates without changing public
+store behavior.
+**Exit**: added admins can manage their own products and cannot view or mutate other admins' or
+platform-owned products through any surface. The platform administrator can manage all products and
+assign/reassign ownership. A committed order sends one owner-scoped notification per owner, while
+failed orders send none and retries do not duplicate messages. Admin order items retain and show the
+owner identity from the time of purchase, including platform-owned items. Role, permission,
+ownership, attribution, and notification tests and required checks pass.
 
 ## 6. Definition of Done (per phase)
 

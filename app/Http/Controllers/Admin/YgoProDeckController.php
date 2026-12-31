@@ -25,7 +25,7 @@ class YgoProDeckController extends Controller
         }
 
         try {
-            return response()->json(['data' => $catalog->search($data['mode'], $data['q'])]);
+            return response()->json(['data' => $catalog->search($data['mode'], $data['q'], $request->user())]);
         } catch (Throwable $exception) {
             Log::warning('YGOPRODeck card search failed', ['reason' => $exception->getMessage()]);
 
