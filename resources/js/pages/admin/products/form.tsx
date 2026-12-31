@@ -44,7 +44,7 @@ type ProductData = {
     low_stock_threshold: number | null;
     status: string;
     is_featured: boolean;
-    weight_grams: number | null;
+    weight_grams: number | string | null;
     meta_title: string | null;
     meta_description: string | null;
     detail: Record<string, string | number | boolean | null>;
@@ -81,7 +81,7 @@ type ProductForm = {
     low_stock_threshold: number | '';
     status: string;
     is_featured: boolean;
-    weight_grams: number | '';
+    weight_grams: number | string | '';
     meta_title: string;
     meta_description: string;
     detail: Record<string, string | number | boolean | null>;
@@ -111,13 +111,13 @@ const emptyForm: ProductForm = {
     category_id: '',
     short_description: '',
     description: '',
-    price: '',
+    price: '50.00',
     original_price: '',
     initial_stock: 0,
     low_stock_threshold: '',
     status: 'draft',
     is_featured: false,
-    weight_grams: '',
+    weight_grams: '1.65',
     meta_title: '',
     meta_description: '',
     detail: {},
@@ -161,6 +161,8 @@ export default function ProductFormPage(props: Props) {
             : emptyForm,
     );
     const [files, setFiles] = useState<File[]>([]);
+    const [identifierLoading, setIdentifierLoading] = useState<'sku' | 'slug' | null>(null);
+    const [identifierError, setIdentifierError] = useState('');
     const [ygoMode, setYgoMode] = useState<'name' | 'code' | 'id'>('name');
     const [ygoQuery, setYgoQuery] = useState('');
     const [ygoResults, setYgoResults] = useState<YgoResult[]>([]);
@@ -179,6 +181,26 @@ export default function ProductFormPage(props: Props) {
         key: string,
         value: string | number | boolean | null,
     ) => form.setData('detail', { ...form.data.detail, [key]: value });
+    const generateIdentifier = async (kind: 'sku' | 'slug') => {
+        setIdentifierLoading(kind);
+        setIdentifierError('');
+        try {
+            const url = kind === 'sku'
+                ? '/admin/products/generate-sku'
+                : `/admin/products/generate-slug?${new URLSearchParams({ name: form.data.name })}`;
+            const response = await fetch(url, { headers: { Accept: 'application/json' } });
+            const payload = await response.json() as { sku?: string; slug?: string; message?: string; errors?: Record<string, string[]> };
+            if (!response.ok) {
+                const validationMessage = Object.values(payload.errors ?? {}).flat().join(' ');
+                throw new Error(payload.message ?? validationMessage ?? 'Could not generate this value.');
+            }
+            form.setData(kind, kind === 'sku' ? payload.sku ?? '' : payload.slug ?? '');
+        } catch (error) {
+            setIdentifierError(error instanceof Error ? error.message : 'Could not generate this value.');
+        } finally {
+            setIdentifierLoading(null);
+        }
+    };
     const searchYgoProDeck = async () => {
         setYgoLoading(true);
         setYgoError('');
@@ -290,6 +312,7 @@ export default function ProductFormPage(props: Props) {
             <input
                 required={required}
                 type={type}
+                step={name === 'weight_grams' ? '0.01' : type === 'number' ? 'any' : undefined}
                 value={(() => {
                     const value = form.data[name];
                     return typeof value === 'string' ||
@@ -348,7 +371,13 @@ export default function ProductFormPage(props: Props) {
                                     disabled={props.mode === 'edit'}
                                     value={form.data.type}
                                     onChange={(event) => {
-                                        form.setData('type', event.target.value);
+                                        const nextType = event.target.value;
+                                        form.setData('type', nextType);
+                                        if (nextType === 'single' && form.data.weight_grams === '') {
+                                            form.setData('weight_grams', '1.65');
+                                        } else if (form.data.type === 'single' && form.data.weight_grams === '1.65') {
+                                            form.setData('weight_grams', '');
+                                        }
                                         setYgoStage(null);
                                         form.setData('detail', {
                                             ...form.data.detail,
@@ -368,8 +397,35 @@ export default function ProductFormPage(props: Props) {
                                 </select>
                             </label>
                             {field('name', 'Name', 'text', true)}
-                            {field('sku', 'SKU', 'text', true)}
-                            {field('slug', 'Slug')}
+                            {props.mode === 'create' ? (
+                                <div className="space-y-1">
+                                    <label className="block text-sm font-medium">
+                                        SKU <span aria-hidden="true">*</span>
+                                        <span className="mt-1 flex gap-2 font-normal">
+                                            <input required value={form.data.sku} onChange={(event) => form.setData('sku', event.target.value)} className="min-w-0 flex-1 rounded-md border bg-background px-3 py-2" />
+                                            <button type="button" disabled={identifierLoading !== null} onClick={() => void generateIdentifier('sku')} className="rounded-md border px-3 py-2 text-sm disabled:opacity-50">
+                                                {identifierLoading === 'sku' ? 'Generating…' : 'Generate'}
+                                            </button>
+                                        </span>
+                                    </label>
+                                    {form.errors.sku && <span className="block text-xs text-destructive">{form.errors.sku}</span>}
+                                </div>
+                            ) : field('sku', 'SKU', 'text', true)}
+                            {props.mode === 'create' ? (
+                                <div className="space-y-1">
+                                    <label className="block text-sm font-medium">
+                                        Slug
+                                        <span className="mt-1 flex gap-2 font-normal">
+                                            <input value={form.data.slug} onChange={(event) => form.setData('slug', event.target.value)} className="min-w-0 flex-1 rounded-md border bg-background px-3 py-2" />
+                                            <button type="button" disabled={identifierLoading !== null} onClick={() => void generateIdentifier('slug')} className="rounded-md border px-3 py-2 text-sm disabled:opacity-50">
+                                                {identifierLoading === 'slug' ? 'Generating…' : 'Generate from name'}
+                                            </button>
+                                        </span>
+                                    </label>
+                                    {form.errors.slug && <span className="block text-xs text-destructive">{form.errors.slug}</span>}
+                                </div>
+                            ) : field('slug', 'Slug')}
+                            {identifierError && <p role="alert" className="text-sm text-destructive sm:col-span-2">{identifierError}</p>}
                             <label className="text-sm font-medium">
                                 Category
                                 <select
@@ -392,7 +448,7 @@ export default function ProductFormPage(props: Props) {
                                     ))}
                                 </select>
                             </label>
-                            {field('price', 'Price', 'number', true)}
+                            {field('price', 'Price (DA)', 'number', true)}
                             {field(
                                 'original_price',
                                 'Original price',

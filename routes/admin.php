@@ -63,6 +63,12 @@ Route::middleware(['auth', 'verified', 'admin'])
         Route::get('/products/lookup', [ProductController::class, 'lookup'])
             ->middleware(['can:products.view', 'throttle:60,1'])
             ->name('products.lookup');
+        Route::get('/products/generate-sku', [ProductController::class, 'generateSku'])
+            ->middleware(['can:products.manage', 'throttle:30,1'])
+            ->name('products.generate-sku');
+        Route::get('/products/generate-slug', [ProductController::class, 'generateSlug'])
+            ->middleware(['can:products.manage', 'throttle:30,1'])
+            ->name('products.generate-slug');
         Route::get('/products/ygoprodeck/search', [YgoProDeckController::class, 'search'])
             ->middleware(['can:products.manage', 'throttle:20,1'])
             ->name('products.ygoprodeck.search');

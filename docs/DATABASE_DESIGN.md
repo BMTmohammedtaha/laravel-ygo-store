@@ -182,7 +182,7 @@ nullOnDelete; `type` string(20) (enum `ProductType`); `name` string; `search_nam
 `description` nullable longText; `price_cents` unsignedBigInteger; `original_price_cents`
 nullable unsignedBigInteger; `stock_quantity` unsignedInteger default 0; `low_stock_threshold`
 nullable unsignedInteger; `status` string(20) default `draft` (enum `ProductStatus`);
-`is_featured` bool default false; `weight_grams` nullable unsignedInteger;
+`is_featured` bool default false; `weight_grams` nullable decimal(8,2);
 `published_at` nullable timestamp; `meta_title` nullable string; `meta_description` nullable
 string(500); timestamps; softDeletes.
 Indexes: `[type, status]`, `[category_id, status]`, `[status, price_cents]`, `[is_featured,
@@ -474,6 +474,7 @@ Indexes: `[user_id, created_at]`, `[subject_type, subject_id]`, `[event]`.
 | 07 | `create_addresses_table`; `create_shipping_methods_table`; `create_coupons_tables` (`coupons`, `coupon_product`, `coupon_category`, `coupon_usages`); `create_orders_tables` (`orders`, `order_addresses`, `order_items`, `payments`, `shipments`) |
 | 08–12 | No new core tables (reporting uses existing data; indexes added only if profiling requires) |
 | 16 | `add_ygoprodeck_id_to_cards` (`cards.ygoprodeck_id`, unique nullable provider ID); `add_ygoprodeck_card_fields` (`cards.scale`, `cards.link_markers`) |
+| 17 | `change_product_weight_grams_to_decimal` (`products.weight_grams`: nullable decimal(8,2), previously unsigned integer) |
 
 Migrations must be reversible (`down()` drops FKs/tables in reverse order) and SQLite-compatible
 (no raw `ALTER` statements, no MySQL-only syntax outside conditional driver checks).

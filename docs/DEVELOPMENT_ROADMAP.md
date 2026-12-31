@@ -43,6 +43,7 @@
 | 14 | `phase-14-zr-express-shipping` | Make DZD primary, add 69-wilaya/baladiya data, and integrate ZR Express quotes and tracking | 07, 09 | Implemented; operational setup pending |
 | 15 | `phase-15-admin-product-workflow-improvements` | Improve `/admin/products` bulk quantity/status actions, image visibility, and inline archetype creation for single-card products | 04 | Implemented; verification pending |
 | 16 | `phase-16-ygoprodeck-card-catalog-import` | Add YGOPRODeck-assisted card, printing, set, and image lookup; create/reuse the local card record on single-card product submission | 03, 04, 15 | In progress |
+| 17 | `phase-17-admin-product-identifiers-and-defaults` | Add unique SKU and name-based slug generators to product creation, default price to 50 DZD, and default single-card weight to 1.65 g | 04, 15, 16 | In progress |
 
 Sizes are relative (S/M/L/XL) for planning, not calendar estimates. "XL" phases are expected to be
 split into multiple delivery checkpoints internally; approval is still per phase unless the owner
@@ -245,6 +246,16 @@ the product correctly. An existing card shows an informational alert while alter
 language, or edition listings remain allowed; an exact same-printing/same-condition duplicate is
 rejected. API failure or malformed data leaves no partial catalog records; provider terms and source
 attribution are documented; all checks pass.
+
+### Phase 17 — Admin Product Identifiers and Defaults (S)
+**Deliverables**: create-form buttons for server-generated unique SKUs and name-derived unique
+slugs; editable identifier suggestions; a 50 DZD initial price; and a 1.65 g default for single-card
+products backed by two-decimal weight storage. CSV import/export and request validation preserve
+fractional grams.
+**Exit**: identifier suggestions are unique across active and soft-deleted products, generated
+slugs use the current product name, and existing server validation remains authoritative. New
+single-card products default to 1.65 g and the exact value survives save/edit/import/export; the new
+product form defaults to 50 DZD. Tests and required checks pass.
 
 ## 6. Definition of Done (per phase)
 

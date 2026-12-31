@@ -50,7 +50,7 @@ class StoreProductRequest extends FormRequest
             'low_stock_threshold' => ['nullable', 'integer', 'min:0'],
             'status' => ['required', Rule::in(['draft', 'active', 'pending_purchase', 'archived'])],
             'is_featured' => ['boolean'],
-            'weight_grams' => ['nullable', 'integer', 'min:0'],
+            'weight_grams' => ['nullable', 'numeric', 'decimal:0,2', 'min:0'],
             'meta_title' => ['nullable', 'string', 'max:255'],
             'meta_description' => ['nullable', 'string', 'max:500'],
             'detail' => ['required', 'array'],

@@ -31,6 +31,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -91,6 +92,22 @@ class ProductController extends Controller
     public function create(): InertiaResponse
     {
         return Inertia::render('admin/products/form', ['mode' => 'create', 'product' => null] + $this->formOptions());
+    }
+
+    public function generateSku(): JsonResponse
+    {
+        do {
+            $sku = 'YGO-'.Str::upper(Str::random(10));
+        } while (Product::withTrashed()->where('sku', $sku)->exists());
+
+        return response()->json(['sku' => $sku]);
+    }
+
+    public function generateSlug(Request $request): JsonResponse
+    {
+        $data = $request->validate(['name' => ['required', 'string', 'max:255']]);
+
+        return response()->json(['slug' => Product::generateUniqueSlug($data['name'])]);
     }
 
     public function store(StoreProductRequest $request, CreateProduct $create, ProductImageService $images): RedirectResponse

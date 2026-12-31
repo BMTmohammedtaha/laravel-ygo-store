@@ -36,7 +36,7 @@ use Illuminate\Support\Str;
  * @property int|null $low_stock_threshold
  * @property ProductStatus $status
  * @property bool $is_featured
- * @property int|null $weight_grams
+ * @property numeric-string|null $weight_grams
  * @property string|null $published_at
  * @property string|null $meta_title
  * @property string|null $meta_description
@@ -295,7 +295,7 @@ class Product extends Model
             'stock_quantity' => 'integer',
             'low_stock_threshold' => 'integer',
             'is_featured' => 'boolean',
-            'weight_grams' => 'integer',
+            'weight_grams' => 'decimal:2',
             'published_at' => 'datetime',
         ];
     }

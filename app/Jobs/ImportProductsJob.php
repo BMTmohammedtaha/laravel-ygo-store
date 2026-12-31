@@ -126,7 +126,7 @@ class ImportProductsJob implements ShouldQueue
             'original_price_cents' => $this->cents($row['original_price'] ?? null),
             'low_stock_threshold' => ($row['low_stock_threshold'] ?? '') === '' ? null : (int) $row['low_stock_threshold'],
             'status' => $row['status'] ?: 'draft', 'is_featured' => filter_var($row['is_featured'] ?? false, FILTER_VALIDATE_BOOL),
-            'weight_grams' => ($row['weight_grams'] ?? '') === '' ? null : (int) $row['weight_grams'],
+            'weight_grams' => ($row['weight_grams'] ?? '') === '' ? null : number_format((float) $row['weight_grams'], 2, '.', ''),
             'meta_title' => $row['meta_title'] ?: null, 'meta_description' => $row['meta_description'] ?: null,
             'detail' => $detail, 'initial_stock' => max(0, (int) ($row['stock'] ?? 0)),
             'deck_cards' => $this->jsonRows($row['deck_cards'] ?? null), 'lot_items' => $this->jsonRows($row['lot_items'] ?? null),
