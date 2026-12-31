@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\HasOneThrough;
 
@@ -70,6 +71,14 @@ class CardPrinting extends Model
     public function singleDetail(): HasOne
     {
         return $this->hasOne(ProductSingleDetail::class);
+    }
+
+    /**
+     * @return HasMany<ProductSingleDetail, $this>
+     */
+    public function singleDetails(): HasMany
+    {
+        return $this->hasMany(ProductSingleDetail::class);
     }
 
     /** @return HasOneThrough<Product, ProductSingleDetail, $this> */
