@@ -115,7 +115,9 @@ class ReferenceDataController extends Controller
             'rarities' => DB::table('card_printings')->where('rarity_id', $id)->exists(),
             'conditions' => DB::table('product_single_details')->where('condition_id', $id)->exists() || DB::table('lot_details')->where('condition_id', $id)->exists(),
             'languages' => DB::table('card_printings')->where('language_id', $id)->exists() || DB::table('sealed_product_details')->where('language_id', $id)->exists() || DB::table('lot_details')->where('language_id', $id)->exists(),
-            'categories' => DB::table('products')->where('category_id', $id)->exists() || DB::table('product_categories')->where('parent_id', $id)->exists(),
+            // Product and child category foreign keys use nullOnDelete, so the
+            // category can be removed without deleting the related records.
+            'categories' => false,
             default => true,
         };
     }

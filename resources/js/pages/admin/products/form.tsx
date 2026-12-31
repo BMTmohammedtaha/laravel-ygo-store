@@ -1,6 +1,7 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
 import RarityBadge from '@/components/store/rarity-badge';
+import ConfirmDialog from '@/components/confirm-dialog';
 
 type Option = {
     id: number;
@@ -165,6 +166,7 @@ export default function ProductFormPage(props: Props) {
     );
     const [files, setFiles] = useState<File[]>([]);
     const [cardImageFile, setCardImageFile] = useState<File | null>(null);
+    const [deleteImage, setDeleteImage] = useState<ImageRow | null>(null);
     const [identifierLoading, setIdentifierLoading] = useState<'sku' | 'slug' | null>(null);
     const [identifierError, setIdentifierError] = useState('');
     const [ygoMode, setYgoMode] = useState<'name' | 'code' | 'id'>('name');
@@ -971,14 +973,7 @@ export default function ProductFormPage(props: Props) {
                                         )}
                                         <button
                                             type="button"
-                                            onClick={() =>
-                                                window.confirm(
-                                                    'Delete this image?',
-                                                ) &&
-                                                router.delete(
-                                                    `/admin/products/${product.ulid}/images/${image.id}`,
-                                                )
-                                            }
+                                            onClick={() => setDeleteImage(image)}
                                             className="mt-1 text-xs underline"
                                         >
                                             Delete image
@@ -1014,6 +1009,18 @@ export default function ProductFormPage(props: Props) {
                             {form.processing ? 'Saving…' : 'Save product'}
                         </button>
                     </div>
+                    <ConfirmDialog
+                        open={deleteImage !== null}
+                        onOpenChange={(open) => !open && setDeleteImage(null)}
+                        title="Delete this product image?"
+                        description="This image will be permanently removed from the product."
+                        confirmLabel="Delete image"
+                        destructive
+                        onConfirm={() => {
+                            if (!deleteImage || !product) return;
+                            router.delete(`/admin/products/${product.ulid}/images/${deleteImage.id}`, { onSuccess: () => setDeleteImage(null) });
+                        }}
+                    />
                 </form>
             </main>
         </>

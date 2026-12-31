@@ -1,6 +1,7 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
 import InputError from '@/components/input-error';
+import ConfirmDialog from '@/components/confirm-dialog';
 
 type Card = {
     ulid: string;
@@ -27,6 +28,7 @@ export default function CardsIndex({
     const { errors } = usePage().props as { errors?: Record<string, string> };
     const [search, setSearch] = useState(filters.search ?? '');
     const [selected, setSelected] = useState<string[]>([]);
+    const [confirmDelete, setConfirmDelete] = useState(false);
     const submit = (event: FormEvent) => {
         event.preventDefault();
         router.get(
@@ -99,11 +101,7 @@ export default function CardsIndex({
                             <span>{selected.length} card{selected.length === 1 ? '' : 's'} selected</span>
                             <button
                                 type="button"
-                                onClick={() => {
-                                    if (window.confirm(`Delete ${selected.length} selected card${selected.length === 1 ? '' : 's'} and their unused printings? Cards linked to products, decks, or lots will block the entire action.`)) {
-                                        router.post('/admin/cards/bulk-delete', { ids: selected }, { onSuccess: () => setSelected([]) });
-                                    }
-                                }}
+                                onClick={() => setConfirmDelete(true)}
                                 className="rounded-md bg-destructive px-3 py-1.5 font-medium text-destructive-foreground"
                             >
                                 Delete selected
@@ -197,6 +195,15 @@ export default function CardsIndex({
                         />
                     ))}
                 </nav>
+                <ConfirmDialog
+                    open={confirmDelete}
+                    onOpenChange={setConfirmDelete}
+                    title={`Delete ${selected.length} selected card${selected.length === 1 ? '' : 's'}?`}
+                    description="Their unused printings will also be deleted. Cards linked to products, decks, or lots will block the entire action."
+                    confirmLabel="Delete cards"
+                    destructive
+                    onConfirm={() => router.post('/admin/cards/bulk-delete', { ids: selected }, { onSuccess: () => { setSelected([]); setConfirmDelete(false); } })}
+                />
             </main>
         </>
     );

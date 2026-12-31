@@ -1,5 +1,6 @@
-import { Head, router, useForm } from '@inertiajs/react';
-import { FormEvent } from 'react';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { FormEvent, useState } from 'react';
+import ConfirmDialog from '@/components/confirm-dialog';
 type Item = {
     id: number;
     name: string;
@@ -165,6 +166,8 @@ function ReferenceRow({
     kind: string;
     types: Record<string, string>;
 }) {
+    const [confirmDelete, setConfirmDelete] = useState(false);
+    const { errors } = usePage().props as { errors?: Record<string, string> };
     const form = useForm({
         name: item.name,
         code: item.code ?? '',
@@ -240,15 +243,21 @@ function ReferenceRow({
                 </button>
                 <button
                     type="button"
-                    onClick={() =>
-                        window.confirm(`Delete ${item.name}?`) &&
-                        router.delete(`/admin/${kind}/${item.id}`)
-                    }
+                    onClick={() => setConfirmDelete(true)}
                     className="text-sm text-destructive underline"
                 >
                     Delete
                 </button>
             </div>
+            <ConfirmDialog
+                open={confirmDelete}
+                onOpenChange={setConfirmDelete}
+                title={`Delete ${item.name}?`}
+                description={errors?.reference ?? (kind === 'categories' ? 'Products will become uncategorized and child categories will move to the top level.' : 'This reference item can only be deleted when it is not used elsewhere.')}
+                confirmLabel="Delete"
+                destructive
+                onConfirm={() => router.delete(`/admin/${kind}/${item.id}`, { onSuccess: () => setConfirmDelete(false) })}
+            />
         </form>
     );
 }

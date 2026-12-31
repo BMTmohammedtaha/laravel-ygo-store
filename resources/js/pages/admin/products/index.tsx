@@ -1,6 +1,7 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import { formatAmount } from '@/lib/format';
+import ConfirmDialog from '@/components/confirm-dialog';
 
 type ProductRow = {
     id: number;
@@ -37,6 +38,7 @@ export default function ProductsIndex({
     categories,
 }: Props) {
     const [selected, setSelected] = useState<number[]>([]);
+    const [archiveTarget, setArchiveTarget] = useState<ProductRow | null>(null);
     const bulk = useForm<{
         ids: number[];
         action: string;
@@ -475,14 +477,7 @@ export default function ProductsIndex({
                                                 </Link>
                                                 <button
                                                     className="underline"
-                                                    onClick={() =>
-                                                        window.confirm(
-                                                            `Archive ${product.name}?`,
-                                                        ) &&
-                                                        router.delete(
-                                                            `/admin/products/${product.ulid}`,
-                                                        )
-                                                    }
+                                                    onClick={() => setArchiveTarget(product)}
                                                 >
                                                     Archive
                                                 </button>
@@ -516,6 +511,18 @@ export default function ProductsIndex({
                         />
                     ))}
                 </nav>
+                <ConfirmDialog
+                    open={archiveTarget !== null}
+                    onOpenChange={(open) => !open && setArchiveTarget(null)}
+                    title={`Archive ${archiveTarget?.name ?? 'product'}?`}
+                    description="This product will be archived and removed from the active catalog."
+                    confirmLabel="Archive product"
+                    destructive
+                    onConfirm={() => {
+                        if (!archiveTarget) return;
+                        router.delete(`/admin/products/${archiveTarget.ulid}`, { onSuccess: () => setArchiveTarget(null) });
+                    }}
+                />
             </main>
         </>
     );

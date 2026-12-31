@@ -1,5 +1,6 @@
-import { Head, router, useForm } from '@inertiajs/react';
-import { FormEvent } from 'react';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { FormEvent, useState } from 'react';
+import ConfirmDialog from '@/components/confirm-dialog';
 type SetRow = {
     id: number;
     name: string;
@@ -39,6 +40,8 @@ export default function CardSetsIndex({
         links: { url: string | null; label: string; active: boolean }[];
     };
 }) {
+    const [deleteTarget, setDeleteTarget] = useState<SetRow | null>(null);
+    const { errors } = usePage().props as { errors?: Record<string, string> };
     return (
         <>
             <Head title="Card sets" />
@@ -91,14 +94,7 @@ export default function CardSetsIndex({
                                     <td className="p-3">
                                         <button
                                             className="text-destructive underline"
-                                            onClick={() =>
-                                                window.confirm(
-                                                    'Delete this set?',
-                                                ) &&
-                                                router.delete(
-                                                    `/admin/card-sets/${set.slug}`,
-                                                )
-                                            }
+                                            onClick={() => setDeleteTarget(set)}
                                         >
                                             Delete
                                         </button>
@@ -124,6 +120,18 @@ export default function CardSetsIndex({
                         />
                     ))}
                 </nav>
+                <ConfirmDialog
+                    open={deleteTarget !== null}
+                    onOpenChange={(open) => !open && setDeleteTarget(null)}
+                    title={`Delete ${deleteTarget?.name ?? 'card set'}?`}
+                    description={errors?.set ?? 'This will also delete printings that are not used by products or decks.'}
+                    confirmLabel="Delete set"
+                    destructive
+                    onConfirm={() => {
+                        if (!deleteTarget) return;
+                        router.delete(`/admin/card-sets/${deleteTarget.slug}`, { onSuccess: () => setDeleteTarget(null) });
+                    }}
+                />
             </main>
         </>
     );

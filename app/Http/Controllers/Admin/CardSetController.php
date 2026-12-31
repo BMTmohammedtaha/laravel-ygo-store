@@ -38,10 +38,18 @@ class CardSetController extends Controller
 
     public function destroy(CardSet $cardSet): RedirectResponse
     {
-        if ($cardSet->printings()->exists() || DB::table('product_set_details')->where('card_set_id', $cardSet->id)->exists() || DB::table('sealed_product_details')->where('card_set_id', $cardSet->id)->exists()) {
-            throw ValidationException::withMessages(['set' => 'This set is referenced by a printing or product and cannot be deleted.']);
-        }
-        $cardSet->delete();
+        DB::transaction(function () use ($cardSet): void {
+            $printingIds = $cardSet->printings()->orderBy('id')->lockForUpdate()->pluck('id');
+            $hasProductReferences = DB::table('product_set_details')->where('card_set_id', $cardSet->id)->exists()
+                || DB::table('sealed_product_details')->where('card_set_id', $cardSet->id)->exists()
+                || DB::table('product_single_details')->whereIn('card_printing_id', $printingIds)->exists();
+            $hasDeckReferences = DB::table('deck_cards')->whereIn('card_printing_id', $printingIds)->exists();
+            if ($hasProductReferences || $hasDeckReferences) {
+                throw ValidationException::withMessages(['set' => 'This set has printings used by products or decks. Remove those references before deleting it.']);
+            }
+            $cardSet->printings()->delete();
+            $cardSet->delete();
+        });
         app(ActivityLogger::class)->log('card_set.deleted', 'Card set deleted', $cardSet);
 
         return back()->with('success', 'Card set deleted.');

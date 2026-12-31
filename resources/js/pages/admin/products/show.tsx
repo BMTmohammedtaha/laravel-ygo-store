@@ -1,6 +1,7 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { FormEvent } from 'react';
+import { FormEvent, useState } from 'react';
 import { formatAmount } from '@/lib/format';
+import ConfirmDialog from '@/components/confirm-dialog';
 
 type Product = {
     id: number;
@@ -43,14 +44,13 @@ export default function ProductShow({
     product: Product;
     movements: Movement[];
 }) {
+    const [confirmArchive, setConfirmArchive] = useState(false);
     const stock = useForm({ delta: 1, reason: '' });
     const adjust = (event: FormEvent) => {
         event.preventDefault();
         stock.post(`/admin/products/${product.ulid}/stock`);
     };
-    const archive = () =>
-        window.confirm(`Archive ${product.name}?`) &&
-        router.delete(`/admin/products/${product.ulid}`);
+    const archive = () => router.delete(`/admin/products/${product.ulid}`);
 
     return (
         <>
@@ -91,7 +91,7 @@ export default function ProductShow({
                             </button>
                         ) : (
                             <button
-                                onClick={archive}
+                                onClick={() => setConfirmArchive(true)}
                                 className="rounded-md border px-3 py-2 text-sm"
                             >
                                 Archive
@@ -99,6 +99,15 @@ export default function ProductShow({
                         )}
                     </div>
                 </div>
+                <ConfirmDialog
+                    open={confirmArchive}
+                    onOpenChange={setConfirmArchive}
+                    title={`Archive ${product.name}?`}
+                    description="This product will be archived and removed from the active catalog."
+                    confirmLabel="Archive product"
+                    destructive
+                    onConfirm={archive}
+                />
                 <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
                     <section className="space-y-4 rounded-lg border p-5">
                         <h2 className="font-semibold">Listing</h2>

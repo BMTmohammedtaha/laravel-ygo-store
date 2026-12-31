@@ -1,6 +1,7 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { FormEvent } from 'react';
+import { FormEvent, useState } from 'react';
 import RarityBadge from '@/components/store/rarity-badge';
+import ConfirmDialog from '@/components/confirm-dialog';
 
 type Printing = {
     id: number;
@@ -40,6 +41,7 @@ export default function CardShow({
     rarities: Option[];
     languages: Option[];
 }) {
+    const [deletePrinting, setDeletePrinting] = useState<Printing | null>(null);
     const form = useForm({
         card_set_id: '',
         set_code: '',
@@ -141,17 +143,7 @@ export default function CardShow({
                                         <td className="p-2">
                                             <button
                                                 className="underline"
-                                                onClick={() =>
-                                                    router.delete(
-                                                        `/admin/cards/${card.slug}/printings/${printing.id}`,
-                                                        {
-                                                            onBefore: () =>
-                                                                window.confirm(
-                                                                    'Delete this printing?',
-                                                                ),
-                                                        },
-                                                    )
-                                                }
+                                                onClick={() => setDeletePrinting(printing)}
                                             >
                                                 Delete
                                             </button>
@@ -227,6 +219,18 @@ export default function CardShow({
                         </button>
                     </form>
                 </section>
+                <ConfirmDialog
+                    open={deletePrinting !== null}
+                    onOpenChange={(open) => !open && setDeletePrinting(null)}
+                    title="Delete this printing?"
+                    description="A printing linked to a product or deck cannot be deleted."
+                    confirmLabel="Delete printing"
+                    destructive
+                    onConfirm={() => {
+                        if (!deletePrinting) return;
+                        router.delete(`/admin/cards/${card.slug}/printings/${deletePrinting.id}`, { onSuccess: () => setDeletePrinting(null) });
+                    }}
+                />
             </main>
         </>
     );
