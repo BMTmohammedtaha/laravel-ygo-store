@@ -1,7 +1,7 @@
 # Progress Tracker
 
-> Last updated: 2026-12-31 (Phase 09 advanced admin implementation and automated checks complete)
-> Current phase: **Phase 09 — implementation complete; manual browser acceptance pending**
+> Last updated: 2026-12-31 (Phase 13 UI shell and admin account fix)
+> Current phase: **Phase 13 — implementation complete; manual browser acceptance pending**
 > Earlier phases retain their remaining manual/acceptance follow-ups.
 
 ## 1. Status Snapshot
@@ -97,6 +97,7 @@ Status vocabulary: `Not started`, `In progress`, `Blocked`, `Awaiting approval`,
 | Date | Change |
 |---|---|
 | 2026-12-31 | Phase 09 advanced admin implementation: customer management and inactive-account enforcement; coupon/banner/homepage section/page/contact administration; settings, gateways, shipping methods, users and roles; activity logs, reports, dashboard KPIs, navigation, and queued notifications. Fixed revenue query joins and coupon category pivot mapping. Automated checks pass (208 tests, 1,855 assertions; Pint, PHPStan, TypeScript, frontend check, and build); manual browser acceptance remains pending. |
+| 2026-12-31 | Phase 13 UI shell and admin account fix: stopped wrapping legacy storefront pages in the second starter shell; added `/admin/account` in the admin layout, linked the sidebar and admin user menu to admin account/store settings, and documented scope/acceptance. Automated checks and manual browser review have not been run. |
 | 2026-12-31 | Phase 07 implementation: checkout pricing/tax/coupon engine, payment gateways, transactional order placement with snapshots and stock ledger, confirmation page, admin order listing/detail/workflow/payment/refund/shipments, invoice and packing slip views, queued notifications, unpaid-order expiry command + schedule, best-sellers resolver, and checkout/confirmation/admin React pages. Full automated checks pass (188 tests, 1,382 assertions; Pint, PHPStan, tsc, vp check, Vite build). Awaiting owner approval and manual browser review. |
 | 2026-12-31 | Phase 06 implementation: guest/auth carts with hashed cookie tokens, cart calculator, add/update/remove/clear actions, ownership guards, merge-on-login with warning flash, `carts:prune` command/schedule, shared header count middleware, cart/product/wishlist React UI, wishlist account page, and 31 new feature/calculator tests. Full checks pass (184 tests, 1,263 assertions; Pint, PHPStan, tsc, vp check, Vite build). Awaiting owner approval and manual browser review. |
 | 2026-12-31 | Phase 05 core implementation: content tables/seeds, public home and shared shell, product/card/set browse and detail, faceted product search, search suggestions, static pages, and contact workflow. 153 tests + 882 assertions; PHP and frontend checks/build pass. Manual and deeper acceptance checks remain open. |

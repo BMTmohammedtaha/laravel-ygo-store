@@ -70,6 +70,7 @@ class HandleInertiaRequests extends Middleware
                 'label' => 'Overview',
                 'items' => [
                     ['title' => 'Dashboard', 'href' => '/admin', 'icon' => 'layout-dashboard', 'ability' => 'dashboard.view'],
+                    ['title' => 'Admin account', 'href' => '/admin/account', 'icon' => 'users', 'ability' => 'admin.access'],
                     ['title' => 'Reports', 'href' => '/admin/reports', 'icon' => 'bar-chart-3', 'ability' => 'reports.view'],
                     ['title' => 'Activity logs', 'href' => '/admin/activity-logs', 'icon' => 'history', 'ability' => 'activity.view'],
                 ],

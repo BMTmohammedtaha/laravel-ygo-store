@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\ActivityLogController;
+use App\Http\Controllers\Admin\AccountController;
 use App\Http\Controllers\Admin\BannerController;
 use App\Http\Controllers\Admin\CardController;
 use App\Http\Controllers\Admin\CardImportController;
@@ -30,6 +31,7 @@ Route::middleware(['auth', 'verified', 'admin'])
     ->name('admin.')
     ->group(function () {
         Route::get('/', DashboardController::class)->middleware('can:dashboard.view')->name('dashboard');
+        Route::get('/account', AccountController::class)->name('account');
 
         Route::middleware('can:orders.view')->group(function (): void {
             Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');

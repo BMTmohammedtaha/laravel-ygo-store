@@ -184,7 +184,10 @@ export default function AdminLayout({
                                             align="end"
                                             className="w-56"
                                         >
-                                            <UserMenuContent user={auth.user} />
+                                            <UserMenuContent
+                                                user={auth.user}
+                                                admin
+                                            />
                                         </DropdownMenuContent>
                                     </DropdownMenu>
                                 ) : (

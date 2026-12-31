@@ -39,6 +39,7 @@
 | 10 | `phase-10-testing-and-quality-assurance` | Full test audit, frontend component tests, concurrency proof, accessibility/responsive QA | 09 | L |
 | 11 | `phase-11-performance-and-security` | Query tuning, caching, image optimization, security audit, perf tests | 10 | L |
 | 12 | `phase-12-production-readiness` | Env/build/MySQL/queue/storage/backups/deployment docs, final acceptance | 11 | M |
+| 13 | `phase-13-ui-shell-and-admin-account` | Remove duplicate storefront chrome and isolate admin account/settings navigation | 09 | S |
 
 Sizes are relative (S/M/L/XL) for planning, not calendar estimates. "XL" phases are expected to be
 split into multiple delivery checkpoints internally; approval is still per phase unless the owner

@@ -14,9 +14,10 @@ import type { User } from '@/types';
 
 type Props = {
     user: User;
+    admin?: boolean;
 };
 
-export function UserMenuContent({ user }: Props) {
+export function UserMenuContent({ user, admin = false }: Props) {
     const cleanup = useMobileNavigation();
 
     const handleLogout = () => {
@@ -36,23 +37,23 @@ export function UserMenuContent({ user }: Props) {
                 <DropdownMenuItem asChild>
                     <Link
                         className="block w-full cursor-pointer"
-                        href="/account"
+                        href={admin ? '/admin/account' : '/account'}
                         prefetch
                         onClick={cleanup}
                     >
                         <Settings className="mr-2" />
-                        My Account
+                        {admin ? 'Admin account' : 'My Account'}
                     </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
                     <Link
                         className="block w-full cursor-pointer"
-                        href={edit()}
+                        href={admin ? '/admin/settings' : edit()}
                         prefetch
                         onClick={cleanup}
                     >
                         <Settings className="mr-2" />
-                        Settings
+                        {admin ? 'Store settings' : 'Settings'}
                     </Link>
                 </DropdownMenuItem>
             </DropdownMenuGroup>
