@@ -2,14 +2,17 @@
 
 namespace App\Models;
 
+use App\Enums\AddressType;
+use Database\Factories\OrderAddressFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * @property int $id
  * @property int $order_id
- * @property string $type
+ * @property AddressType $type
  * @property string $first_name
  * @property string $last_name
  * @property string|null $company
@@ -27,11 +30,21 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 ])]
 class OrderAddress extends Model
 {
+    /** @use HasFactory<OrderAddressFactory> */
+    use HasFactory;
+
     /**
      * @return BelongsTo<Order, $this>
      */
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class);
+    }
+
+    protected function casts(): array
+    {
+        return [
+            'type' => AddressType::class,
+        ];
     }
 }

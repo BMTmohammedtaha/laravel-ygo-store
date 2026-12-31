@@ -21,12 +21,20 @@ Route::middleware(['auth', 'verified', 'admin'])
         Route::middleware('can:orders.view')->group(function (): void {
             Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
             Route::get('/orders/{order:ulid}', [OrderController::class, 'show'])->name('orders.show');
+            Route::get('/orders/{order:ulid}/invoice', [OrderController::class, 'invoice'])->name('orders.invoice');
+            Route::get('/orders/{order:ulid}/packing-slip', [OrderController::class, 'packingSlip'])->name('orders.packing-slip');
         });
         Route::middleware('can:orders.manage')->group(function (): void {
             Route::patch('/orders/{order:ulid}/status', [OrderController::class, 'updateStatus'])->name('orders.status');
+            Route::patch('/orders/{order:ulid}/payment', [OrderController::class, 'recordPayment'])->name('orders.payment');
             Route::post('/orders/{order:ulid}/approve', [OrderController::class, 'approve'])->name('orders.approve');
             Route::post('/orders/{order:ulid}/cancel', [OrderController::class, 'cancel'])->name('orders.cancel');
+            Route::post('/orders/{order:ulid}/shipments', [OrderController::class, 'storeShipment'])->name('orders.shipments.store');
+            Route::patch('/orders/{order:ulid}/shipments/{shipment}', [OrderController::class, 'updateShipment'])->name('orders.shipments.update');
         });
+        Route::post('/orders/{order:ulid}/refund', [OrderController::class, 'refund'])
+            ->middleware('can:orders.refund')
+            ->name('orders.refund');
 
         Route::get('/products/export', [ProductController::class, 'export'])->middleware('can:products.view')->name('products.export');
         Route::get('/products/import', [ProductImportController::class, 'index'])->middleware('can:products.manage')->name('products.import.index');

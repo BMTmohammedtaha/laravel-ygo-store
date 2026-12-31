@@ -25,4 +25,36 @@ class PaymentFactory extends Factory
             'currency' => 'USD',
         ];
     }
+
+    public function paid(?int $amountCents = null): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'status' => PaymentStatus::Paid,
+            'amount_cents' => $amountCents ?? (int) ($attributes['amount_cents'] ?? 1000),
+            'paid_at' => now(),
+        ]);
+    }
+
+    public function failed(): static
+    {
+        return $this->state(fn (): array => ['status' => PaymentStatus::Failed]);
+    }
+
+    public function refunded(?int $amountCents = null): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'status' => PaymentStatus::Refunded,
+            'refunded_amount_cents' => $amountCents ?? (int) ($attributes['amount_cents'] ?? 1000),
+            'refunded_at' => now(),
+        ]);
+    }
+
+    public function partiallyRefunded(int $refundedCents): static
+    {
+        return $this->state(fn (): array => [
+            'status' => PaymentStatus::PartiallyRefunded,
+            'refunded_amount_cents' => $refundedCents,
+            'refunded_at' => now(),
+        ]);
+    }
 }

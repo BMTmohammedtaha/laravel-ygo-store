@@ -104,6 +104,28 @@ class InventoryService
         return $this->adjust($product, -$quantity, $type, $reason, $reference, $user);
     }
 
+    public function decrease(
+        Product $product,
+        int $quantity,
+        InventoryMovementType $type,
+        ?Model $reference = null,
+        ?User $user = null,
+        ?string $reason = null,
+    ): InventoryMovement {
+        return $this->decrement($product, $quantity, $type, $reason, $reference, $user);
+    }
+
+    public function increase(
+        Product $product,
+        int $quantity,
+        InventoryMovementType $type,
+        ?string $reason = null,
+        ?Model $reference = null,
+        ?User $user = null,
+    ): InventoryMovement {
+        return $this->increment($product, $quantity, $type, $reason, $reference, $user);
+    }
+
     private function applyLockedChange(
         Product $product,
         Product $locked,

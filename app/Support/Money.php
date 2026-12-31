@@ -3,11 +3,54 @@
 namespace App\Support;
 
 use App\Services\Content\StoreSettingService;
+use InvalidArgumentException;
 use NumberFormatter;
 use Throwable;
 
 final class Money
 {
+    public static function roundDiv(int $numerator, int $denominator): int
+    {
+        if ($denominator <= 0) {
+            throw new InvalidArgumentException('Denominator must be greater than zero.');
+        }
+
+        if ($numerator < 0) {
+            return -intdiv((-2 * $numerator) + $denominator, $denominator * 2);
+        }
+
+        return intdiv(($numerator * 2) + $denominator, $denominator * 2);
+    }
+
+    public static function parseToCents(string|int|float $value): int
+    {
+        if (is_int($value)) {
+            return $value * 100;
+        }
+
+        $string = is_float($value) ? number_format($value, 2, '.', '') : trim($value);
+
+        if (! preg_match('/^\d+(?:\.\d{1,2})?$/', $string)) {
+            throw new InvalidArgumentException('Invalid money amount.');
+        }
+
+        $parts = explode('.', $string, 2);
+        $major = (int) $parts[0];
+        $minor = str_pad($parts[1] ?? '', 2, '0');
+
+        return ($major * 100) + (int) $minor;
+    }
+
+    public static function toMajor(int $cents): string
+    {
+        $negative = $cents < 0;
+        $absolute = abs($cents);
+        $major = intdiv($absolute, 100);
+        $minor = $absolute % 100;
+
+        return ($negative ? '-' : '').$major.'.'.str_pad((string) $minor, 2, '0', STR_PAD_LEFT);
+    }
+
     public static function format(int $cents, ?string $currency = null, ?string $locale = null): string
     {
         $currency = $currency ?? (string) self::setting('currency.code', 'USD');

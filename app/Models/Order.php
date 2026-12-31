@@ -30,21 +30,33 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $shipping_total_cents
  * @property int $tax_total_cents
  * @property int $grand_total_cents
+ * @property int|null $coupon_id
+ * @property int|null $shipping_method_id
+ * @property string|null $coupon_code
+ * @property string|null $shipping_method_name
  * @property string|null $customer_note
  * @property string|null $admin_note
  * @property CarbonInterface|null $placed_at
  * @property CarbonInterface|null $confirmed_at
+ * @property CarbonInterface|null $processing_at
+ * @property CarbonInterface|null $packed_at
+ * @property CarbonInterface|null $shipped_at
+ * @property CarbonInterface|null $delivered_at
+ * @property CarbonInterface|null $refunded_at
  * @property CarbonInterface|null $cancelled_at
  * @property CarbonInterface|null $restocked_at
  * @property-read Collection<int, OrderItem> $items
  * @property-read Collection<int, OrderAddress> $addresses
  * @property-read Collection<int, Payment> $payments
+ * @property-read Collection<int, Shipment> $shipments
+ * @property-read Coupon|null $coupon
+ * @property-read ShippingMethod|null $shippingMethod
  * @property-read User|null $user
  */
 #[Fillable([
     'user_id', 'email', 'phone', 'status', 'payment_status', 'currency', 'subtotal_cents',
     'discount_total_cents', 'shipping_total_cents', 'tax_total_cents', 'grand_total_cents',
-    'coupon_code', 'shipping_method_name', 'customer_note', 'admin_note', 'placed_at',
+    'coupon_id', 'coupon_code', 'shipping_method_id', 'shipping_method_name', 'customer_note', 'admin_note', 'placed_at',
     'confirmed_at', 'processing_at', 'packed_at', 'shipped_at', 'delivered_at',
     'cancelled_at', 'refunded_at', 'restocked_at',
 ])]
@@ -118,6 +130,30 @@ class Order extends Model
     public function payments(): HasMany
     {
         return $this->hasMany(Payment::class);
+    }
+
+    /**
+     * @return HasMany<Shipment, $this>
+     */
+    public function shipments(): HasMany
+    {
+        return $this->hasMany(Shipment::class);
+    }
+
+    /**
+     * @return BelongsTo<Coupon, $this>
+     */
+    public function coupon(): BelongsTo
+    {
+        return $this->belongsTo(Coupon::class);
+    }
+
+    /**
+     * @return BelongsTo<ShippingMethod, $this>
+     */
+    public function shippingMethod(): BelongsTo
+    {
+        return $this->belongsTo(ShippingMethod::class);
     }
 
     public function getRouteKeyName(): string

@@ -1,0 +1,37 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\ShippingMethod;
+use Illuminate\Database\Seeder;
+
+class ShippingMethodSeeder extends Seeder
+{
+    public function run(): void
+    {
+        $methods = [
+            [
+                'name' => 'Standard Shipping',
+                'code' => 'standard',
+                'description' => 'Tracked delivery within 5–8 business days.',
+                'rate_cents' => 599,
+                'free_over_cents' => 7500,
+                'is_active' => true,
+                'sort_order' => 1,
+            ],
+            [
+                'name' => 'Express Shipping',
+                'code' => 'express',
+                'description' => 'Priority tracked delivery within 2–3 business days.',
+                'rate_cents' => 1499,
+                'free_over_cents' => null,
+                'is_active' => true,
+                'sort_order' => 2,
+            ],
+        ];
+
+        foreach ($methods as $method) {
+            ShippingMethod::query()->updateOrCreate(['code' => $method['code']], $method);
+        }
+    }
+}

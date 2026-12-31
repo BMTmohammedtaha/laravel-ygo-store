@@ -17,6 +17,7 @@ use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\ProductSingleDetail;
 use App\Models\Role;
+use App\Models\ShippingMethod;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -77,8 +78,14 @@ class PendingPurchaseLifecycleTest extends TestCase
             'unit_price_cents' => $product->price_cents,
         ]);
 
+        $shippingMethod = ShippingMethod::factory()->create([
+            'is_active' => true,
+            'rate_cents' => 0,
+        ]);
+
         $response = $this->actingAs($user)->post(route('checkout.store'), [
             'payment_method' => 'manual',
+            'shipping_method_id' => $shippingMethod->id,
             'shipping' => [
                 'first_name' => 'Test',
                 'last_name' => 'Customer',
@@ -123,6 +130,7 @@ class PendingPurchaseLifecycleTest extends TestCase
         $this->assertSame(PaymentStatus::Pending, $order->payment_status);
         $this->assertSame(Card::STATUS_PENDING_PURCHASE, $card->fresh()->status);
         $this->assertSame(ProductStatus::PendingPurchase, $product->fresh()->status);
+        $this->assertSame(4, $product->fresh()->stock_quantity);
         $this->assertSame(1000, $order->grand_total_cents);
         $this->assertDatabaseHas('payments', [
             'order_id' => $order->id,
@@ -267,7 +275,7 @@ class PendingPurchaseLifecycleTest extends TestCase
         $this->assertSame(OrderStatus::Pending, $order->fresh()->status);
     }
 
-    public function test_admin_status_endpoint_approves_and_cancels(): void
+    public function test_admin_status_endpoint_approves_and_rejects_direct_cancellation(): void
     {
         ['product' => $product] = $this->createCardProduct();
         [, $order] = $this->purchase($product);
@@ -280,7 +288,7 @@ class PendingPurchaseLifecycleTest extends TestCase
 
         $this->actingAs($admin)
             ->patch(route('admin.orders.status', $order), ['status' => 'cancelled'])
-            ->assertRedirect();
-        $this->assertSame(OrderStatus::Cancelled, $order->fresh()->status);
+            ->assertSessionHasErrors('status');
+        $this->assertSame(OrderStatus::Confirmed, $order->fresh()->status);
     }
 }

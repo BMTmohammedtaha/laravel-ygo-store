@@ -31,6 +31,7 @@ void createInertiaApp({
             case name.startsWith('storefront/'):
             case name.startsWith('cart/'):
             case name.startsWith('checkout/'):
+            case name.startsWith('orders/'):
                 return StoreLayout;
             default:
                 return AppLayout;

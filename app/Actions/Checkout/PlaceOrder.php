@@ -2,36 +2,59 @@
 
 namespace App\Actions\Checkout;
 
+use App\Data\PlaceOrderData;
+use App\Enums\AddressType;
+use App\Enums\InventoryMovementType;
 use App\Enums\OrderStatus;
-use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Enums\ProductStatus;
 use App\Models\Card;
 use App\Models\Cart;
+use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\OrderAddress;
 use App\Models\OrderItem;
-use App\Models\Payment;
 use App\Models\Product;
+use App\Models\ShippingMethod;
 use App\Models\User;
+use App\Notifications\OrderConfirmation;
+use App\Services\ActivityLogger;
+use App\Services\Checkout\AddressService;
+use App\Services\Checkout\CheckoutCalculator;
+use App\Services\Checkout\CouponService;
+use App\Services\Inventory\InventoryService;
+use App\Services\Orders\OrderItemSnapshotBuilder;
+use App\Services\Payments\PaymentGatewayManager;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 
 class PlaceOrder
 {
+    public function __construct(
+        private readonly AddressService $addresses,
+        private readonly CheckoutCalculator $calculator,
+        private readonly CouponService $coupons,
+        private readonly InventoryService $inventory,
+        private readonly PaymentGatewayManager $gateways,
+        private readonly OrderItemSnapshotBuilder $snapshots,
+        private readonly ActivityLogger $activityLog,
+    ) {}
+
     /**
-     * @param  array<string, mixed>  $data
+     * @param  PlaceOrderData|array<string, mixed>  $data
      */
-    public function handle(User $user, Cart $cart, array $data = []): Order
+    public function handle(User $user, Cart $cart, PlaceOrderData|array $data = []): Order
     {
-        return DB::transaction(function () use ($user, $cart, $data): Order {
+        $payload = $data instanceof PlaceOrderData ? $data : PlaceOrderData::fromArray($data);
+
+        return DB::transaction(function () use ($user, $cart, $payload): Order {
             $lockedCart = Cart::query()->whereKey($cart->id)->lockForUpdate()->firstOrFail();
-            $cartItems = $lockedCart->items()->orderBy('product_id')->lockForUpdate()->get();
+            $cartItems = $lockedCart->items()->orderBy('product_id')->get();
 
             if ($cartItems->isEmpty()) {
-                throw ValidationException::withMessages([
-                    'cart' => 'Your cart is empty.',
-                ]);
+                throw ValidationException::withMessages(['cart' => 'Your cart is empty.']);
             }
 
             $productIds = $cartItems->pluck('product_id')->map(fn ($id): int => (int) $id)->sort()->values()->all();
@@ -41,9 +64,9 @@ class PlaceOrder
                 ->lockForUpdate()
                 ->get()
                 ->keyBy('id')
-                ->load('singleDetail.cardPrinting.card');
+                ->load(['images', 'singleDetail.cardPrinting.card']);
 
-            $reserved = $this->pendingReservedQuantities($productIds);
+            $cartItems = $lockedCart->items()->orderBy('product_id')->lockForUpdate()->get();
             $lines = [];
             $subtotal = 0;
 
@@ -57,6 +80,7 @@ class PlaceOrder
                 }
 
                 $card = $product->card();
+                $quantity = (int) $cartItem->quantity;
 
                 if ($product->status !== ProductStatus::Active || $product->stock_quantity <= 0) {
                     throw ValidationException::withMessages([
@@ -64,16 +88,13 @@ class PlaceOrder
                     ]);
                 }
 
-                if ($card !== null && $card->status !== Card::STATUS_ACTIVE) {
+                if ($card !== null && ! $card->isVisiblePublicly()) {
                     throw ValidationException::withMessages([
                         'cart' => "{$product->name} is no longer available for purchase.",
                     ]);
                 }
 
-                $quantity = (int) $cartItem->quantity;
-                $available = (int) $product->stock_quantity - ($reserved[$product->id] ?? 0);
-
-                if ($quantity < 1 || $quantity > $available) {
+                if ($quantity < 1 || $quantity > (int) $product->stock_quantity) {
                     throw ValidationException::withMessages([
                         'cart' => "{$product->name} does not have enough stock available.",
                     ]);
@@ -92,36 +113,69 @@ class PlaceOrder
                 ];
             }
 
-            $shipping = $this->addressFromInput($data['shipping'] ?? [], $user);
-            $method = PaymentMethod::tryFrom((string) ($data['payment_method'] ?? '')) ?? PaymentMethod::Manual;
-            $grandTotal = $subtotal;
+            $method = ShippingMethod::query()
+                ->whereKey($payload->shippingMethodId)
+                ->where('is_active', true)
+                ->first();
 
-            $order = Order::create([
-                'user_id' => $user->id,
-                'email' => $user->email,
-                'phone' => $shipping['phone'],
-                'status' => OrderStatus::Pending,
-                'payment_status' => PaymentStatus::Pending,
-                'currency' => $lockedCart->currency,
-                'subtotal_cents' => $subtotal,
-                'discount_total_cents' => 0,
-                'shipping_total_cents' => 0,
-                'tax_total_cents' => 0,
-                'grand_total_cents' => $grandTotal,
-                'customer_note' => isset($data['customer_note']) ? (string) $data['customer_note'] : null,
-                'placed_at' => now(),
+            if ($method === null) {
+                throw ValidationException::withMessages([
+                    'shipping_method_id' => 'The selected shipping method is not available.',
+                ]);
+            }
+
+            $gateway = $this->gateways->resolve($payload->paymentMethod);
+
+            $resolved = $this->addresses->resolveCheckoutAddresses($user, $payload->toArray());
+            $shipping = $resolved['shipping'];
+            $billing = $resolved['billing'];
+
+            $coupon = null;
+            $couponCode = $this->coupons->appliedCode();
+
+            if ($couponCode !== null) {
+                $coupon = Coupon::query()->where('code', $couponCode)->lockForUpdate()->first();
+
+                if ($coupon === null) {
+                    throw ValidationException::withMessages([
+                        'coupon_code' => 'This coupon code is not valid.',
+                    ]);
+                }
+
+                $validation = $this->coupons->validate($coupon, $user, $lockedCart);
+
+                if (! $validation->ok) {
+                    throw ValidationException::withMessages([
+                        'coupon_code' => $validation->message ?? 'This coupon is not valid.',
+                    ]);
+                }
+            }
+
+            $quote = $this->calculator->quote($lockedCart, $method, $coupon);
+
+            if ((int) $quote['subtotal_cents'] !== $subtotal) {
+                throw ValidationException::withMessages([
+                    'cart' => 'Cart prices changed. Please review your cart and try again.',
+                ]);
+            }
+
+            $order = $this->createOrder($user, $lockedCart, $payload, $quote, $shipping, $method, $coupon);
+
+            OrderAddress::query()->create([
+                'order_id' => $order->id,
+                'type' => AddressType::Shipping,
+                ...$shipping,
             ]);
 
-            $shipping['order_id'] = $order->id;
-            $shipping['type'] = 'shipping';
-            OrderAddress::create($shipping);
-
-            if (! empty($data['billing']) && is_array($data['billing']) && ! ($data['billing_same_as_shipping'] ?? true)) {
-                $billing = $this->addressFromInput($data['billing'], $user);
-                $billing['order_id'] = $order->id;
-                $billing['type'] = 'billing';
-                OrderAddress::create($billing);
+            if ($billing !== null) {
+                OrderAddress::query()->create([
+                    'order_id' => $order->id,
+                    'type' => AddressType::Billing,
+                    ...$billing,
+                ]);
             }
+
+            $lineTotalSum = 0;
 
             foreach ($lines as $line) {
                 /** @var Product $product */
@@ -129,7 +183,9 @@ class PlaceOrder
                 /** @var Card|null $card */
                 $card = $line['card'];
 
-                OrderItem::create([
+                $lineTotalSum += $line['line_total_cents'];
+
+                OrderItem::query()->create([
                     'order_id' => $order->id,
                     'product_id' => $product->id,
                     'card_id' => $card?->id,
@@ -140,13 +196,17 @@ class PlaceOrder
                     'unit_price_cents' => $line['unit_price_cents'],
                     'quantity' => $line['quantity'],
                     'line_total_cents' => $line['line_total_cents'],
-                    'product_snapshot' => [
-                        'card_name' => $card?->name,
-                        'card_slug' => $card?->slug,
-                        'card_type' => $card?->card_type->value,
-                        'image_path' => $card->image_path ?? $product->images()->first()?->path,
-                    ],
+                    'product_snapshot' => $this->snapshots->build($product),
                 ]);
+
+                $this->inventory->decrement(
+                    product: $product,
+                    quantity: $line['quantity'],
+                    type: InventoryMovementType::Sale,
+                    reason: 'Order '.$order->order_number,
+                    reference: $order,
+                    user: $user,
+                );
 
                 if ($product->status === ProductStatus::Active) {
                     $product->status = ProductStatus::PendingPurchase;
@@ -159,60 +219,89 @@ class PlaceOrder
                 }
             }
 
-            Payment::create([
-                'order_id' => $order->id,
-                'method' => $method,
-                'gateway' => $method->value,
-                'status' => PaymentStatus::Pending,
-                'amount_cents' => $grandTotal,
-                'currency' => $lockedCart->currency,
-            ]);
+            if ($lineTotalSum !== (int) $quote['subtotal_cents']) {
+                throw ValidationException::withMessages([
+                    'cart' => 'Cart totals could not be validated.',
+                ]);
+            }
+
+            $gateway->createPayment($order);
+
+            if ($coupon !== null) {
+                $this->coupons->recordUsage($coupon, $order, $user, (int) $quote['discount_total_cents']);
+            }
 
             $lockedCart->items()->delete();
+
+            $this->activityLog->log('order.placed', 'Order '.$order->order_number.' placed.', $order, [
+                'order_number' => $order->order_number,
+                'grand_total_cents' => $order->grand_total_cents,
+                'payment_method' => $payload->paymentMethod,
+            ]);
+
+            DB::afterCommit(function () use ($order): void {
+                $this->coupons->removeFromSession();
+                Notification::route('mail', $order->email)->notify(new OrderConfirmation($order));
+            });
 
             return $order->load(['items', 'addresses', 'payments']);
         });
     }
 
     /**
-     * @param  array<int, int>  $productIds
-     * @return array<int, int>
+     * @param  array<string, mixed>  $quote
+     * @param  array<string, mixed>  $shipping
      */
-    private function pendingReservedQuantities(array $productIds): array
-    {
-        return OrderItem::query()
-            ->join('orders', 'orders.id', ' =>', 'order_items.order_id')
-            ->where('orders.status', OrderStatus::Pending->value)
-            ->whereIn('order_items.product_id', $productIds)
-            ->groupBy('order_items.product_id')
-            ->selectRaw('order_items.product_id, SUM(order_items.quantity) as reserved')
-            ->pluck('reserved', 'product_id')
-            ->map(fn ($quantity): int => (int) $quantity)
-            ->all();
-    }
-
-    /**
-     * @param  array<string, mixed>  $input
-     * @return array<string, mixed>
-     */
-    private function addressFromInput(array $input, User $user): array
-    {
-        $name = trim((string) ($input['first_name'] ?? $user->name));
-        $parts = preg_split('/\s+/', $name, 2) ?: [$name];
-        $first = $parts[0] !== '' ? $parts[0] : 'Customer';
-        $last = (string) ($input['last_name'] ?? ($parts[1] ?? ''));
-
-        return [
-            'first_name' => $first,
-            'last_name' => $last,
-            'company' => $input['company'] ?? null,
-            'phone' => $input['phone'] ?? null,
-            'line_1' => (string) ($input['line_1'] ?? ''),
-            'line_2' => $input['line_2'] ?? null,
-            'city' => (string) ($input['city'] ?? ''),
-            'state' => $input['state'] ?? null,
-            'postal_code' => (string) ($input['postal_code'] ?? ''),
-            'country' => strtoupper((string) ($input['country'] ?? 'US')) ?: 'US',
+    private function createOrder(
+        User $user,
+        Cart $cart,
+        PlaceOrderData $payload,
+        array $quote,
+        array $shipping,
+        ShippingMethod $method,
+        ?Coupon $coupon,
+    ): Order {
+        $attributes = [
+            'user_id' => $user->id,
+            'email' => $user->email,
+            'phone' => $shipping['phone'] ?? $user->phone,
+            'status' => OrderStatus::Pending,
+            'payment_status' => PaymentStatus::Pending,
+            'currency' => $cart->currency,
+            'subtotal_cents' => (int) $quote['subtotal_cents'],
+            'discount_total_cents' => (int) $quote['discount_total_cents'],
+            'shipping_total_cents' => (int) $quote['shipping_total_cents'],
+            'tax_total_cents' => (int) $quote['tax_total_cents'],
+            'grand_total_cents' => (int) $quote['grand_total_cents'],
+            'coupon_id' => $coupon?->id,
+            'coupon_code' => $coupon?->code,
+            'shipping_method_id' => $method->id,
+            'shipping_method_name' => $method->name,
+            'customer_note' => $payload->customerNote,
+            'placed_at' => now(),
         ];
+
+        $lastException = null;
+
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            $orderNumber = Order::generateOrderNumber();
+
+            if (Order::query()->where('order_number', $orderNumber)->exists()) {
+                continue;
+            }
+
+            try {
+                return Order::query()->create([
+                    ...$attributes,
+                    'order_number' => $orderNumber,
+                ]);
+            } catch (QueryException $exception) {
+                $lastException = $exception;
+            }
+        }
+
+        throw $lastException ?? ValidationException::withMessages([
+            'order' => 'Could not generate a unique order number. Please try again.',
+        ]);
     }
 }

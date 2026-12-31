@@ -4,6 +4,7 @@ use App\Models\TeamInvitation;
 use Illuminate\Support\Facades\Schedule;
 
 Schedule::command('carts:prune')->daily();
+Schedule::command('orders:expire-unpaid')->everyFifteenMinutes()->withoutOverlapping();
 
 Schedule::call(function () {
     TeamInvitation::query()

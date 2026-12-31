@@ -19,6 +19,7 @@ class DatabaseSeeder extends Seeder
             StoreSettingSeeder::class,
             ReferenceDataSeeder::class,
             ContentSeeder::class,
+            ShippingMethodSeeder::class,
         ]);
     }
 }

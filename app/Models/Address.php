@@ -2,13 +2,18 @@
 
 namespace App\Models;
 
+use Database\Factories\AddressFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * @property int $id
  * @property int $user_id
+ * @property string|null $label
+ * @property bool $is_default_shipping
+ * @property bool $is_default_billing
  * @property string $first_name
  * @property string $last_name
  * @property string|null $company
@@ -26,6 +31,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 ])]
 class Address extends Model
 {
+    /** @use HasFactory<AddressFactory> */
+    use HasFactory;
+
     /**
      * @return BelongsTo<User, $this>
      */

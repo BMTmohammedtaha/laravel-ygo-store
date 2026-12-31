@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Storefront;
 use App\Enums\CardAttribute;
 use App\Enums\CardEdition;
 use App\Enums\CardType;
+use App\Enums\OrderStatus;
+use App\Enums\ProductStatus;
 use App\Enums\ProductType;
 use App\Enums\SealedType;
 use App\Http\Controllers\Controller;
@@ -17,6 +19,7 @@ use App\Models\CardSet;
 use App\Models\Deck;
 use App\Models\HomepageSection;
 use App\Models\Language;
+use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\User;
@@ -37,7 +40,6 @@ class StorefrontController extends Controller
             $query->whereNull('ends_at')->orWhere('ends_at', '>=', now());
         })->orderBy('sort_order')->get();
         $sections = HomepageSection::query()->where('is_active', true)->orderBy('sort_order')->get()
-            ->reject(fn (HomepageSection $section): bool => $section->type->value === 'best_sellers')
             ->map(fn (HomepageSection $section): array => [
                 'id' => $section->id,
                 'type' => $section->type->value,
@@ -327,8 +329,41 @@ class StorefrontController extends Controller
             'popular_cards' => Card::query()->visible()->withCount(['printings as listings_count' => fn ($query) => $query->whereHas('singleDetails.product', fn ($products) => $products->where('status', 'active')->where('stock_quantity', '>', 0))])->orderByDesc('listings_count')->limit($limit)->get()->map(fn (Card $card): array => ['id' => $card->id, 'name' => $card->name, 'url' => '/cards/'.$card->slug, 'image_path' => $card->image_path, 'count' => $card->listings_count])->values()->all(),
             'featured_sets' => CardSet::query()->where('is_active', true)->withCount('cards')->orderByDesc('release_date')->limit($limit)->get()->map(fn (CardSet $set): array => ['id' => $set->id, 'name' => $set->name, 'code' => $set->code, 'image_path' => $set->image_path, 'count' => $set->cards_count, 'url' => '/advanced-search?card_set='.$set->id])->values()->all(),
             'category_nav' => $this->categories(),
-            default => [],
+            'best_sellers' => $this->bestSellers($limit),
         };
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    private function bestSellers(int $limit): array
+    {
+        $productIds = OrderItem::query()
+            ->join('orders', 'orders.id', '=', 'order_items.order_id')
+            ->whereNotNull('order_items.product_id')
+            ->whereNotIn('orders.status', [OrderStatus::Cancelled->value, OrderStatus::Refunded->value])
+            ->whereHas('product', fn (Builder $query) => $query->where('status', ProductStatus::Active))
+            ->selectRaw('order_items.product_id, SUM(order_items.quantity) as sold_qty')
+            ->groupBy('order_items.product_id')
+            ->orderByDesc('sold_qty')
+            ->limit($limit)
+            ->pluck('product_id');
+
+        if ($productIds->isEmpty()) {
+            return [];
+        }
+
+        $products = Product::query()
+            ->visible()
+            ->with($this->productRelations())
+            ->whereIn('id', $productIds->all())
+            ->get()
+            ->keyBy('id');
+
+        $ordered = $productIds
+            ->map(fn ($id) => $products->get((int) $id))
+            ->filter()
+            ->values();
+
+        return $this->productRows($ordered);
     }
 
     /** @return array<int, array<string, mixed>> */

@@ -29,4 +29,44 @@ class OrderFactory extends Factory
             'placed_at' => now(),
         ];
     }
+
+    public function confirmed(): static
+    {
+        return $this->state(fn (): array => ['status' => OrderStatus::Confirmed, 'confirmed_at' => now()]);
+    }
+
+    public function processing(): static
+    {
+        return $this->state(fn (): array => ['status' => OrderStatus::Processing, 'confirmed_at' => now(), 'processing_at' => now()]);
+    }
+
+    public function packed(): static
+    {
+        return $this->state(fn (): array => ['status' => OrderStatus::Packed, 'confirmed_at' => now(), 'processing_at' => now(), 'packed_at' => now()]);
+    }
+
+    public function shipped(): static
+    {
+        return $this->state(fn (): array => ['status' => OrderStatus::Shipped, 'confirmed_at' => now(), 'processing_at' => now(), 'packed_at' => now(), 'shipped_at' => now()]);
+    }
+
+    public function delivered(): static
+    {
+        return $this->state(fn (): array => ['status' => OrderStatus::Delivered, 'confirmed_at' => now(), 'processing_at' => now(), 'packed_at' => now(), 'shipped_at' => now(), 'delivered_at' => now()]);
+    }
+
+    public function cancelled(): static
+    {
+        return $this->state(fn (): array => ['status' => OrderStatus::Cancelled, 'cancelled_at' => now()]);
+    }
+
+    public function refunded(): static
+    {
+        return $this->state(fn (): array => ['status' => OrderStatus::Refunded, 'refunded_at' => now(), 'payment_status' => PaymentStatus::Refunded]);
+    }
+
+    public function paid(): static
+    {
+        return $this->state(fn (): array => ['payment_status' => PaymentStatus::Paid]);
+    }
 }
