@@ -6,6 +6,7 @@ use App\Actions\Products\ArchiveProduct;
 use App\Actions\Products\CreateProduct;
 use App\Actions\Products\RestoreProduct;
 use App\Actions\Products\UpdateProduct;
+use App\Enums\CardEdition;
 use App\Enums\InventoryMovementType;
 use App\Enums\ProductStatus;
 use App\Enums\ProductType;
@@ -21,6 +22,7 @@ use App\Models\Language;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Services\ActivityLogger;
+use App\Services\Cards\YgoProDeckCatalogService;
 use App\Services\Content\StoreSettingService;
 use App\Services\Inventory\InventoryService;
 use App\Services\Products\ProductExport;
@@ -93,7 +95,12 @@ class ProductController extends Controller
 
     public function store(StoreProductRequest $request, CreateProduct $create, ProductImageService $images): RedirectResponse
     {
-        $product = $create->handle($request->productData(), $request->user());
+        $data = $request->productData();
+        $token = (string) data_get($data, 'detail.ygoprodeck_token', '');
+        $product = $create->handle($data, $request->user());
+        if ($token !== '') {
+            app(YgoProDeckCatalogService::class)->complete($token);
+        }
         $files = array_values($request->file('images', []));
         if ($files !== []) {
             $images->storeMany($product, $files);
@@ -250,6 +257,7 @@ class ProductController extends Controller
             'sets' => CardSet::query()->orderBy('name')->get(['id', 'name', 'code']),
             'languages' => Language::query()->where('is_active', true)->orderBy('sort_order')->get(['id', 'name', 'code']),
             'archetypes' => Archetype::query()->orderBy('name')->get(['id', 'name']),
+            'editions' => CardEdition::options(),
         ];
     }
 

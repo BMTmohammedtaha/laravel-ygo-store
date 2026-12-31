@@ -151,6 +151,8 @@ unsigned tinyint; `atk` nullable integer (null when undefined, e.g. `?`); `def` 
 (null for Link monsters / not applicable); `archetype_id` nullable FK archetypes nullOnDelete;
 `card_text` nullable text; `description` nullable text; `image_path` nullable string;
 `image_thumb_path` nullable string; `image_source_url` nullable string(2048);
+`ygoprodeck_id` nullable unsigned bigint unique (provider identity); `scale` nullable unsigned tinyint;
+`link_markers` nullable JSON (provider link arrows);
 `status` string(30) default `active` (`active`, `pending_purchase`, `archived`); timestamps.
 Indexes: `[card_type, attribute]`, `[level]`, `[atk]`, `[def]`, `[archetype_id]`, `[status]`.
 Unique card identity is not enforced by name (different card artworks/names could collide);
@@ -471,6 +473,7 @@ Indexes: `[user_id, created_at]`, `[subject_type, subject_id]`, `[event]`.
 | 06 | `create_carts_tables` (`carts`, `cart_items`); `create_wishlists_tables` (`wishlists`, `wishlist_items`) |
 | 07 | `create_addresses_table`; `create_shipping_methods_table`; `create_coupons_tables` (`coupons`, `coupon_product`, `coupon_category`, `coupon_usages`); `create_orders_tables` (`orders`, `order_addresses`, `order_items`, `payments`, `shipments`) |
 | 08–12 | No new core tables (reporting uses existing data; indexes added only if profiling requires) |
+| 16 | `add_ygoprodeck_id_to_cards` (`cards.ygoprodeck_id`, unique nullable provider ID); `add_ygoprodeck_card_fields` (`cards.scale`, `cards.link_markers`) |
 
 Migrations must be reversible (`down()` drops FKs/tables in reverse order) and SQLite-compatible
 (no raw `ALTER` statements, no MySQL-only syntax outside conditional driver checks).

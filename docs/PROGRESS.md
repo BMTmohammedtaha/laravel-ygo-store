@@ -1,7 +1,7 @@
 # Progress Tracker
 
-> Last updated: 2026-12-31 (Phase 15 implementation)
-> Current phase: **Phase 15 — implementation in place; verification pending. Phase 14 deployment and live provider setup also remain.**
+> Last updated: 2026-12-31 (Phase 16 implementation)
+> Current phase: **Phase 16 — implementation in place; verification pending. Phase 14 deployment and live provider setup also remain.**
 > Earlier phases retain their remaining manual/acceptance follow-ups.
 
 ## 1. Status Snapshot
@@ -10,8 +10,8 @@
 |---|---|
 | Discovery completed | Yes — full project inspection, baseline checks, risk list |
 | Architecture / DB / roadmap / ADRs | Approved by owner 2026-12-30; O-01…O-07 resolved (`docs/DECISIONS.md`) |
-| Phase docs | All 15 folders × 4 docs present (60 files), including Phase 14 implementation notes |
-| Application code changes | Phase 00 baseline remediation, ad-hoc pending-purchase lifecycle slice (ADR-024), Phases 01–08, Phase 09 advanced admin features, Phase 13 UI shell/admin account fixes, Phase 14 DZD/ZR Express implementation, and Phase 15 admin product workflow improvements |
+| Phase docs | All 16 folders × 4 docs present (64 files), including Phase 16 YGOPRODeck integration plan |
+| Application code changes | Phase 00 baseline remediation, ad-hoc pending-purchase lifecycle slice (ADR-024), Phases 01–08, Phase 09 advanced admin features, Phase 13 UI shell/admin account fixes, Phase 14 DZD/ZR Express implementation, Phase 15 admin product workflow improvements, and Phase 16 YGOPRODeck catalog import |
 | Ad-hoc feature | **Implemented** — purchase holds card/product as `pending_purchase` and hides them publicly until admin approve/cancel; approve decrements stock, cancel restores |
 | Roadmap approval | **Approved** (2026-12-30) |
 | Test suite | **Pass** — 208 tests, 1,855 assertions |
@@ -42,6 +42,7 @@
 | 13 | UI Shell and Admin Account | Implemented | Duplicate storefront shell removed; admin account destination/menu links added; manual browser review pending |
 | 14 | ZR Express Shipping Integration | Implemented | DZD defaults, 69 wilayas/1541 baladiyas, address selectors, encrypted provider settings, territory sync, live quotes, and customer tracking implemented. Migration/seed, merchant credentials, catalog DZD price review, and acceptance checks remain |
 | 15 | Admin Product Workflow Improvements | In progress | Product image previews, bulk quantity/status actions, and inline archetype selection/creation implemented. Automated tests and phase checks remain pending |
+| 16 | YGOPRODeck Card Catalog Import | In progress | Lookup, staging, local card/set/printing creation, image processing, and create-form integration implemented. Tests and phase checks remain pending |
 
 Status vocabulary: `Not started`, `In progress`, `Blocked`, `Awaiting approval`, `Complete`.
 
@@ -92,14 +93,16 @@ Status vocabulary: `Not started`, `In progress`, `Blocked`, `Awaiting approval`,
 
 ## 7. Next Action
 
-1. Run Phase 15 automated tests, required checks, and manual acceptance review.
-2. Continue Phase 14 target-environment setup and acceptance checks.
-3. Continue earlier phase acceptance follow-ups and validate migrations against MySQL when a local service is available.
+1. Run Phase 16 automated tests, required checks, and manual acceptance review.
+2. Complete Phase 15 automated tests and required checks.
+3. Continue Phase 14 target-environment setup and acceptance checks.
 
 ## 8. Change Log
 
 | Date | Change |
 |---|---|
+| 2026-12-31 | Phase 16 implementation: added YGOPRODeck v7 name/card-ID/set-code lookup, English-normalized code search with requested local language preservation, staged form selection, existing-card/listing alerts, local image processing, provider identity/schema fields, and transactional Card/CardSet/CardPrinting/reference creation during single-card product submission. Tests and phase checks remain pending. |
+| 2026-12-31 | Phase 16 plan: documented YGOPRODeck v7 card/name/printing-code lookup, create-form selection flow, local card/set/printing and image import, provider constraints, and acceptance criteria. Final product submission creates/reuses the local `Card` record from verified API data. Set-code search normalizes its language segment to `EN` for the provider while preserving the requested local code/language. Defined `CardSet`/`CardPrinting` field mapping, existing-card alert, allowed condition/language/edition variants, and exact duplicate listing rule. No application code changed. |
 | 2026-12-31 | Phase 15 implementation: added admin product image previews, transactional bulk quantity/status updates, and single-card inline archetype selection/creation. Automated tests and required checks remain pending. |
 | 2026-12-31 | Phase 15 plan: documented admin product image visibility, bulk quantity/status workflows, and inline archetype creation for single-card products. No application code changed. |
 | 2026-12-31 | Phase 09 advanced admin implementation: customer management and inactive-account enforcement; coupon/banner/homepage section/page/contact administration; settings, gateways, shipping methods, users and roles; activity logs, reports, dashboard KPIs, navigation, and queued notifications. Fixed revenue query joins and coupon category pivot mapping. Automated checks pass (208 tests, 1,855 assertions; Pint, PHPStan, TypeScript, frontend check, and build); manual browser acceptance remains pending. |

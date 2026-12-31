@@ -69,10 +69,11 @@ class StoreProductRequest extends FormRequest
 
         foreach (match ($type) {
             'single' => [
-                'card_printing_id' => ['required', 'integer', 'exists:card_printings,id'],
+                'card_printing_id' => ['nullable', 'required_without:detail.ygoprodeck_token', 'integer', 'exists:card_printings,id'],
                 'condition_id' => ['required', 'integer', 'exists:card_conditions,id'],
                 'archetype_id' => ['nullable', 'integer', 'exists:archetypes,id'],
                 'new_archetype_name' => ['nullable', 'string', 'max:255'],
+                'ygoprodeck_token' => ['nullable', 'uuid'],
             ],
             'deck' => ['format' => ['nullable', 'string', 'max:50'], 'deck_description' => ['nullable', 'string']],
             'set' => ['card_set_id' => ['required', 'integer', 'exists:card_sets,id'], 'includes_full_set' => ['boolean'], 'notes' => ['nullable', 'string']],

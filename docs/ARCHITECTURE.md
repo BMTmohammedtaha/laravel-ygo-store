@@ -243,7 +243,7 @@ Fortify auth routes, `/invitations/*`) remain.
 | Group | Routes |
 |---|---|
 | Dashboard | `GET /admin` → `admin.dashboard` |
-| Products | resource `/admin/products` (index, create, store, show, edit, update, destroy = archive); `POST /admin/products/{product}/images`; `PATCH /admin/products/{product}/images/{image}` (primary/alt/sort); `DELETE /admin/products/{product}/images/{image}`; `POST /admin/products/{product}/stock` (adjust); `GET /admin/products/{product}/stock` (ledger); `POST /admin/products/bulk` (bulk action); `GET/POST /admin/products/import`; `GET /admin/products/export` |
+| Products | resource `/admin/products` (index, create, store, show, edit, update, destroy = archive); `POST /admin/products/{product}/images`; `PATCH /admin/products/{product}/images/{image}` (primary/alt/sort); `DELETE /admin/products/{product}/images/{image}`; `POST /admin/products/{product}/stock` (adjust); `GET /admin/products/{product}/stock` (ledger); `POST /admin/products/bulk` (bulk action); `GET/POST /admin/products/import`; `GET /admin/products/export`; `GET /admin/products/ygoprodeck/search`; `POST /admin/products/ygoprodeck/stage` |
 | Card data | resource `/admin/cards`; nested printings `/admin/cards/{card}/printings`; `/admin/card-sets`; `/admin/archetypes`; `/admin/rarities`; `/admin/conditions`; `/admin/languages`; `/admin/categories`; card import `GET/POST /admin/card-imports` |
 | Orders | `GET /admin/orders`; `GET /admin/orders/{order}`; `PATCH /admin/orders/{order}/status`; `PATCH /admin/orders/{order}/payment`; `POST /admin/orders/{order}/cancel`; `POST /admin/orders/{order}/refund`; `POST /admin/orders/{order}/shipments`; `PATCH /admin/orders/{order}/shipments/{shipment}`; `GET /admin/orders/{order}/invoice`; `GET /admin/orders/{order}/packing-slip` |
 | Customers | `GET /admin/customers`; `GET /admin/customers/{user}`; `PATCH /admin/customers/{user}/status` |
@@ -251,8 +251,8 @@ Fortify auth routes, `/invitations/*`) remain.
 | Configuration | `GET/PATCH /admin/settings` (groups: general, currency, tax, checkout, notifications); resource `/admin/shipping-methods`; `GET /admin/payment-methods` (enabled gateway toggles) |
 | Access control | resource `/admin/users` (admin/staff users); resource `/admin/roles` (permissions matrix); `GET /admin/activity-logs`; `GET /admin/reports` (sales, products, inventory) |
 
-**JSON/API surface**: In v1 only `GET /search/suggestions` (and optionally wishlist/cart mini
-updates if needed) return JSON. All other interactions are Inertia requests. Laravel Sanctum and
+**JSON/API surface**: Includes `GET /search/suggestions` and the admin-only YGOPRODeck lookup/stage
+endpoints used by the product create form. Other interactions use Inertia requests. Laravel Sanctum and
 `/api/*` are intentionally not added until an external client exists.
 
 ### 2.5 Request lifecycle examples

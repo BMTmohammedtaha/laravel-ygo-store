@@ -38,7 +38,7 @@ class CreateProduct
             $detail = $data['type'];
             // Detail payload is removed from common fields before Product construction.
             match (ProductType::from($detail)) {
-                ProductType::Single => $this->createSingle($product, $typeData),
+                ProductType::Single => $this->createSingle($product, $typeData, $user),
                 ProductType::Deck => $this->createDeck($product, $typeData, $deckCards),
                 ProductType::Set => ProductSetDetail::query()->create(['product_id' => $product->id] + $typeData),
                 ProductType::Sealed => SealedProductDetail::query()->create(['product_id' => $product->id] + $typeData),
@@ -57,12 +57,19 @@ class CreateProduct
     }
 
     /** @param array<string, mixed> $detail */
-    private function createSingle(Product $product, array $detail): void
+    private function createSingle(Product $product, array $detail, ?User $user): void
     {
-        $printingId = (int) $detail['card_printing_id'];
+        $selectionToken = trim((string) ($detail['ygoprodeck_token'] ?? ''));
+        $printing = $selectionToken === ''
+            ? CardPrinting::query()->findOrFail((int) $detail['card_printing_id'])
+            : app(\App\Services\Cards\YgoProDeckCatalogService::class)->persist($selectionToken, (int) ($user?->id ?? 0));
+        $printingId = (int) $printing->id;
+        if (ProductSingleDetail::query()->where('card_printing_id', $printingId)->where('condition_id', (int) $detail['condition_id'])->exists()) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['detail.condition_id' => 'A listing already exists for this printing and condition. Choose another condition or printing.']);
+        }
         $archetypeId = $detail['archetype_id'] ?? null;
         $newArchetypeName = trim((string) ($detail['new_archetype_name'] ?? ''));
-        unset($detail['archetype_id'], $detail['new_archetype_name']);
+        unset($detail['archetype_id'], $detail['new_archetype_name'], $detail['ygoprodeck_token']);
 
         ProductSingleDetail::query()->create([
             'product_id' => $product->id,
@@ -74,7 +81,7 @@ class CreateProduct
             return;
         }
 
-        $printing = CardPrinting::query()->with('card')->lockForUpdate()->findOrFail($printingId);
+        $printing->loadMissing('card');
         if ($newArchetypeName !== '') {
             $normalized = $this->normalizeArchetypeName($newArchetypeName);
             $archetype = Archetype::query()->lockForUpdate()->get()->first(

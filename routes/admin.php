@@ -24,6 +24,7 @@ use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\ShippingMethodController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Admin\YgoProDeckController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'verified', 'admin'])
@@ -62,6 +63,12 @@ Route::middleware(['auth', 'verified', 'admin'])
         Route::get('/products/lookup', [ProductController::class, 'lookup'])
             ->middleware(['can:products.view', 'throttle:60,1'])
             ->name('products.lookup');
+        Route::get('/products/ygoprodeck/search', [YgoProDeckController::class, 'search'])
+            ->middleware(['can:products.manage', 'throttle:20,1'])
+            ->name('products.ygoprodeck.search');
+        Route::post('/products/ygoprodeck/stage', [YgoProDeckController::class, 'stage'])
+            ->middleware(['can:products.manage', 'throttle:20,1'])
+            ->name('products.ygoprodeck.stage');
         Route::get('/products/export', [ProductController::class, 'export'])->middleware('can:products.view')->name('products.export');
         Route::get('/products/import', [ProductImportController::class, 'index'])->middleware('can:products.manage')->name('products.import.index');
         Route::post('/products/import', [ProductImportController::class, 'store'])->middleware('can:products.manage')->name('products.import.store');

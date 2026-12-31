@@ -28,9 +28,12 @@ use Illuminate\Support\Str;
  * @property int|null $level
  * @property int|null $rank
  * @property int|null $link_rating
+ * @property int|null $scale
+ * @property list<string>|null $link_markers
  * @property int|null $atk
  * @property int|null $def
  * @property int|null $archetype_id
+ * @property int|null $ygoprodeck_id
  * @property string|null $card_text
  * @property string|null $description
  * @property string|null $image_path
@@ -41,7 +44,7 @@ use Illuminate\Support\Str;
  */
 #[Fillable([
     'name', 'search_name', 'slug', 'card_type', 'monster_type', 'attribute', 'level',
-    'rank', 'link_rating', 'atk', 'def', 'archetype_id', 'card_text', 'description',
+    'rank', 'link_rating', 'scale', 'link_markers', 'atk', 'def', 'archetype_id', 'ygoprodeck_id', 'card_text', 'description',
     'image_path', 'image_thumb_path', 'image_source_url', 'status',
 ])]
 class Card extends Model
@@ -126,6 +129,8 @@ class Card extends Model
             'level' => 'integer',
             'rank' => 'integer',
             'link_rating' => 'integer',
+            'scale' => 'integer',
+            'link_markers' => 'array',
             'atk' => 'integer',
             'def' => 'integer',
         ];

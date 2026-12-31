@@ -42,6 +42,7 @@
 | 13 | `phase-13-ui-shell-and-admin-account` | Remove duplicate storefront chrome and isolate admin account/settings navigation | 09 | S |
 | 14 | `phase-14-zr-express-shipping` | Make DZD primary, add 69-wilaya/baladiya data, and integrate ZR Express quotes and tracking | 07, 09 | Implemented; operational setup pending |
 | 15 | `phase-15-admin-product-workflow-improvements` | Improve `/admin/products` bulk quantity/status actions, image visibility, and inline archetype creation for single-card products | 04 | Implemented; verification pending |
+| 16 | `phase-16-ygoprodeck-card-catalog-import` | Add YGOPRODeck-assisted card, printing, set, and image lookup; create/reuse the local card record on single-card product submission | 03, 04, 15 | In progress |
 
 Sizes are relative (S/M/L/XL) for planning, not calendar estimates. "XL" phases are expected to be
 split into multiple delivery checkpoints internally; approval is still per phase unless the owner
@@ -223,6 +224,27 @@ the form; validation, authorization, and feature tests cover the workflows.
 each selected product, image previews reflect the actual product image, and newly entered archetypes
 are persisted once and linked to the new card; failure cases do not leave partial writes; tests and
 static analysis pass.
+
+### Phase 16 — YGOPRODeck Card Catalog Import (L)
+**Deliverables**: a protected lookup section in `/admin/products/create` for searching by partial card
+name, YGOPRODeck card ID, or printing/set code; selectable results that stage card, printing, set,
+archetype, and image data; English-normalized set-code API lookup while preserving the requested
+local printing code and language; documented mapping from API set metadata to local `CardSet` and
+`CardPrinting` fields, including explicit edition handling; final product submission creates/reuses
+the local `Card` model and related catalog records from server-verified API data; images are
+downloaded and processed into local storage; response caching, timeouts, rate-limit handling, and
+mocked provider tests; existing-card alerts with allowed condition/language/edition variants and
+exact duplicate listing rejection. Map
+merchant-specific listing fields separately because the API does not provide local condition,
+inventory, or store price.
+**Exit**: an admin can find a card by each supported search mode and stage the available card/printing
+fields without manual transcription. `LCKC-008` and `LCKC-FR008` search through the English code while
+the created local printing retains the correct English/French code and language. Submitting a
+single-card product creates or reuses the local card, printing, set, and reference records and links
+the product correctly. An existing card shows an informational alert while alternate condition,
+language, or edition listings remain allowed; an exact same-printing/same-condition duplicate is
+rejected. API failure or malformed data leaves no partial catalog records; provider terms and source
+attribution are documented; all checks pass.
 
 ## 6. Definition of Done (per phase)
 
