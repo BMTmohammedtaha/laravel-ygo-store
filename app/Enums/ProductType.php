@@ -2,8 +2,12 @@
 
 namespace App\Enums;
 
+use App\Enums\Concerns\HasEnumOptions;
+
 enum ProductType: string
 {
+    use HasEnumOptions;
+
     case Single = 'single';
     case Deck = 'deck';
     case Set = 'set';

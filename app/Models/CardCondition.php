@@ -2,12 +2,12 @@
 
 namespace App\Models;
 
+use App\Concerns\HasUniqueSlug;
 use Database\Factories\CardConditionFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Str;
 
 /**
  * @property int $id
@@ -20,16 +20,7 @@ use Illuminate\Support\Str;
 class CardCondition extends Model
 {
     /** @use HasFactory<CardConditionFactory> */
-    use HasFactory;
-
-    protected static function booting(): void
-    {
-        static::creating(function (CardCondition $condition): void {
-            if (empty($condition->slug)) {
-                $condition->slug = Str::slug($condition->name);
-            }
-        });
-    }
+    use HasFactory, HasUniqueSlug;
 
     /**
      * @return HasMany<ProductSingleDetail, $this>

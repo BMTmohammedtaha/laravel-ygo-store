@@ -3,9 +3,12 @@
 namespace App\Models;
 
 use App\Enums\InventoryMovementType;
+use Database\Factories\InventoryMovementFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use LogicException;
 
 /**
  * @property int $id
@@ -25,7 +28,16 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 ])]
 class InventoryMovement extends Model
 {
+    /** @use HasFactory<InventoryMovementFactory> */
+    use HasFactory;
+
     public const UPDATED_AT = null;
+
+    protected static function booted(): void
+    {
+        static::updating(fn (): never => throw new LogicException('Inventory movements are append-only.'));
+        static::deleting(fn (): never => throw new LogicException('Inventory movements are append-only.'));
+    }
 
     /**
      * @return BelongsTo<Product, $this>

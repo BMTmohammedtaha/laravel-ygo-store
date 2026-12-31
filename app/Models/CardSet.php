@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
+use App\Concerns\HasUniqueSlug;
 use Database\Factories\CardSetFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Str;
 
 /**
  * @property int $id
@@ -28,16 +29,7 @@ use Illuminate\Support\Str;
 class CardSet extends Model
 {
     /** @use HasFactory<CardSetFactory> */
-    use HasFactory;
-
-    protected static function booting(): void
-    {
-        static::creating(function (CardSet $set): void {
-            if (empty($set->slug)) {
-                $set->slug = Str::slug($set->name);
-            }
-        });
-    }
+    use HasFactory, HasUniqueSlug;
 
     /**
      * @return HasMany<CardPrinting, $this>
@@ -45,6 +37,12 @@ class CardSet extends Model
     public function printings(): HasMany
     {
         return $this->hasMany(CardPrinting::class, 'card_set_id');
+    }
+
+    /** @return BelongsToMany<Card, $this> */
+    public function cards(): BelongsToMany
+    {
+        return $this->belongsToMany(Card::class, 'card_printings', 'card_set_id', 'card_id');
     }
 
     public function getRouteKeyName(): string
@@ -55,8 +53,9 @@ class CardSet extends Model
     protected function casts(): array
     {
         return [
-            'is_active' => 'boolean',
+            'release_date' => 'date',
             'total_cards' => 'integer',
+            'is_active' => 'boolean',
         ];
     }
 }

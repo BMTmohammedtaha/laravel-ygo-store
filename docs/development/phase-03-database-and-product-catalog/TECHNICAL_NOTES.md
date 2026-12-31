@@ -2,6 +2,12 @@
 
 ## Migrations
 
+Implementation note (2026-12-31): the reference, category, product, image, single-detail, and
+inventory movement tables already existed in the repository migrations. To keep applied migration
+history intact, Phase 03 added a new reversible migration for the six missing product detail tables
+instead of editing the old products migration. Full SQLite `migrate:refresh` succeeds. MySQL was
+not available for this run, so its portability check remains open.
+
 Follow `DATABASE_DESIGN.md` §4.2–§4.4 and §9 exactly; any deviation must be recorded here and in
 `DATABASE_DESIGN.md`. Key points:
 
@@ -62,8 +68,9 @@ increment(...)
   `lockForUpdate()`, validates resulting stock ≥ 0 (throw `InsufficientStockException` with product
   id/name, requested, available), computes delta/before/after, updates product, inserts movement.
 - `decrement` rejects quantity ≤ 0; `setStock` delta may be negative (validate final ≥ 0).
-- `Product::create` flows in Phase 04 call `setStock`/initial movement when stock > 0 so initial
-  stock is recorded.
+- Product creation workflows should call `setStock`/initial movement when stock > 0 so initial
+  stock is recorded. The Phase 04 product actions own that workflow; the base factory does not
+  silently mutate inventory history.
 - Reference columns are generic (`reference_type` = morph alias or class string, `reference_id`);
   keep helper `reference` morphTo? Not required; store class/key strings and index.
 - Never update/delete movements; corrections are new movements (tests assert count).
@@ -79,24 +86,23 @@ increment(...)
 - Default directories: `products`, `cards`, `sets`, `banners`, `pages`; caller passes `products/{ulid}`.
 - Tests use `UploadedFile::fake()->image('card.jpg', 1200, 1700)` and `Storage::fake('public')`.
 - Requires `gd` (verified present). If functions missing, throw `RuntimeException` with clear message.
+- Verified in tests: fake JPEG becomes WebP plus thumbnail, dimensions are returned, invalid content
+  and traversal directories are rejected. Oversized-dimension and MySQL runs were not performed.
 
 ## Seeders
 
 - `ReferenceDataSeeder`: conditions (Near Mint/NM, Lightly Played/LP, Moderately Played/MP, Heavily
-  Played/HP, Damaged/DMG with sort 1–5); rarities (Common, Rare, Super Rare, Ultra Rare, Secret
-  Rare, Ultimate Rare, Ghost Rare, Gold Rare, Platinum Secret Rare, Quarter Century Secret Rare,
-  Starlight Rare, Collector's Rare) with abbreviations/sort; languages (en English, fr French,
-  de German, it Italian, pt Portuguese, es Spanish, ja Japanese, ko Korean); sample archetypes
-  (e.g. Blue-Eyes, Dark Magician, Elemental HERO, Synchron, Kashtira, Purrely, Tearlaments,
-  Branded, Snake-Eye, Fiendsmith). Use `updateOrCreate` by name/code.
-- `DemoCatalogSeeder`: only for local/testing; creates `ProductCategory` tree and realistic sample
-  sets/cards/printings/products of every type using factories/services (stock via InventoryService
-  `initial`/`import`). Guarded: not called from `DatabaseSeeder` unless
-  `app()->environment(['local','testing'])` and explicitly requested via separate seeder class
-  invocation. Tests can call it directly.
-- Existing `DatabaseSeeder` currently creates `test@example.com`; keep for local starter
-  compatibility or replace carefully — do not break existing tests that rely on it (none). In
-  Phase 02/03 wire seeders but do not create production admin credentials.
+  Played/HP, Damaged/DMG with sort 1–5); 15 common rarities with abbreviations/sort; languages
+  (en English, fr French, de German, it Italian, pt Portuguese, es Spanish, ja Japanese, ko Korean);
+  sample archetypes include Blue-Eyes, Dark Magician, Elemental HERO, Cyber Dragon, Blackwing and
+  Sky Striker. Uses idempotent natural keys.
+- `DemoCatalogSeeder`: only for local/testing; creates a category and an idempotent sample product
+  of every type using factories. It is not called from `DatabaseSeeder`; it throws outside
+  local/testing. Catalog references are created by the product factories.
+  Tests can call it directly. `ProductFactory` exposes `setProductSet()` because Laravel's base
+  factory already reserves `set()` for factory state assignment.
+- `DatabaseSeeder` wires roles/permissions, store settings, and reference data only; it creates no
+  demo catalog or production admin credentials.
 
 ## PHPStan / Larastan notes
 

@@ -2,8 +2,12 @@
 
 namespace App\Enums;
 
+use App\Enums\Concerns\HasEnumOptions;
+
 enum ProductStatus: string
 {
+    use HasEnumOptions;
+
     case Draft = 'draft';
     case Active = 'active';
     case PendingPurchase = 'pending_purchase';

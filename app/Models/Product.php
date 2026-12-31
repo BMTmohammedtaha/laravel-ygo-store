@@ -3,9 +3,11 @@
 namespace App\Models;
 
 use App\Concerns\HasUlid;
+use App\Concerns\HasUniqueSlug;
 use App\Enums\ProductAvailability;
 use App\Enums\ProductStatus;
 use App\Enums\ProductType;
+use App\Services\Content\StoreSettingService;
 use Database\Factories\ProductFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -43,40 +45,25 @@ use Illuminate\Support\Str;
  */
 #[Fillable([
     'category_id', 'type', 'name', 'search_name', 'slug', 'sku', 'short_description',
-    'description', 'price_cents', 'original_price_cents', 'stock_quantity',
+    'description', 'price_cents', 'original_price_cents',
     'low_stock_threshold', 'status', 'is_featured', 'weight_grams', 'published_at',
     'meta_title', 'meta_description',
 ])]
 class Product extends Model
 {
     /** @use HasFactory<ProductFactory> */
-    use HasFactory, HasUlid, SoftDeletes;
+    use HasFactory, HasUlid, HasUniqueSlug, SoftDeletes;
 
     protected static function booting(): void
     {
         static::saving(function (Product $product): void {
             $product->search_name = Str::lower($product->name);
-
-            if (empty($product->slug)) {
-                $product->slug = static::uniqueSlug($product->name, $product->id);
-            }
         });
     }
 
     public static function uniqueSlug(string $name, ?int $ignoreId = null): string
     {
-        $base = Str::slug($name) ?: 'product';
-        $slug = $base;
-        $suffix = 1;
-
-        while (static::query()
-            ->where('slug', $slug)
-            ->when($ignoreId !== null, fn (Builder $query) => $query->whereKeyNot($ignoreId))
-            ->exists()) {
-            $slug = $base.'-'.(++$suffix);
-        }
-
-        return $slug;
+        return static::generateUniqueSlug($name, $ignoreId);
     }
 
     /**
@@ -115,7 +102,8 @@ class Product extends Model
 
     public function availability(): ProductAvailability
     {
-        $threshold = $this->low_stock_threshold ?? 3;
+        $threshold = $this->low_stock_threshold
+            ?? (int) app(StoreSettingService::class)->get('inventory.low_stock_threshold', 3);
 
         if ($this->stock_quantity <= 0) {
             return ProductAvailability::OutOfStock;
@@ -176,6 +164,48 @@ class Product extends Model
         return $this->hasOne(ProductSingleDetail::class);
     }
 
+    /** @return HasOne<ProductImage, $this> */
+    public function primaryImage(): HasOne
+    {
+        return $this->hasOne(ProductImage::class)->where('is_primary', true)->orderBy('sort_order')->orderBy('id');
+    }
+
+    /** @return HasOne<Deck, $this> */
+    public function deck(): HasOne
+    {
+        return $this->hasOne(Deck::class, 'product_id');
+    }
+
+    /** @return HasOne<ProductSetDetail, $this> */
+    public function setDetail(): HasOne
+    {
+        return $this->hasOne(ProductSetDetail::class, 'product_id');
+    }
+
+    /** @return HasOne<SealedProductDetail, $this> */
+    public function sealedDetail(): HasOne
+    {
+        return $this->hasOne(SealedProductDetail::class, 'product_id');
+    }
+
+    /** @return HasOne<LotDetail, $this> */
+    public function lotDetail(): HasOne
+    {
+        return $this->hasOne(LotDetail::class, 'product_id');
+    }
+
+    /** @return HasMany<LotItem, $this> */
+    public function lotItems(): HasMany
+    {
+        return $this->hasMany(LotItem::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    /** @return HasOne<AccessoryDetail, $this> */
+    public function accessoryDetail(): HasOne
+    {
+        return $this->hasOne(AccessoryDetail::class, 'product_id');
+    }
+
     /**
      * @return HasMany<InventoryMovement, $this>
      */
@@ -190,6 +220,64 @@ class Product extends Model
     public function cartItems(): HasMany
     {
         return $this->hasMany(CartItem::class);
+    }
+
+    /** @return HasMany<OrderItem, $this> */
+    public function orderItems(): HasMany
+    {
+        return $this->hasMany(OrderItem::class);
+    }
+
+    /**
+     * @param  Builder<Product>  $query
+     * @return Builder<Product>
+     */
+    public function scopeActive(Builder $query): Builder
+    {
+        return $query->where('status', ProductStatus::Active);
+    }
+
+    /**
+     * @param  Builder<Product>  $query
+     * @return Builder<Product>
+     */
+    public function scopeSearch(Builder $query, string $term): Builder
+    {
+        $term = trim($term);
+
+        if ($term === '') {
+            return $query;
+        }
+
+        return $query->where(function (Builder $search) use ($term): void {
+            $search->where('search_name', 'like', '%'.$term.'%')
+                ->orWhere('sku', 'like', '%'.$term.'%');
+        });
+    }
+
+    public function resolveDetail(): ?Model
+    {
+        return match ($this->type) {
+            ProductType::Single => $this->singleDetail,
+            ProductType::Deck => $this->deck,
+            ProductType::Set => $this->setDetail,
+            ProductType::Sealed => $this->sealedDetail,
+            ProductType::Lot => $this->lotDetail,
+            ProductType::Accessory => $this->accessoryDetail,
+        };
+    }
+
+    public function loadPresentationData(): static
+    {
+        $this->loadMissing([
+            'category', 'images', 'primaryImage', 'singleDetail.cardPrinting.card.archetype',
+            'singleDetail.cardPrinting.set', 'singleDetail.cardPrinting.rarity',
+            'singleDetail.cardPrinting.language', 'singleDetail.condition', 'deck.deckCards.card',
+            'setDetail.cardSet', 'sealedDetail.cardSet', 'sealedDetail.language',
+            'lotDetail.condition', 'lotDetail.language', 'lotItems.card', 'accessoryDetail',
+        ]);
+
+        return $this;
     }
 
     public function getRouteKeyName(): string

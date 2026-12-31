@@ -34,24 +34,7 @@ class InventoryService
                 );
             }
 
-            $locked->stock_quantity = $after;
-            $locked->save();
-
-            $movement = InventoryMovement::create([
-                'product_id' => $locked->id,
-                'quantity_delta' => $delta,
-                'quantity_before' => $before,
-                'quantity_after' => $after,
-                'type' => $type,
-                'reason' => $reason,
-                'reference_type' => $reference === null ? null : $reference::class,
-                'reference_id' => $reference?->getKey(),
-                'user_id' => $user?->id,
-            ]);
-
-            $product->setAttribute('stock_quantity', $after);
-
-            return $movement;
+            return $this->applyLockedChange($product, $locked, $before, $after, $delta, $type, $reason, $reference, $user);
         });
     }
 
@@ -63,18 +46,32 @@ class InventoryService
         ?Model $reference = null,
         ?User $user = null,
     ): InventoryMovement {
-        if ($newStock < 0) {
-            throw new InsufficientStockException(
-                (int) $product->id,
-                $product->name,
-                abs($newStock),
-                0,
+        return DB::transaction(function () use ($product, $newStock, $type, $reason, $reference, $user): InventoryMovement {
+            $locked = Product::withTrashed()->whereKey($product->id)->lockForUpdate()->firstOrFail();
+
+            if ($newStock < 0) {
+                throw new InsufficientStockException(
+                    (int) $locked->id,
+                    $locked->name,
+                    abs($newStock),
+                    (int) $locked->stock_quantity,
+                );
+            }
+
+            $before = (int) $locked->stock_quantity;
+
+            return $this->applyLockedChange(
+                $product,
+                $locked,
+                $before,
+                $newStock,
+                $newStock - $before,
+                $type,
+                $reason,
+                $reference,
+                $user,
             );
-        }
-
-        $delta = $newStock - (int) $product->stock_quantity;
-
-        return $this->adjust($product, $delta, $type, $reason, $reference, $user);
+        });
     }
 
     public function increment(
@@ -105,5 +102,36 @@ class InventoryService
         }
 
         return $this->adjust($product, -$quantity, $type, $reason, $reference, $user);
+    }
+
+    private function applyLockedChange(
+        Product $product,
+        Product $locked,
+        int $before,
+        int $after,
+        int $delta,
+        InventoryMovementType $type,
+        ?string $reason,
+        ?Model $reference,
+        ?User $user,
+    ): InventoryMovement {
+        $locked->stock_quantity = $after;
+        $locked->save();
+
+        $movement = InventoryMovement::query()->create([
+            'product_id' => $locked->id,
+            'quantity_delta' => $delta,
+            'quantity_before' => $before,
+            'quantity_after' => $after,
+            'type' => $type,
+            'reason' => $reason,
+            'reference_type' => $reference === null ? null : $reference::class,
+            'reference_id' => $reference?->getKey(),
+            'user_id' => $user?->id,
+        ]);
+
+        $product->setAttribute('stock_quantity', $after);
+
+        return $movement;
     }
 }

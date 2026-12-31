@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\HasOneThrough;
 
 /**
  * @property int $id
@@ -69,6 +70,19 @@ class CardPrinting extends Model
     public function singleDetail(): HasOne
     {
         return $this->hasOne(ProductSingleDetail::class);
+    }
+
+    /** @return HasOneThrough<Product, ProductSingleDetail, $this> */
+    public function product(): HasOneThrough
+    {
+        return $this->hasOneThrough(
+            Product::class,
+            ProductSingleDetail::class,
+            'card_printing_id',
+            'id',
+            'id',
+            'product_id',
+        );
     }
 
     protected function casts(): array

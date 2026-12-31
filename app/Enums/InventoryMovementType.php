@@ -2,8 +2,12 @@
 
 namespace App\Enums;
 
+use App\Enums\Concerns\HasEnumOptions;
+
 enum InventoryMovementType: string
 {
+    use HasEnumOptions;
+
     case Initial = 'initial';
     case Purchase = 'purchase';
     case Import = 'import';

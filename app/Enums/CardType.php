@@ -2,8 +2,12 @@
 
 namespace App\Enums;
 
+use App\Enums\Concerns\HasEnumOptions;
+
 enum CardType: string
 {
+    use HasEnumOptions;
+
     case NormalMonster = 'normal_monster';
     case EffectMonster = 'effect_monster';
     case RitualMonster = 'ritual_monster';

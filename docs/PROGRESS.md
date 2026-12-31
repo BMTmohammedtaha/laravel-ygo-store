@@ -1,7 +1,7 @@
 # Progress Tracker
 
-> Last updated: 2026-12-31 (Phase 02 implementation complete; automated acceptance checks pass)
-> Current phase: **Phase 02 — authentication and user management complete; manual browser smoke pending**
+> Last updated: 2026-12-31 (Phase 03 implementation and automated acceptance checks pass)
+> Current phase: **Phase 03 — database and product catalog complete; MySQL portability check pending**
 > Store feature phases remain unstarted; see §1 for the ad-hoc slice.
 
 ## 1. Status Snapshot
@@ -11,10 +11,10 @@
 | Discovery completed | Yes — full project inspection, baseline checks, risk list |
 | Architecture / DB / roadmap / ADRs | Approved by owner 2026-12-30; O-01…O-07 resolved (`docs/DECISIONS.md`) |
 | Phase docs | All 13 folders × 4 docs complete (52 files) |
-| Application code changes | Phase 00 baseline remediation, ad-hoc pending-purchase lifecycle slice (ADR-024), and completed Phase 01/02 foundations |
+| Application code changes | Phase 00 baseline remediation, ad-hoc pending-purchase lifecycle slice (ADR-024), Phase 01/02 foundations, and Phase 03 catalog/inventory foundation |
 | Ad-hoc feature | **Implemented** — purchase holds card/product as `pending_purchase` and hides them publicly until admin approve/cancel; approve decrements stock, cancel restores |
 | Roadmap approval | **Approved** (2026-12-30) |
-| Test suite | **Pass** — 133 tests, 699 assertions |
+| Test suite | **Pass** — 143 tests, 756 assertions |
 | Static checks | **Pass** — Pint, Larastan level 7 (0 errors), `tsc --noEmit`, `vp check` |
 | Frontend deps installed | Yes — 236 packages; `package-lock.json` created |
 | Frontend build | **Pass** — `public/build/manifest.json` present (needs network to `fonts.bunny.net` on fresh builds) |
@@ -29,7 +29,7 @@
 | 00 | Project Discovery and Architecture | Complete | Docs approved; baseline remediation done; completion report delivered |
 | 01 | Foundation and Design System | In progress | Implementation and automated checks pass; manual contrast/browser review pending |
 | 02 | Authentication and User Management | In progress | RBAC, admin bootstrap, redirects and auth branding implemented; automated gates pass; browser smoke pending |
-| 03 | Database and Product Catalog | Not started | |
+| 03 | Database and Product Catalog | Complete | Reference models, product detail schema, inventory ledger/service, WebP processor and seeders; automated checks pass; MySQL portability check not run |
 | 04 | Admin Dashboard and Product Management | Not started | Includes `/admin` landing for admins (O-05) |
 | 05 | Public Storefront | Not started | Includes legal draft templates (O-07) |
 | 06 | Shopping Cart and Wishlist | Not started | |
@@ -89,13 +89,14 @@ Status vocabulary: `Not started`, `In progress`, `Blocked`, `Awaiting approval`,
 
 ## 7. Next Action
 
-1. Complete the Phase 02 manual browser smoke checks in `TESTING.md`.
-2. Present the Phase 02 completion report and wait for approval before Phase 03.
+1. Run the Phase 03 migrations against MySQL when a local service is available.
+2. Continue Phase 04 admin dashboard and product management when requested.
 
 ## 8. Change Log
 
 | Date | Change |
 |---|---|
+| 2026-12-31 | Phase 03 implementation: additive detail-table migration, product detail models/factory states, unique slugs and enum options, inventory locking/ledger protections, image processing, reference/demo seeders and tests. 143 tests + 756 assertions; PHP and frontend checks pass. MySQL portability check remains outstanding. |
 | 2026-12-31 | Phase 02 implementation: global roles/permissions, admin authorization, store user fields, customer registration role, safe admin bootstrap command, storefront Fortify redirects, and store-branded auth shell. Full suite passes (133 tests, 699 assertions); frontend and PHP checks pass. Browser smoke checks remain. |
 | 2026-12-31 | Phase 01 implementation: settings foundation, typed money helpers, shared Inertia store props, error handling, brand tokens, layout shells and reusable store components. Frontend build/type/lint, PHP lint/PHPStan and full test suite pass. Manual visual checks remain. |
 | 2026-12-30 | Project inspected; global docs + all 13 phase doc sets completed; schema additions documented (`imports`, image thumb paths, `payments.refunded_amount_cents`, `orders.restocked_at`, `/card-sets`, contact recipient key); no code modified. |

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Concerns\HasUniqueSlug;
 use App\Enums\ProductType;
 use Database\Factories\ProductCategoryFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -9,7 +10,6 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Str;
 
 /**
  * @property int $id
@@ -26,16 +26,7 @@ use Illuminate\Support\Str;
 class ProductCategory extends Model
 {
     /** @use HasFactory<ProductCategoryFactory> */
-    use HasFactory;
-
-    protected static function booting(): void
-    {
-        static::creating(function (ProductCategory $category): void {
-            if (empty($category->slug)) {
-                $category->slug = Str::slug($category->name);
-            }
-        });
-    }
+    use HasFactory, HasUniqueSlug;
 
     /**
      * @return BelongsTo<ProductCategory, $this>
@@ -51,6 +42,17 @@ class ProductCategory extends Model
     public function products(): HasMany
     {
         return $this->hasMany(Product::class, 'category_id');
+    }
+
+    /** @return HasMany<ProductCategory, $this> */
+    public function children(): HasMany
+    {
+        return $this->hasMany(self::class, 'parent_id')->orderBy('sort_order')->orderBy('name');
+    }
+
+    public function getRouteKeyName(): string
+    {
+        return 'slug';
     }
 
     protected function casts(): array

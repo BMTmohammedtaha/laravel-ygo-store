@@ -2,8 +2,12 @@
 
 namespace App\Enums;
 
+use App\Enums\Concerns\HasEnumOptions;
+
 enum CardEdition: string
 {
+    use HasEnumOptions;
+
     case FirstEdition = 'first_edition';
     case Unlimited = 'unlimited';
     case Limited = 'limited';

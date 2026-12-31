@@ -72,3 +72,11 @@
 - `php artisan tinker`: inspect a demo single listing's card printing/set/rarity/condition chain and
   inventory movements.
 - Optional: run migrations against local MySQL database to confirm portability (document result).
+
+## Implementation Verification (2026-12-31)
+
+- `composer test`: pass — 143 tests, 756 assertions; Pint and Larastan level 7 pass.
+- `npm run types:check`, `npm run check`, `npm run build`: pass.
+- `DB_CONNECTION=sqlite DB_DATABASE=:memory: php artisan migrate:refresh --force`: pass.
+- MySQL compatibility was not checked because no MySQL service was available in this environment.
+- Browser/tinker checks and the explicit local demo catalog invocation remain manual checks.

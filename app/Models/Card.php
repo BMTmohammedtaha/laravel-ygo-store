@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Concerns\HasUlid;
+use App\Concerns\HasUniqueSlug;
 use App\Enums\CardAttribute;
 use App\Enums\CardType;
 use Database\Factories\CardFactory;
@@ -11,6 +12,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
@@ -44,7 +46,7 @@ use Illuminate\Support\Str;
 class Card extends Model
 {
     /** @use HasFactory<CardFactory> */
-    use HasFactory, HasUlid;
+    use HasFactory, HasUlid, HasUniqueSlug;
 
     public const STATUS_ACTIVE = 'active';
 
@@ -56,27 +58,12 @@ class Card extends Model
     {
         static::saving(function (Card $card): void {
             $card->search_name = Str::lower($card->name);
-
-            if (empty($card->slug)) {
-                $card->slug = static::uniqueSlug($card->name, $card->id);
-            }
         });
     }
 
     public static function uniqueSlug(string $name, ?int $ignoreId = null): string
     {
-        $base = Str::slug($name) ?: 'card';
-        $slug = $base;
-        $suffix = 1;
-
-        while (static::query()
-            ->where('slug', $slug)
-            ->when($ignoreId !== null, fn (Builder $query) => $query->whereKeyNot($ignoreId))
-            ->exists()) {
-            $slug = $base.'-'.(++$suffix);
-        }
-
-        return $slug;
+        return static::generateUniqueSlug($name, $ignoreId);
     }
 
     /**
@@ -112,6 +99,17 @@ class Card extends Model
     public function printings(): HasMany
     {
         return $this->hasMany(CardPrinting::class);
+    }
+
+    /** @return BelongsToMany<CardSet, $this> */
+    public function sets(): BelongsToMany
+    {
+        return $this->belongsToMany(CardSet::class, 'card_printings', 'card_id', 'card_set_id');
+    }
+
+    public function displayName(): string
+    {
+        return $this->name;
     }
 
     public function getRouteKeyName(): string

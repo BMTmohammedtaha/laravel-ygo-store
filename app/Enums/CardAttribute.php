@@ -2,8 +2,12 @@
 
 namespace App\Enums;
 
+use App\Enums\Concerns\HasEnumOptions;
+
 enum CardAttribute: string
 {
+    use HasEnumOptions;
+
     case Light = 'light';
     case Dark = 'dark';
     case Earth = 'earth';
