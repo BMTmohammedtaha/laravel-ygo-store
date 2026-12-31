@@ -6,28 +6,32 @@ namespace App\Providers;
 use App\Actions\Fortify\CreateNewUser;
 /* @end-chisel-registration */
 use App\Actions\Fortify\ResetUserPassword;
-use App\Http\Responses\LoginResponse;
+use App\Http\Middleware\EnsureAccountIsActive;
 /* @chisel-passkeys */
-use App\Http\Responses\PasskeyLoginResponse;
+use App\Http\Responses\LoginResponse;
 /* @end-chisel-passkeys */
 /* @chisel-email-verification */
-use App\Http\Responses\RedirectAsIntended;
+use App\Http\Responses\PasskeyLoginResponse;
 /* @end-chisel-email-verification */
 /* @chisel-registration */
-use App\Http\Responses\RegisterResponse;
+use App\Http\Responses\RedirectAsIntended;
 /* @end-chisel-registration */
 /* @chisel-2fa */
-use App\Http\Responses\TwoFactorLoginResponse;
+use App\Http\Responses\RegisterResponse;
 /* @end-chisel-2fa */
 /* @chisel-email-verification */
-use App\Http\Responses\VerifyEmailResponse;
+use App\Http\Responses\TwoFactorLoginResponse;
 /* @end-chisel-email-verification */
+use App\Http\Responses\VerifyEmailResponse;
 use App\Models\TeamInvitation;
+use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
 /* @chisel-registration */
@@ -91,6 +95,42 @@ class FortifyServiceProvider extends ServiceProvider
         /* @chisel-registration */
         Fortify::createUsersUsing(CreateNewUser::class);
         /* @end-chisel-registration */
+
+        Fortify::authenticateUsing(function (Request $request): ?User {
+            $email = $request->input(Fortify::username());
+            $password = $request->input('password');
+
+            if (! is_string($email) || ! is_string($password)) {
+                return null;
+            }
+
+            $username = Fortify::username();
+            $normalizedEmail = $username === 'email' && config('fortify.lowercase_usernames')
+                ? Str::lower($email)
+                : $email;
+
+            $provider = Auth::guard((string) config('fortify.guard', 'web'))->getProvider();
+            $user = $provider->retrieveByCredentials([
+                $username => $normalizedEmail,
+                'password' => $password,
+            ]);
+
+            if (! $user instanceof User || ! $provider->validateCredentials($user, ['password' => $password])) {
+                return null;
+            }
+
+            if (config('hashing.rehash_on_login', true)) {
+                $provider->rehashPasswordIfRequired($user, ['password' => $password]);
+            }
+
+            if (! $user->is_active) {
+                throw ValidationException::withMessages([
+                    $username => __(EnsureAccountIsActive::MESSAGE),
+                ]);
+            }
+
+            return $user;
+        });
     }
 
     /**

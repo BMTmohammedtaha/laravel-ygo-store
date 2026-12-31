@@ -8,6 +8,7 @@ use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -120,6 +121,33 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 
         return $this->roles()
             ->whereHas('permissions', fn ($query) => $query->where('name', $permission))
+            ->exists();
+    }
+
+    /**
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public function scopeCustomers(Builder $query): Builder
+    {
+        return $query->whereDoesntHave('roles', fn (Builder $roleQuery) => $roleQuery
+            ->whereHas('permissions', fn (Builder $permissionQuery) => $permissionQuery->where('name', 'admin.access')));
+    }
+
+    /**
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public function scopeStaff(Builder $query): Builder
+    {
+        return $query->whereHas('roles', fn (Builder $roleQuery) => $roleQuery
+            ->whereHas('permissions', fn (Builder $permissionQuery) => $permissionQuery->where('name', 'admin.access')));
+    }
+
+    public function isStaff(): bool
+    {
+        return $this->roles()
+            ->whereHas('permissions', fn (Builder $permissionQuery) => $permissionQuery->where('name', 'admin.access'))
             ->exists();
     }
 

@@ -68,10 +68,7 @@ export default function AccountNav({ items }: { items?: AccountNavItem[] }) {
                     <ShieldCheck className="size-4" aria-hidden="true" />
                     Security
                 </Link>
-                <Link
-                    href="/"
-                    className={cn(linkClass('/'), 'lg:mt-2')}
-                >
+                <Link href="/" className={cn(linkClass('/'), 'lg:mt-2')}>
                     <CreditCard className="size-4" aria-hidden="true" />
                     Continue shopping
                 </Link>

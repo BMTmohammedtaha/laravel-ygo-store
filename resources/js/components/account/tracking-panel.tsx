@@ -11,7 +11,11 @@ export interface ShipmentTracking {
     delivered_at: string | null;
 }
 
-export function TrackingPanel({ shipments }: { shipments: ShipmentTracking[] }) {
+export function TrackingPanel({
+    shipments,
+}: {
+    shipments: ShipmentTracking[];
+}) {
     return (
         <div className="space-y-4">
             {shipments.map((shipment) => (
@@ -19,7 +23,10 @@ export function TrackingPanel({ shipments }: { shipments: ShipmentTracking[] }) 
                     key={shipment.id}
                     className="flex items-start gap-3 rounded-lg border p-4"
                 >
-                    <Truck className="mt-0.5 size-5 text-muted-foreground" aria-hidden="true" />
+                    <Truck
+                        className="mt-0.5 size-5 text-muted-foreground"
+                        aria-hidden="true"
+                    />
                     <div className="flex-1">
                         <p className="font-medium">
                             {shipment.carrier ?? 'Carrier'}

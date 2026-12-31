@@ -1,15 +1,36 @@
 import { Link, usePage } from '@inertiajs/react';
 import {
+    BarChart3,
     Boxes,
+    CreditCard,
+    FileSpreadsheet,
+    FileText,
+    History,
+    Image,
+    KeyRound,
     Languages,
+    Layers,
     LayoutDashboard,
+    LayoutTemplate,
     LibraryBig,
+    Mail,
+    Settings,
+    ShieldCheck,
     ShoppingBag,
     Tags,
+    TicketPercent,
+    Truck,
+    Users,
+    type LucideIcon,
 } from 'lucide-react';
 import AppLogoIcon from '@/components/app-logo-icon';
 import { StoreBreadcrumbs } from '@/components/store/breadcrumbs';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Separator } from '@/components/ui/separator';
 import {
     Sidebar,
@@ -31,73 +52,46 @@ import { useInitials } from '@/hooks/use-initials';
 import { toUrl } from '@/lib/utils';
 import { login } from '@/routes';
 import { dashboard } from '@/routes/admin';
-import { index as ordersIndex } from '@/routes/admin/orders';
-import type { BreadcrumbItem, NavItem } from '@/types';
+import type { AdminNavGroup, BreadcrumbItem } from '@/types';
 
-export const adminNav: { label: string; items: NavItem[] }[] = [
-    {
-        label: 'Overview',
-        items: [
-            { title: 'Dashboard', href: dashboard(), icon: LayoutDashboard },
-            { title: 'Products', href: '/admin/products', icon: Boxes },
-        ],
-    },
-    {
-        label: 'Orders',
-        items: [{ title: 'Orders', href: ordersIndex(), icon: ShoppingBag }],
-    },
-    {
-        label: 'Catalog data',
-        items: [
-            { title: 'Cards', href: '/admin/cards', icon: LibraryBig },
-            { title: 'Card sets', href: '/admin/card-sets', icon: LibraryBig },
-            { title: 'Categories', href: '/admin/categories', icon: Tags },
-            {
-                title: 'Reference data',
-                href: '/admin/archetypes',
-                icon: Languages,
-            },
-        ],
-    },
-];
+const iconMap: Record<string, LucideIcon> = {
+    'layout-dashboard': LayoutDashboard,
+    'bar-chart-3': BarChart3,
+    history: History,
+    'shopping-bag': ShoppingBag,
+    users: Users,
+    boxes: Boxes,
+    'library-big': LibraryBig,
+    layers: Layers,
+    tags: Tags,
+    languages: Languages,
+    'file-spreadsheet': FileSpreadsheet,
+    'ticket-percent': TicketPercent,
+    image: Image,
+    'layout-template': LayoutTemplate,
+    'file-text': FileText,
+    mail: Mail,
+    settings: Settings,
+    'credit-card': CreditCard,
+    truck: Truck,
+    'shield-check': ShieldCheck,
+    'key-round': KeyRound,
+};
 
 export type AdminLayoutProps = {
     breadcrumbs?: BreadcrumbItem[];
     children: React.ReactNode;
-    navGroups?: { label: string; items: NavItem[] }[];
+    navGroups?: AdminNavGroup[];
 };
 
 export default function AdminLayout({
     breadcrumbs = [],
     children,
-    navGroups = adminNav,
+    navGroups,
 }: AdminLayoutProps) {
-    const { auth, store, sidebarOpen } = usePage().props;
-    const permissions = auth.permissions ?? {};
-    const visibleNavGroups = navGroups
-        .map((group) => ({
-            ...group,
-            items: group.items.filter((item) => {
-                if (item.title === 'Dashboard')
-                    return permissions['dashboard.view'] === true;
-                if (item.title === 'Orders')
-                    return permissions['orders.view'] === true;
-                if (item.title === 'Products')
-                    return permissions['products.view'] === true;
-                if (
-                    [
-                        'Cards',
-                        'Card sets',
-                        'Categories',
-                        'Reference data',
-                    ].includes(item.title)
-                )
-                    return permissions['cards.manage'] === true;
-                return false;
-            }),
-        }))
-        .filter((group) => group.items.length > 0);
-    const { isCurrentOrParentUrl } = useCurrentUrl();
+    const { auth, store, sidebarOpen, adminNav } = usePage().props;
+    const visibleNavGroups = navGroups ?? adminNav ?? [];
+    const { isCurrentUrl, isCurrentOrParentUrl } = useCurrentUrl();
     const getInitials = useInitials();
 
     return (
@@ -130,22 +124,29 @@ export default function AdminLayout({
                         <SidebarGroup key={group.label}>
                             <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
                             <SidebarMenu>
-                                {group.items.map((item) => (
-                                    <SidebarMenuItem key={item.title}>
-                                        <SidebarMenuButton
-                                            asChild
-                                            isActive={isCurrentOrParentUrl(
-                                                item.href,
-                                            )}
-                                            tooltip={{ children: item.title }}
-                                        >
-                                            <Link href={item.href} prefetch>
-                                                {item.icon && <item.icon />}
-                                                <span>{item.title}</span>
-                                            </Link>
-                                        </SidebarMenuButton>
-                                    </SidebarMenuItem>
-                                ))}
+                                {group.items.map((item) => {
+                                    const Icon = iconMap[item.icon];
+                                    const active =
+                                        item.href === '/admin'
+                                            ? isCurrentUrl(item.href)
+                                            : isCurrentOrParentUrl(item.href);
+                                    return (
+                                        <SidebarMenuItem key={item.href}>
+                                            <SidebarMenuButton
+                                                asChild
+                                                isActive={active}
+                                                tooltip={{
+                                                    children: item.title,
+                                                }}
+                                            >
+                                                <Link href={item.href} prefetch>
+                                                    {Icon && <Icon />}
+                                                    <span>{item.title}</span>
+                                                </Link>
+                                            </SidebarMenuButton>
+                                        </SidebarMenuItem>
+                                    );
+                                })}
                             </SidebarMenu>
                         </SidebarGroup>
                     ))}
@@ -216,10 +217,3 @@ export default function AdminLayout({
         </SidebarProvider>
     );
 }
-
-// Import DropdownMenu here
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';

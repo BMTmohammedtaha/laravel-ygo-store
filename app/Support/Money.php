@@ -51,6 +51,36 @@ final class Money
         return ($negative ? '-' : '').$major.'.'.str_pad((string) $minor, 2, '0', STR_PAD_LEFT);
     }
 
+    public static function percentToBps(string|int|float $value): int
+    {
+        $string = is_float($value) ? number_format($value, 2, '.', '') : trim((string) $value);
+
+        if (! preg_match('/^\d+(?:\.\d{1,2})?$/', $string)) {
+            throw new InvalidArgumentException('Invalid percentage value.');
+        }
+
+        $parts = explode('.', $string, 2);
+        $whole = (int) $parts[0];
+        $fraction = (int) str_pad($parts[1] ?? '', 2, '0');
+        $bps = ($whole * 100) + $fraction;
+
+        if ($bps > 10000) {
+            throw new InvalidArgumentException('Percentage must not exceed 100.');
+        }
+
+        return $bps;
+    }
+
+    public static function bpsToPercent(int $bps): string
+    {
+        $negative = $bps < 0;
+        $absolute = abs($bps);
+        $whole = intdiv($absolute, 100);
+        $fraction = $absolute % 100;
+
+        return ($negative ? '-' : '').$whole.'.'.str_pad((string) $fraction, 2, '0', STR_PAD_LEFT);
+    }
+
     public static function format(int $cents, ?string $currency = null, ?string $locale = null): string
     {
         $currency = $currency ?? (string) self::setting('currency.code', 'USD');

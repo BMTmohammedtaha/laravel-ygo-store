@@ -1,6 +1,6 @@
 import type { Auth } from '@/types/auth';
 import type { CartSummary } from '@/types/cart';
-import type { StoreSettings } from '@/types/common';
+import type { AdminNavGroup, StoreSettings } from '@/types/common';
 import type { Team } from '@/types/teams';
 
 declare module 'react' {
@@ -19,6 +19,7 @@ declare module '@inertiajs/core' {
             teams: Team[];
             store: StoreSettings;
             cart: CartSummary;
+            adminNav?: AdminNavGroup[];
             [key: string]: unknown;
         };
     }

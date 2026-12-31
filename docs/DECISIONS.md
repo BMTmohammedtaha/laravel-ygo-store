@@ -331,3 +331,21 @@
   reserved by pending order items and validated at checkout and approval; checkout blocks a second
   purchase while the first is pending. Lifecycle is covered by
   `tests/Feature/PendingPurchaseLifecycleTest.php` (9 tests).
+
+## ADR-025 — Phase 09 administration safeguards and reporting definitions
+
+- **Status**: Accepted (implemented 2026-12-31)
+- **Decision**: Staff/customer scope is determined by the `admin.access` permission, not a role
+  name. The system `admin` and `customer` roles cannot be renamed or deleted; admin permissions
+  are locked. Non-admin actors cannot edit users holding the admin role or grant/remove that role.
+  Self-deactivation/deletion and removal/deletion of the last active admin are blocked. Staff
+  created by an administrator are verified; changing a staff email clears verification and sends
+  a new verification notification.
+- **Decision**: Inactive users cannot authenticate, and an existing session is ended on the next
+  authenticated request with the remember token rotated.
+- **Decision**: Net revenue is paid, partially refunded, and refunded payment amounts less
+  refunded amounts, on non-cancelled orders, attributed to `orders.placed_at`. Sales-report order
+  counts include all non-cancelled orders regardless of payment state.
+- **Consequences**: Dashboard and reports use the same revenue definition. Current product
+  category is used for category reporting; missing/deleted products are Uncategorized. Automated
+  guard and report coverage is in the Phase 09 test suite.

@@ -24,6 +24,7 @@ use App\Services\Content\StoreSettingService;
 use App\Services\Inventory\InventoryService;
 use App\Services\Products\ProductExport;
 use App\Services\Products\ProductImageService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -187,6 +188,41 @@ class ProductController extends Controller
     public function export(ProductExport $export): StreamedResponse
     {
         return $export->response();
+    }
+
+    public function lookup(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+        ]);
+
+        $term = trim((string) ($validated['q'] ?? ''));
+
+        $query = Product::query()
+            ->orderByRaw("CASE WHEN status = 'active' THEN 0 ELSE 1 END")
+            ->orderBy('name');
+
+        if ($term !== '') {
+            $lower = mb_strtolower($term);
+            $query->where(function ($builder) use ($lower, $term): void {
+                $builder->where('search_name', 'like', '%'.$lower.'%')
+                    ->orWhere('sku', 'like', '%'.$term.'%');
+            });
+        }
+
+        $products = $query
+            ->limit(20)
+            ->get(['id', 'ulid', 'name', 'sku', 'status'])
+            ->map(fn (Product $product): array => [
+                'id' => $product->id,
+                'ulid' => $product->ulid,
+                'name' => $product->name,
+                'sku' => $product->sku,
+                'status' => $product->status->value,
+            ])
+            ->values();
+
+        return response()->json(['data' => $products]);
     }
 
     /** @return array<string, mixed> */

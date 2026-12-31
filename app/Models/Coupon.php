@@ -69,7 +69,7 @@ class Coupon extends Model
      */
     public function categories(): BelongsToMany
     {
-        return $this->belongsToMany(ProductCategory::class, 'coupon_category');
+        return $this->belongsToMany(ProductCategory::class, 'coupon_category', 'coupon_id', 'category_id');
     }
 
     /**

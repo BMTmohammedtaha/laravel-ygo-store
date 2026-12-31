@@ -29,6 +29,18 @@ class PaymentGatewayManager
     private readonly StoreSettingService $settings;
 
     /** @return list<string> */
+    public function knownKeys(): array
+    {
+        return array_keys($this->gateways);
+    }
+
+    /** @return list<PaymentGateway> */
+    public function known(): array
+    {
+        return array_values($this->gateways);
+    }
+
+    /** @return list<string> */
     public function enabledKeys(): array
     {
         $configured = $this->settings->get('payments.enabled_methods', array_keys($this->gateways));

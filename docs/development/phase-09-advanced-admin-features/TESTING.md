@@ -1,5 +1,22 @@
 # Phase 09 — Testing & Acceptance
 
+## Automated run — 2026-12-31
+
+- `php artisan test`: **passed**, 208 tests and 1,855 assertions.
+- `vendor/bin/pint --test`: **passed**.
+- `vendor/bin/phpstan analyse --memory-limit=1G --no-progress --debug`: **passed**, 0 errors.
+- `npm run types:check`: **passed**.
+- `npm run build`: **passed**. Build reports the existing optional `fontaine` warning and a
+  large app chunk warning; neither prevents output.
+- `npm run check`: **passed** after applying the repository formatter. The first run identified
+  formatting issues and unused imports in touched account/admin UI; those were corrected.
+
+PHP emits a local Redis extension API mismatch warning at startup. Tests and static checks pass;
+the app uses the configured database-backed services in the test environment.
+
+Manual browser checks in the final section remain outstanding: responsive viewports, keyboard
+navigation, and end-to-end staff/settings/content workflows.
+
 ## Automated Tests
 
 Authorization for every new admin route: guest redirect, customer 403, staff missing permission

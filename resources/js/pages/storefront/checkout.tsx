@@ -6,7 +6,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { CartPayload } from '@/types/cart';
-import { AddressFields, type AddressForm as SharedAddressForm, emptyAddressForm } from '@/components/address/fields';
+import {
+    AddressFields,
+    type AddressForm as SharedAddressForm,
+    emptyAddressForm,
+} from '@/components/address/fields';
 
 type AddressForm = SharedAddressForm;
 
@@ -72,7 +76,6 @@ type Quote = {
     grand_total_formatted: string;
     coupon: { code: string; description: string | null } | null;
 };
-
 
 type Props = {
     addresses: Address[];

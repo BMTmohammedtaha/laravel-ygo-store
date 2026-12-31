@@ -27,7 +27,7 @@ export function AddressCard({
     onSelect?: () => void;
 }) {
     return (
-        <label className="flex cursor-pointer gap-3 rounded-lg border p-3 text-sm transition border-border">
+        <label className="flex cursor-pointer gap-3 rounded-lg border border-border p-3 text-sm transition">
             {onSelect && (
                 <input
                     type="radio"
@@ -70,3 +70,5 @@ export function AddressCard({
         </label>
     );
 }
+
+export default AddressCard;

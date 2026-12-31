@@ -1,9 +1,4 @@
-import {
-    Checkbox,
-    CheckboxIndicator,
-    CheckboxItemIndicator,
-} from '@/components/ui/checkbox';
-import { cn } from '@/lib/utils';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
@@ -83,7 +78,10 @@ export function AddressFields({
                     ['country', 'Country code (2 letters)', true],
                 ] as const
             ).map(([key, label, required]) => (
-                <div key={key} className={key === 'line_1' ? 'sm:col-span-2' : ''}>
+                <div
+                    key={key}
+                    className={key === 'line_1' ? 'sm:col-span-2' : ''}
+                >
                     <Label htmlFor={fieldPrefix(key)}>
                         {label}
                         {required && (
@@ -131,17 +129,23 @@ export function AddressFields({
                 </div>
             )}
             {showDefaults && (
-                <div className="sm:col-span-2 grid gap-2">
+                <div className="grid gap-2 sm:col-span-2">
                     <label className="flex items-center gap-2 text-sm">
-                        <Checkbox checked={value.is_default_shipping} onCheckedChange={(checked) => set('is_default_shipping', checked)}>
-                            <CheckboxIndicator />
-                        </Checkbox>
+                        <Checkbox
+                            checked={value.is_default_shipping}
+                            onCheckedChange={(checked) =>
+                                set('is_default_shipping', checked === true)
+                            }
+                        />
                         Default shipping address
                     </label>
                     <label className="flex items-center gap-2 text-sm">
-                        <Checkbox checked={value.is_default_billing} onCheckedChange={(checked) => set('is_default_billing', checked)}>
-                            <CheckboxIndicator />
-                        </Checkbox>
+                        <Checkbox
+                            checked={value.is_default_billing}
+                            onCheckedChange={(checked) =>
+                                set('is_default_billing', checked === true)
+                            }
+                        />
                         Default billing address
                     </label>
                 </div>

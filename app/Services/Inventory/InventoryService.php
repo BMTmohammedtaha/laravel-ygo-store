@@ -7,8 +7,11 @@ use App\Exceptions\InsufficientStockException;
 use App\Models\InventoryMovement;
 use App\Models\Product;
 use App\Models\User;
+use App\Notifications\LowStockNotification;
+use App\Services\Content\StoreSettingService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 
 class InventoryService
 {
@@ -154,6 +157,37 @@ class InventoryService
 
         $product->setAttribute('stock_quantity', $after);
 
+        $this->notifyIfLowStock($locked, $before, $after, $delta);
+
         return $movement;
+    }
+
+    private function notifyIfLowStock(Product $locked, int $before, int $after, int $delta): void
+    {
+        if ($delta >= 0 || $locked->trashed()) {
+            return;
+        }
+
+        $settings = app(StoreSettingService::class);
+
+        if (! (bool) $settings->get('notifications.low_stock_enabled', true)) {
+            return;
+        }
+
+        $threshold = $locked->low_stock_threshold ?? (int) $settings->get('inventory.low_stock_threshold', 3);
+        $crossedBelow = ($threshold > 0 && $before >= $threshold && $after < $threshold)
+            || ($threshold === 0 && $before > 0 && $after === 0);
+
+        if (! $crossedBelow) {
+            return;
+        }
+
+        $recipient = $settings->get('notifications.admin_email') ?: config('mail.from.address');
+
+        if (is_string($recipient) && filter_var($recipient, FILTER_VALIDATE_EMAIL)) {
+            Notification::route('mail', $recipient)->notify(
+                new LowStockNotification($locked, $after, $threshold),
+            );
+        }
     }
 }

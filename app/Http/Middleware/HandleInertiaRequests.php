@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
 use App\Services\Content\StoreSettingService;
 use App\Support\PermissionCatalog;
 use Illuminate\Http\Request;
@@ -53,7 +54,100 @@ class HandleInertiaRequests extends Middleware
             'currentTeam' => fn () => $user?->currentTeam ? $user->toUserTeam($user->currentTeam) : null,
             'teams' => fn () => $user?->toUserTeams(includeCurrent: true) ?? [],
             'store' => fn () => $this->storeProps(),
+            'adminNav' => fn () => $request->is('admin', 'admin/*') && $user !== null
+                ? $this->adminNav($user)
+                : [],
         ];
+    }
+
+    /**
+     * @return list<array{label: string, items: list<array{title: string, href: string, icon: string}>}>
+     */
+    private function adminNav(User $user): array
+    {
+        $groups = [
+            [
+                'label' => 'Overview',
+                'items' => [
+                    ['title' => 'Dashboard', 'href' => '/admin', 'icon' => 'layout-dashboard', 'ability' => 'dashboard.view'],
+                    ['title' => 'Reports', 'href' => '/admin/reports', 'icon' => 'bar-chart-3', 'ability' => 'reports.view'],
+                    ['title' => 'Activity logs', 'href' => '/admin/activity-logs', 'icon' => 'history', 'ability' => 'activity.view'],
+                ],
+            ],
+            [
+                'label' => 'Sales',
+                'items' => [
+                    ['title' => 'Orders', 'href' => '/admin/orders', 'icon' => 'shopping-bag', 'ability' => 'orders.view'],
+                    ['title' => 'Customers', 'href' => '/admin/customers', 'icon' => 'users', 'ability' => 'customers.view'],
+                ],
+            ],
+            [
+                'label' => 'Catalog',
+                'items' => [
+                    ['title' => 'Products', 'href' => '/admin/products', 'icon' => 'boxes', 'ability' => 'products.view'],
+                    ['title' => 'Cards', 'href' => '/admin/cards', 'icon' => 'library-big', 'ability' => 'cards.manage'],
+                    ['title' => 'Card sets', 'href' => '/admin/card-sets', 'icon' => 'layers', 'ability' => 'cards.manage'],
+                    ['title' => 'Categories', 'href' => '/admin/categories', 'icon' => 'tags', 'ability' => 'cards.manage'],
+                    ['title' => 'Reference data', 'href' => '/admin/archetypes', 'icon' => 'languages', 'ability' => 'cards.manage'],
+                    ['title' => 'Import history', 'href' => '/admin/imports', 'icon' => 'file-spreadsheet', 'ability' => 'products.manage'],
+                ],
+            ],
+            [
+                'label' => 'Marketing',
+                'items' => [
+                    ['title' => 'Coupons', 'href' => '/admin/coupons', 'icon' => 'ticket-percent', 'ability' => 'marketing.manage'],
+                    ['title' => 'Banners', 'href' => '/admin/banners', 'icon' => 'image', 'ability' => 'marketing.manage'],
+                    ['title' => 'Homepage sections', 'href' => '/admin/homepage-sections', 'icon' => 'layout-template', 'ability' => 'marketing.manage'],
+                ],
+            ],
+            [
+                'label' => 'Content',
+                'items' => [
+                    ['title' => 'Pages', 'href' => '/admin/pages', 'icon' => 'file-text', 'ability' => 'content.manage'],
+                    ['title' => 'Contact messages', 'href' => '/admin/contact-messages', 'icon' => 'mail', 'ability' => 'content.manage'],
+                ],
+            ],
+            [
+                'label' => 'Configuration',
+                'items' => [
+                    ['title' => 'Store settings', 'href' => '/admin/settings', 'icon' => 'settings', 'ability' => 'settings.view_any'],
+                    ['title' => 'Payment methods', 'href' => '/admin/payment-methods', 'icon' => 'credit-card', 'ability' => 'settings.manage'],
+                    ['title' => 'Shipping methods', 'href' => '/admin/shipping-methods', 'icon' => 'truck', 'ability' => 'shipping.manage'],
+                ],
+            ],
+            [
+                'label' => 'Access control',
+                'items' => [
+                    ['title' => 'Users', 'href' => '/admin/users', 'icon' => 'shield-check', 'ability' => 'users.manage'],
+                    ['title' => 'Roles', 'href' => '/admin/roles', 'icon' => 'key-round', 'ability' => 'roles.manage'],
+                ],
+            ],
+        ];
+
+        $visible = [];
+
+        foreach ($groups as $group) {
+            $items = [];
+
+            foreach ($group['items'] as $item) {
+                if ($user->can($item['ability'])) {
+                    $items[] = [
+                        'title' => $item['title'],
+                        'href' => $item['href'],
+                        'icon' => $item['icon'],
+                    ];
+                }
+            }
+
+            if ($items !== []) {
+                $visible[] = [
+                    'label' => $group['label'],
+                    'items' => $items,
+                ];
+            }
+        }
+
+        return $visible;
     }
 
     /**

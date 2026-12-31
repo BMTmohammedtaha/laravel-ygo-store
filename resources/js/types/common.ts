@@ -37,3 +37,14 @@ export type Paginator<T = unknown> = {
     total: number;
     per_page?: number;
 };
+
+export type AdminNavItem = {
+    title: string;
+    href: string;
+    icon: string;
+};
+
+export type AdminNavGroup = {
+    label: string;
+    items: AdminNavItem[];
+};

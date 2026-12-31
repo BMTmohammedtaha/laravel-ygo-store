@@ -1,5 +1,29 @@
 # Phase 09 — Technical Notes
 
+## Implementation decisions and verified behavior
+
+- Revenue is the sum of paid, partially refunded, and refunded payment amounts less each
+  payment's refunded amount, on orders not cancelled, attributed to `orders.placed_at`. Order
+  counts in sales reports include all non-cancelled placed orders, whether paid or not. Product
+  category reporting uses the product's current category; deleted or missing products are
+  grouped as Uncategorized.
+- Customer scope is based on the live `admin.access` permission granted through roles. The
+  dashboard and customer manager use the same scope. Inactive accounts are rejected by Fortify
+  and active sessions are logged out by middleware with the remember token rotated.
+- The `admin` and `customer` roles are immutable. Non-admin staff cannot assign or remove the
+  `admin` role or modify users holding it. Self-deactivation/deletion and last-active-admin
+  removal/deletion are rejected.
+- Coupon category pivot uses `coupon_category.category_id`; its relationship explicitly names
+  that key. Coupons with usage history cannot be deleted. Contact notifications resolve recipient
+  as `store.contact_recipient`, then `store.email`, then configured mail sender.
+- `checkout.require_account` remains reserved and is not exposed: checkout requires an account in
+  this release.
+- Settings writes use the StoreSetting service and log changed key names only. Reads reflect
+  writes immediately; no setting cache is introduced in this phase.
+
+Automated acceptance coverage is in `TESTING.md`. Responsive, keyboard, and browser workflow
+review still requires a browser session and is not recorded as passed here.
+
 No new core tables/migrations expected (uses existing `store_settings`, RBAC tables, content/
 orders/payments tables, `activity_logs`, `imports`). If an index is added for reports, document
 it in DATABASE_DESIGN.

@@ -1,15 +1,28 @@
 <?php
 
+use App\Http\Controllers\Admin\ActivityLogController;
+use App\Http\Controllers\Admin\BannerController;
 use App\Http\Controllers\Admin\CardController;
 use App\Http\Controllers\Admin\CardImportController;
 use App\Http\Controllers\Admin\CardSetController;
+use App\Http\Controllers\Admin\ContactMessageController;
+use App\Http\Controllers\Admin\CouponController;
+use App\Http\Controllers\Admin\CustomerController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\HomepageSectionController;
 use App\Http\Controllers\Admin\ImportController;
 use App\Http\Controllers\Admin\OrderController;
+use App\Http\Controllers\Admin\PageController;
+use App\Http\Controllers\Admin\PaymentMethodController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\ProductImageController;
 use App\Http\Controllers\Admin\ProductImportController;
 use App\Http\Controllers\Admin\ReferenceDataController;
+use App\Http\Controllers\Admin\ReportController;
+use App\Http\Controllers\Admin\RoleController;
+use App\Http\Controllers\Admin\SettingsController;
+use App\Http\Controllers\Admin\ShippingMethodController;
+use App\Http\Controllers\Admin\UserController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'verified', 'admin'])
@@ -36,6 +49,17 @@ Route::middleware(['auth', 'verified', 'admin'])
             ->middleware('can:orders.refund')
             ->name('orders.refund');
 
+        Route::middleware('can:customers.view')->group(function (): void {
+            Route::get('/customers', [CustomerController::class, 'index'])->name('customers.index');
+            Route::get('/customers/{user}', [CustomerController::class, 'show'])->name('customers.show');
+        });
+        Route::patch('/customers/{user}/status', [CustomerController::class, 'status'])
+            ->middleware('can:customers.manage')
+            ->name('customers.status');
+
+        Route::get('/products/lookup', [ProductController::class, 'lookup'])
+            ->middleware(['can:products.view', 'throttle:60,1'])
+            ->name('products.lookup');
         Route::get('/products/export', [ProductController::class, 'export'])->middleware('can:products.view')->name('products.export');
         Route::get('/products/import', [ProductImportController::class, 'index'])->middleware('can:products.manage')->name('products.import.index');
         Route::post('/products/import', [ProductImportController::class, 'store'])->middleware('can:products.manage')->name('products.import.store');
@@ -68,4 +92,48 @@ Route::middleware(['auth', 'verified', 'admin'])
                 Route::delete('/'.$kind.'/{id}', [ReferenceDataController::class, 'destroy'])->defaults('kind', $kind)->name($kind.'.destroy');
             }
         });
+
+        Route::middleware('can:marketing.manage')->group(function (): void {
+            Route::resource('coupons', CouponController::class);
+            Route::resource('banners', BannerController::class)->except(['show']);
+            Route::resource('homepage-sections', HomepageSectionController::class)->except(['show']);
+        });
+
+        Route::middleware('can:content.manage')->group(function (): void {
+            Route::resource('pages', PageController::class)->except(['show']);
+            Route::get('/contact-messages', [ContactMessageController::class, 'index'])->name('contact-messages.index');
+            Route::get('/contact-messages/{contactMessage}', [ContactMessageController::class, 'show'])->name('contact-messages.show');
+            Route::post('/contact-messages/{contactMessage}/read', [ContactMessageController::class, 'read'])->name('contact-messages.read');
+            Route::patch('/contact-messages/{contactMessage}', [ContactMessageController::class, 'update'])->name('contact-messages.update');
+        });
+
+        Route::middleware('can:settings.view_any')->group(function (): void {
+            Route::get('/settings', [SettingsController::class, 'edit'])->name('settings.edit');
+            Route::patch('/settings', [SettingsController::class, 'update'])->name('settings.update');
+        });
+
+        Route::middleware('can:settings.manage')->group(function (): void {
+            Route::get('/payment-methods', [PaymentMethodController::class, 'index'])->name('payment-methods.index');
+            Route::patch('/payment-methods', [PaymentMethodController::class, 'update'])->name('payment-methods.update');
+        });
+
+        Route::middleware('can:shipping.manage')->group(function (): void {
+            Route::resource('shipping-methods', ShippingMethodController::class)->except(['show']);
+        });
+
+        Route::middleware('can:users.manage')->group(function (): void {
+            Route::resource('users', UserController::class);
+        });
+
+        Route::middleware('can:roles.manage')->group(function (): void {
+            Route::resource('roles', RoleController::class)->except(['show']);
+        });
+
+        Route::get('/activity-logs', [ActivityLogController::class, 'index'])
+            ->middleware('can:activity.view')
+            ->name('activity-logs.index');
+
+        Route::get('/reports', [ReportController::class, 'index'])
+            ->middleware('can:reports.view')
+            ->name('reports.index');
     });

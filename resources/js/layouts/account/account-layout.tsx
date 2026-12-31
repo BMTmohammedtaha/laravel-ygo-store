@@ -19,7 +19,10 @@ export default function AccountLayout({
 
             <section className="min-w-0 flex-1">
                 {(title || description) && (
-                    <AccountPageHeader title={title} description={description} />
+                    <AccountPageHeader
+                        title={title}
+                        description={description}
+                    />
                 )}
                 {children}
             </section>
