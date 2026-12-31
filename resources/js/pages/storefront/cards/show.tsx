@@ -1,11 +1,10 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
+import StorefrontLayout from '@/layouts/storefront-layout';
 
 type Card = {
-    id: number;
     name: string;
-    slug: string;
-    status: string;
     card_type: string;
+    monster_type: string | null;
     attribute: string | null;
     level: number | null;
     rank: number | null;
@@ -17,7 +16,6 @@ type Card = {
     image_path: string | null;
     archetype: string | null;
 };
-
 type Listing = {
     id: number;
     ulid: string;
@@ -25,86 +23,201 @@ type Listing = {
     price_cents: number;
     stock_quantity: number;
     availability: string;
+    image_path: string | null;
     condition: string | null;
     set_name: string | null;
     set_code: string | null;
     rarity: string | null;
     language: string | null;
-    image_path: string | null;
+    edition: string | null;
 };
-
-type Props = {
+export default function CardShow({
+    card,
+    printings,
+    listings,
+    meta,
+}: {
     card: Card;
+    printings: {
+        set: string | null;
+        set_code: string;
+        card_number: string;
+        rarity: string | null;
+        language: string | null;
+        edition: string;
+    }[];
     listings: Listing[];
-};
-
-export default function CardShow({ card, listings }: Props) {
+    meta: { title: string; description: string };
+}) {
     return (
-        <>
-            <Head title={card.name} />
-            <main className="mx-auto max-w-4xl p-6">
-                <Link href="/cards" className="text-sm text-neutral-500">
-                    Back to cards
-                </Link>
-                <h1 className="mt-2 text-2xl font-semibold">{card.name}</h1>
-                <p className="text-sm text-neutral-500">
-                    {card.card_type}
-                    {card.archetype ? ` · ${card.archetype}` : ''}
+        <StorefrontLayout>
+            <Head title={meta.title}>
+                <meta name="description" content={meta.description} />
+                <link rel="canonical" href={window.location.href} />
+                <meta property="og:title" content={meta.title} />
+                <meta property="og:description" content={meta.description} />
+            </Head>
+            <main className="mx-auto max-w-7xl px-4 py-9 sm:px-6">
+                <p className="mb-6 text-sm text-muted-foreground">
+                    <Link href="/">Home</Link> /{' '}
+                    <Link href="/cards">Cards</Link> / {card.name}
                 </p>
-                {card.card_text && <p className="mt-4">{card.card_text}</p>}
-                <h2 className="mt-8 mb-3 text-lg font-medium">Listings</h2>
-                {listings.length === 0 ? (
-                    <p>No active listings.</p>
-                ) : (
-                    <div className="space-y-3">
-                        {listings.map((listing) => (
-                            <ListingRow key={listing.id} listing={listing} />
-                        ))}
+                <div className="grid gap-8 lg:grid-cols-[340px_minmax(0,1fr)]">
+                    <div className="overflow-hidden rounded-3xl border bg-muted">
+                        {card.image_path ? (
+                            <img
+                                src={`/storage/${card.image_path}`}
+                                alt={card.name}
+                                className="aspect-[3/4] w-full object-cover"
+                            />
+                        ) : (
+                            <div className="flex aspect-[3/4] items-center justify-center text-muted-foreground">
+                                No card image
+                            </div>
+                        )}
                     </div>
-                )}
+                    <section>
+                        <p className="text-sm font-semibold text-primary">
+                            {card.card_type.replaceAll('_', ' ')}
+                        </p>
+                        <h1 className="mt-2 text-4xl font-semibold">
+                            {card.name}
+                        </h1>
+                        <dl className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                            {[
+                                ['Attribute', card.attribute],
+                                ['Monster type', card.monster_type],
+                                ['Level', card.level],
+                                ['Rank', card.rank],
+                                ['Link rating', card.link_rating],
+                                ['ATK', card.atk],
+                                ['DEF', card.def],
+                                ['Archetype', card.archetype],
+                            ]
+                                .filter(
+                                    ([, value]) =>
+                                        value !== null && value !== undefined,
+                                )
+                                .map(([label, value]) => (
+                                    <div
+                                        key={String(label)}
+                                        className="rounded-xl border p-3"
+                                    >
+                                        <dt className="text-xs text-muted-foreground">
+                                            {label}
+                                        </dt>
+                                        <dd className="mt-1 text-sm font-semibold">
+                                            {value}
+                                        </dd>
+                                    </div>
+                                ))}
+                        </dl>
+                        {card.description && (
+                            <p className="mt-6 text-muted-foreground">
+                                {card.description}
+                            </p>
+                        )}
+                        {card.card_text && (
+                            <p className="mt-4 rounded-xl bg-muted/50 p-4 text-sm leading-6 whitespace-pre-wrap">
+                                {card.card_text}
+                            </p>
+                        )}
+                    </section>
+                </div>
+                <section className="mt-14">
+                    <h2 className="text-2xl font-semibold">
+                        Available listings
+                    </h2>
+                    {listings.length ? (
+                        <div className="mt-4 overflow-x-auto rounded-2xl border">
+                            <table className="w-full min-w-[700px] text-left text-sm">
+                                <thead className="bg-muted/60 text-xs tracking-wide text-muted-foreground uppercase">
+                                    <tr>
+                                        <th className="p-4">Listing</th>
+                                        <th className="p-4">Printing</th>
+                                        <th className="p-4">Condition</th>
+                                        <th className="p-4">Availability</th>
+                                        <th className="p-4 text-right">
+                                            Price
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {listings.map((listing) => (
+                                        <tr
+                                            key={listing.id}
+                                            className="border-t"
+                                        >
+                                            <td className="p-4">
+                                                <Link
+                                                    href={`/products/${listing.ulid}`}
+                                                    className="font-medium hover:text-primary"
+                                                >
+                                                    {listing.name}
+                                                </Link>
+                                            </td>
+                                            <td className="p-4">
+                                                {listing.set_code} ·{' '}
+                                                {listing.rarity} ·{' '}
+                                                {listing.edition} ·{' '}
+                                                {listing.language}
+                                            </td>
+                                            <td className="p-4">
+                                                {listing.condition || '—'}
+                                            </td>
+                                            <td className="p-4">
+                                                {listing.stock_quantity > 0
+                                                    ? `${listing.stock_quantity} in stock`
+                                                    : 'Out of stock'}
+                                            </td>
+                                            <td className="p-4 text-right font-semibold">
+                                                $
+                                                {(
+                                                    listing.price_cents / 100
+                                                ).toFixed(2)}
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    ) : (
+                        <p className="mt-4 rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
+                            There are no active listings for this card right
+                            now.
+                        </p>
+                    )}
+                </section>
+                <section className="mt-12">
+                    <h2 className="text-2xl font-semibold">Printings</h2>
+                    {printings.length ? (
+                        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                            {printings.map((printing, index) => (
+                                <article
+                                    key={`${printing.set_code}-${index}`}
+                                    className="rounded-xl border p-4"
+                                >
+                                    <p className="font-medium">
+                                        {printing.set || 'Set'}{' '}
+                                        <span className="text-muted-foreground">
+                                            {printing.set_code}
+                                        </span>
+                                    </p>
+                                    <p className="mt-2 text-sm text-muted-foreground">
+                                        #{printing.card_number} ·{' '}
+                                        {printing.rarity} · {printing.language}{' '}
+                                        · {printing.edition}
+                                    </p>
+                                </article>
+                            ))}
+                        </div>
+                    ) : (
+                        <p className="mt-3 text-sm text-muted-foreground">
+                            No printings have been recorded yet.
+                        </p>
+                    )}
+                </section>
             </main>
-        </>
-    );
-}
-
-function ListingRow({ listing }: { listing: Listing }) {
-    const form = useForm({
-        product_id: listing.id,
-        quantity: 1,
-    });
-
-    return (
-        <div className="flex items-center justify-between rounded-lg border p-4">
-            <div>
-                <p className="font-medium">
-                    <Link href={`/products/${listing.ulid}`}>
-                        {listing.name}
-                    </Link>
-                </p>
-                <p className="text-sm text-neutral-500">
-                    {[listing.condition, listing.rarity, listing.language]
-                        .filter(Boolean)
-                        .join(' · ')}
-                </p>
-                <p className="text-sm">
-                    {(listing.price_cents / 100).toFixed(2)} USD ·{' '}
-                    {listing.stock_quantity} in stock
-                </p>
-            </div>
-            <form
-                onSubmit={(event) => {
-                    event.preventDefault();
-                    form.post('/cart/items');
-                }}
-            >
-                <button
-                    type="submit"
-                    disabled={form.processing || listing.stock_quantity < 1}
-                    className="rounded border px-3 py-1 text-sm"
-                >
-                    Add to cart
-                </button>
-            </form>
-        </div>
+        </StorefrontLayout>
     );
 }

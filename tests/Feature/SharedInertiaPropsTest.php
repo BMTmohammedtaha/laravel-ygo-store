@@ -18,7 +18,7 @@ class SharedInertiaPropsTest extends TestCase
 
         $response->assertOk();
         $response->assertInertia(fn (Assert $page) => $page
-            ->component('welcome')
+            ->component('storefront/home')
             ->where('name', config('app.name'))
             ->where('store.name', config('app.name'))
             ->where('store.currency.code', 'USD')

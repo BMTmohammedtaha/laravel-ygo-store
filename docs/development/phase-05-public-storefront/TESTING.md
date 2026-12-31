@@ -1,5 +1,18 @@
 # Phase 05 — Testing & Acceptance
 
+## Implementation verification (2026-12-31)
+
+- `composer test`: pass — 153 tests, 882 assertions; includes six Phase 05 feature tests for
+  scheduled homepage content, catalog filtering/visibility, product detail visibility, card
+  listings, Markdown publication, and contact persistence/notification.
+- `composer lint` and `composer types:check`: pass; PHPStan reports 0 errors.
+- `npm run types:check`, `npm run check`, and `npm run build`: pass. Build reports the existing
+  optional `fontaine` and large main-chunk notices.
+
+The phase is still in progress. The current feature tests do not cover every facet/sort combination,
+the search relevance matrix, all banner boundaries, every product-detail type, or automated browser
+accessibility/responsive checks. Review those acceptance cases before calling Phase 05 complete.
+
 ## Automated Tests (Feature unless noted)
 
 ### Content & static pages

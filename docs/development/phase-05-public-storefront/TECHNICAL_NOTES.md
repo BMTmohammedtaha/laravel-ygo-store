@@ -1,5 +1,32 @@
 # Phase 05 — Technical Notes
 
+## Implemented storefront (2026-12-31)
+
+- `2026_12_31_000004_create_content_tables` adds banners, ordered homepage sections, published
+  Markdown pages, and contact messages. `ContentSeeder` uses `firstOrCreate` so reseeding does not
+  overwrite content edited after setup. Legal pages are explicitly labeled as drafts for owner and
+  legal review.
+- `/` resolves only active banners inside their schedule and resolves each configured homepage
+  section from active catalog data. Best sellers are skipped until orders exist. The no-section
+  fallback uses current featured/new products and active top-level categories.
+- `StorefrontController` owns catalog, product/card detail, card-set browse, global search, and
+  suggestions. Catalog query values are validated and mapped into explicit `where` / `whereHas`
+  clauses; categories include descendant IDs; all catalog routes use active products and paginate
+  24 rows. Search covers product/card names, SKU, archetypes, card printing identifiers, and set
+  names/codes. Suggestions return up to eight rows and use `throttle:30,1`.
+- `StaticPageController` renders Markdown with HTML input stripped and unsafe links disabled.
+  `ContactController` stores valid messages, rejects filled honeypots without persisting them, and
+  queues `ContactMessageReceived` to the configured recipient or the store email fallback. The
+  endpoint uses `throttle:5,1`.
+- React pages share `StorefrontLayout`, including nav, account/admin links, keyboard-operable search
+  suggestions, footer policy links, mobile navigation, catalog filters, and empty states. Product
+  detail pages are read-only in this phase; purchase actions stay in the cart/checkout workflow.
+
+The implementation currently keeps query assembly in `StorefrontController`; the proposed
+standalone `ProductFilters` DTO and `ProductQueryBuilder` can be extracted when the filter matrix
+grows or is shared with admin exports. Search result relevance is basic contains/prefix grouping;
+the automated suite verifies representative search matching rather than a full ranking benchmark.
+
 ## Route additions/clarifications
 
 - All public routes live in `routes/storefront.php`, no auth middleware (contact/search are

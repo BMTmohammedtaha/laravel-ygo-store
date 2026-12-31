@@ -1,6 +1,6 @@
 # Phase 05 — Tasks
 
-Status: Not started (blocked by Phase 04 approval).
+Status: In progress (core storefront implemented; manual responsive/accessibility review remains).
 Legend: `[x]` complete · `[ ]` pending · `[~]` in progress · `[-]` deferred.
 
 ## A. Content schema & data
@@ -105,3 +105,12 @@ Legend: `[x]` complete · `[ ]` pending · `[~]` in progress · `[-]` deferred.
       `DATABASE_DESIGN.md` if adjusted, `PROGRESS.md`
 - [ ] Full checks: tests, lint, PHPStan, TS types, build, `npm run check`; completion report;
       wait for approval
+
+## Implementation snapshot (2026-12-31)
+
+Implemented the content schema and seeder; homepage resolvers and scheduled banners; shared
+responsive storefront navigation with debounced accessible suggestions; all product catalog paths
+with whitelisted filters, sorts, and pagination; product/card/card-set detail pages; global and
+advanced search; published Markdown pages; and a throttled, persisted, queued-notification contact
+form. Automated feature tests and static/build checks pass. Manual browser review, exact search
+ranking, full filter-matrix tests, and some deeper component accessibility checks remain open.

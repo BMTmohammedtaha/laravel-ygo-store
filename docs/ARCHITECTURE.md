@@ -181,9 +181,10 @@ Fortify auth routes, `/invitations/*`) remain.
 | GET | `/playmats` | `playmats.index` | Playmats catalog (`accessory` + subtype `playmat`) |
 | GET | `/sleeves` | `sleeves.index` | Sleeves catalog (`accessory` + subtype `sleeves`) |
 | GET | `/accessories` | `accessories.index` | All accessories |
-| GET | `/products/{product:ulid}` | `products.show` | Product detail (all types; includes gallery, add-to-cart, deck composition, etc.) |
+| GET | `/products/{product:ulid}` | `products.show` | Product detail (all types; gallery, availability and type-specific composition) |
 | GET | `/cards/{card:slug}` | `cards.show` | Card detail + all sellable listings (condition/rarity/edition/language/price/stock) |
-| GET | `/search` | `search.index` | Search results (all supported fields) |
+| GET | `/cards` | `cards.index` | Public card database |
+| GET | `/search` | `search.index` | Search results across products, cards, and sets |
 | GET | `/search/suggestions` | `search.suggestions` | JSON suggestions (debounced, rate-limited) |
 | GET | `/advanced-search` | `search.advanced` | Advanced search + filters |
 | GET | `/cart` | `cart.show` | Cart page |
@@ -192,7 +193,14 @@ Fortify auth routes, `/invitations/*`) remain.
 | DELETE | `/cart/items/{cartItem}` | `cart.items.destroy` | Remove item |
 | DELETE | `/cart` | `cart.destroy` | Clear cart |
 | GET | `/about` | `pages.about` | About us (from `pages`) |
+| GET | `/faq` | `pages.faq` | FAQ content from `pages` |
+| GET | `/shipping-policy` | `pages.shipping-policy` | Published shipping policy page |
+| GET | `/return-policy` | `pages.return-policy` | Published return policy page |
+| GET | `/privacy-policy` | `pages.privacy-policy` | Published privacy policy page |
+| GET | `/terms` | `pages.terms` | Published terms page |
+| GET | `/pages/{slug}` | `pages.show` | Other published static pages |
 | GET | `/contact` | `contact.show` | Contact page |
+| POST | `/contact` | `contact.store` | Persist message and queue store notification |
 | POST | `/contact` | `contact.store` | Submit contact message (rate-limited) |
 | GET | `/faq` | `pages.faq` | FAQ |
 | GET | `/shipping-policy` | `pages.shipping` | Shipping policy |

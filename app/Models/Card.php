@@ -37,6 +37,7 @@ use Illuminate\Support\Str;
  * @property string|null $image_thumb_path
  * @property string|null $image_source_url
  * @property string $status
+ * @property int $listings_count
  */
 #[Fillable([
     'name', 'search_name', 'slug', 'card_type', 'monster_type', 'attribute', 'level',
