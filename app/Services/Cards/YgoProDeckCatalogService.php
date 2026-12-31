@@ -108,11 +108,14 @@ class YgoProDeckCatalogService
         $local = Card::query()->where('ygoprodeck_id', $cardId)->first()
             ?? Card::query()->where('search_name', mb_strtolower((string) $card['name']))
                 ->where('card_type', $this->cardType((string) ($card['type'] ?? ''), (string) ($card['frameType'] ?? '')))->first();
-        $imagePath = $local?->image_path;
-        $imageThumbPath = $local?->image_thumb_path;
-        if ($imagePath === null) {
-            $imageUrl = (string) data_get($card, 'card_images.0.image_url', '');
+        $imageUrl = (string) data_get($card, 'card_images.0.image_url', '');
+        $imagePath = null;
+        $imageThumbPath = null;
+        if ($imageUrl !== '') {
             [$imagePath, $imageThumbPath] = $this->downloadImage($imageUrl, $cardId);
+        } else {
+            $imagePath = $local?->image_path;
+            $imageThumbPath = $local?->image_thumb_path;
         }
 
         $selection = [
@@ -195,7 +198,8 @@ class YgoProDeckCatalogService
         } else {
             $card->ygoprodeck_id ??= $cardId;
             foreach ($cardValues as $field => $value) {
-                if ($card->{$field} === null && $value !== null) {
+                $isProviderImage = in_array($field, ['image_source_url', 'image_path', 'image_thumb_path'], true);
+                if ($value !== null && ($isProviderImage || $card->{$field} === null)) {
                     $card->{$field} = $value;
                 }
             }
