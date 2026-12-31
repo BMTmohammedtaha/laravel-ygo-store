@@ -5,6 +5,7 @@ use App\Http\Controllers\Settings\SecurityController;
 use App\Http\Controllers\Teams\TeamController;
 use App\Http\Controllers\Teams\TeamInvitationController;
 use App\Http\Controllers\Teams\TeamMemberController;
+use App\Http\Controllers\WellKnownPasskeyEndpointsController;
 use App\Http\Middleware\EnsureTeamMembership;
 /* @chisel-password-confirmation */
 use Illuminate\Auth\Middleware\RequirePassword;
@@ -52,10 +53,5 @@ Route::middleware(['auth', 'verified'])->group(function () {
 });
 
 /* @chisel-passkeys */
-Route::get('.well-known/passkey-endpoints', function () {
-    return response()->json([
-        'enroll' => route('security.edit'),
-        'manage' => route('security.edit'),
-    ]);
-})->name('well-known.passkeys');
+Route::get('.well-known/passkey-endpoints', WellKnownPasskeyEndpointsController::class)->name('well-known.passkeys');
 /* @end-chisel-passkeys */

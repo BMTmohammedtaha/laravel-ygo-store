@@ -1,0 +1,13 @@
+[program:ygo-queue]
+process_name=%(program_name)s_%(process_num)02d
+directory=/var/www/ygo-store/current
+command=/usr/bin/php /var/www/ygo-store/current/artisan queue:work database --sleep=3 --tries=3 --backoff=10 --max-time=3600
+autostart=true
+autorestart=true
+stopasgroup=true
+killasgroup=true
+user=www-data
+numprocs=1
+redirect_stderr=true
+stdout_logfile=/var/www/ygo-store/shared/storage/logs/worker.log
+stopwaitsecs=3600

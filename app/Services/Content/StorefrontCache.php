@@ -8,8 +8,8 @@ use Illuminate\Support\Facades\Cache;
 class StorefrontCache
 {
     /**
-     * @param  Closure(): array{banners: list<array<string, mixed>>, sections: list<array<string, mixed>>}  $resolver
-     * @return array{banners: list<array<string, mixed>>, sections: list<array<string, mixed>>}
+     * @param  Closure(): array<string, mixed>  $resolver
+     * @return array<string, mixed>
      */
     public function homepage(Closure $resolver): array
     {

@@ -1,5 +1,37 @@
 # Phase 12 — Technical Notes
 
+## Implementation status (2026-12-31)
+
+- Added `admin:create` and `admin:promote`; the existing `store:create-admin` command remains
+  available. Creation rejects duplicate accounts, prompts for hidden credentials when omitted,
+  validates a strong password, and creates a verified active administrator. Promotion is
+  idempotent and activates/verifies the existing user.
+- `DatabaseSeeder` already runs the production-safe role, settings, reference, location, content,
+  and shipping seeders. Tests seed twice and confirm demo users/products are not created.
+- `.env.example` retains local SQLite/log-mail settings and documents production MySQL, HTTPS
+  sessions, SMTP, proxy trust, and SSR-off settings. `TRUSTED_PROXIES` accepts comma-separated
+  trusted addresses/CIDRs through Laravel's proxy middleware.
+- Inertia SSR is disabled by default per O-06 and can be opted into with
+  `INERTIA_SSR_ENABLED=true` after building the SSR bundle and supervising the SSR process.
+- Converted the passkey well-known route closure to a controller. Route/config/view/event cache
+  commands and `optimize` succeeded locally.
+- Added deployment runbook, Nginx, Supervisor, cron, backup, and guarded restore examples. Shell
+  syntax passes; backup/restore and live deployment remain unverified.
+
+## Requirement status map
+
+| Area | Status | Evidence / remaining work |
+|---|---|---|
+| Admin bootstrap | Implemented | `ProductionReadinessTest`; confirm staff 2FA during go-live |
+| Safe seeders | Implemented | Seeder-twice test; reference counts need recording |
+| Environment and SSR | Implemented | `.env.example`, drift test, SSR config test |
+| Framework caches | Verified | artisan cache commands passed locally |
+| Deploy runbook/artifacts | Implemented | `deploy/README.md`; host-specific review needed |
+| MySQL fresh install | Open | `pdo_mysql` is installed and local MariaDB responds, but `mysqladmin ping` is denied for the current `bmt` account; no deployment test credentials were available |
+| Backup/restore | Open | No isolated MySQL instance; restore not executed |
+| SMTP/proxy/CSP/browser | Open | Requires configured provider/proxy and production-like browser run |
+| Final owner sign-off | Pending | Go-live configuration and legal page review remain owner tasks |
+
 ## Admin bootstrap commands
 
 ```php

@@ -2,6 +2,23 @@
 
 ## Automated Tests
 
+### Implemented slice verification (2026-12-31)
+
+- `php artisan test tests/Feature/ProductionReadinessTest.php` — passed (7 tests, 35 assertions).
+- Tests cover admin create/promote, duplicate/weak-password/missing-user failures, environment
+  example drift, idempotent seeding without demo users/products, SSR default, and `/up`.
+- `bash -n deploy/scripts/backup.example.sh deploy/scripts/restore.example.sh` — passed.
+- `php artisan route:cache`, `config:cache`, `view:cache`, `event:cache`, and `optimize` — passed;
+  `optimize:clear` ran afterward to leave the working environment uncached.
+- Full backend suite — passed (222 tests, 1,954 assertions); Pint, frontend format/lint,
+  TypeScript, frontend tests (4), production build, and deployment script syntax checks pass.
+- `composer types:check` remains blocked by 13 pre-existing Larastan errors in product/card and
+  shipping/address services; Phase 12 added no new static-analysis errors.
+- MySQL fresh install, backup/restore execution, live SMTP, proxy/TLS simulation, and browser CSP
+  checks have not been performed. `pdo_mysql` is present and local MariaDB responds, but access
+  is denied for the current `bmt` account; no isolated database credentials were available.
+- PHP CLI reports a local Redis extension ABI warning; SQLite tests are unaffected.
+
 ### Commands & seeding
 
 - `admin:create`: creates verified active user with `admin` role, hashed password, name/email

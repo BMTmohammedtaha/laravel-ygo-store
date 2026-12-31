@@ -1,0 +1,2 @@
+# Install in the crontab for the application user (for example: crontab -u www-data -e).
+* * * * * cd /var/www/ygo-store/current && /usr/bin/php artisan schedule:run >> /dev/null 2>&1
