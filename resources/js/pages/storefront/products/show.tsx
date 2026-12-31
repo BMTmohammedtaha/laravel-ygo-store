@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import AddToCartButton from '@/components/store/add-to-cart-button';
+import LanguageFlag from '@/components/store/language-flag';
 import RarityBadge from '@/components/store/rarity-badge';
 import WishlistButton from '@/components/store/wishlist-button';
 import StorefrontLayout from '@/layouts/storefront-layout';
@@ -221,7 +222,9 @@ function DetailView({ type, detail }: { type: string; detail: Detail }) {
                                 {String(label)}
                             </p>
                             <p className="mt-1 font-medium">
-                                {label === 'Rarity' ? (
+                                {label === 'Language' ? (
+                                    <LanguageFlag language={String(value)} />
+                                ) : label === 'Rarity' ? (
                                     <RarityBadge rarity={String(value)} />
                                 ) : (
                                     String(value)

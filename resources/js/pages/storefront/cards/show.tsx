@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import AddToCartButton from '@/components/store/add-to-cart-button';
+import LanguageFlag from '@/components/store/language-flag';
 import RarityBadge from '@/components/store/rarity-badge';
 import StorefrontLayout from '@/layouts/storefront-layout';
 import { formatAmount } from '@/lib/format';
@@ -168,7 +169,9 @@ export default function CardShow({
                                                     className="mx-1 align-middle"
                                                 />{' '}
                                                 · {listing.edition} ·{' '}
-                                                {listing.language}
+                                                <LanguageFlag
+                                                    language={listing.language}
+                                                />
                                             </td>
                                             <td className="p-4">
                                                 {listing.condition || '—'}
@@ -223,7 +226,11 @@ export default function CardShow({
                                             rarity={printing.rarity}
                                             className="mx-1 align-middle"
                                         />{' '}
-                                        · {printing.language} ·{' '}
+                                        ·{' '}
+                                        <LanguageFlag
+                                            language={printing.language}
+                                        />{' '}
+                                        ·{' '}
                                         {printing.edition}
                                     </p>
                                 </article>
