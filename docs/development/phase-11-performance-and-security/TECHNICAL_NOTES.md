@@ -1,5 +1,40 @@
 # Phase 11 — Technical Notes
 
+## Current implementation notes (2026-12-31)
+
+- `StoreSettingService` already caches all typed setting values under `store.settings.all` and
+  clears that key after `set`/`setMany`.
+- Added `StorefrontCache` with plain serialized homepage payload (300s) and page payload
+  (slug-keyed SHA-1 key, 3600s TTL). `PageObserver` clears old/new slug keys and navigation on
+  save/delete. Product, inventory movement, category, banner, homepage section, order, and setting
+  mutations invalidate related homepage/navigation keys. Product image/import coverage and cache
+  expiry/multi-user tests remain open. Cache keys are direct keys rather than versioned keys.
+- Enabled `Model::preventLazyLoading` outside production. The first full-suite run exposed the
+  guest cart merge path; it now eager-loads `product.singleDetail.cardPrinting.card`.
+- Added response security headers to the web middleware. CSP is production-only to avoid Vite
+  HMR conflicts; HSTS is production-only and requires a secure request. CSP browser verification
+  against the production build remains open.
+- Added recursive Monolog context/extra redaction for password, token, secret, cookie,
+  authorization, card, CVV/CVC, and API-key field names. Exception old-input flashing excludes
+  password, tokens, and payment credentials.
+- No performance index migration or before/after measurements have been produced yet. Existing
+  index candidates must be justified by the benchmark/EXPLAIN pass before changing schema.
+- Dependency audit: `composer audit` is clean after updating `spomky-labs/cbor-php` 3.5.1 →
+  3.5.2 for advisory `PKSA-mrw2-86qh-r9n4` (medium). Production npm dependency audit reports
+  zero vulnerabilities; the full dev dependency audit is still pending.
+
+| Route / concern | Before | Current | Notes |
+|---|---:|---:|---|
+| Static page cache | Not measured | Not measured | Cache invalidation feature test passes; timing/query counts pending |
+| Full route benchmark | Not measured | Not measured | 5k/10k deterministic dataset and command remain unimplemented |
+
+### Security header policy
+
+The middleware adds `nosniff`, `SAMEORIGIN`, strict-origin referrer policy, restrictive
+permissions policy, and same-origin COOP on all web responses. Production CSP allows same-origin
+scripts/connections/assets and inline styles; HSTS is sent only for production HTTPS requests.
+The built-app browser pass is required before sign-off.
+
 ## Performance dataset & benchmark
 
 - `PerformanceSeeder` (guarded: `if (app()->isProduction()) { throw ... }` or only invoked via

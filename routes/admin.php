@@ -61,7 +61,7 @@ Route::middleware(['auth', 'verified', 'admin'])
             ->name('customers.status');
 
         Route::get('/products/lookup', [ProductController::class, 'lookup'])
-            ->middleware(['can:products.view', 'throttle:60,1'])
+            ->middleware(['can:products.view', 'throttle:admin-product-lookup'])
             ->name('products.lookup');
         Route::get('/products/generate-sku', [ProductController::class, 'generateSku'])
             ->middleware(['can:products.manage', 'throttle:30,1'])

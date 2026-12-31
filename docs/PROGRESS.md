@@ -1,7 +1,7 @@
 # Progress Tracker
 
-> Last updated: 2026-12-31 (Phase 10 frontend test foundation)
-> Current phase: **Phase 10 — initial frontend test setup is in place; coverage and manual QA remain. Earlier implementation phases also need consolidated verification.**
+> Last updated: 2026-12-31 (Phase 11 security and caching slice)
+> Current phase: **Phase 11 — performance and security implementation is in progress; initial security/cache protections are in place, while benchmark and remaining audit acceptance work stay open.**
 > Earlier phases retain their remaining manual/acceptance follow-ups.
 
 ## 1. Status Snapshot
@@ -37,13 +37,23 @@
 | 08 | Customer Dashboard | Not started | |
 | 09 | Advanced Admin Features | Not started | |
 | 10 | Testing and Quality Assurance | In progress | Vitest/Testing Library configured; 4 component tests and 211 PHP tests pass. Full Composer gate blocked by 13 Larastan errors. Coverage audit, concurrency, responsive, accessibility, and sign-off remain open |
-| 11 | Performance and Security | Not started | |
+| 11 | Performance and Security | In progress | Security headers, exception input redaction, recursive Monolog context redaction, static-page cache invalidation, and non-production lazy-load detection implemented. Focused tests pass; performance dataset/benchmark, broad cache invalidation, query budgets, and full security audit remain open |
 | 12 | Production Readiness | Not started | |
 | 13 | UI Shell and Admin Account | Implemented | Duplicate storefront shell removed; admin account destination/menu links added; manual browser review pending |
 | 14 | ZR Express Shipping Integration | Implemented | DZD defaults, 69 wilayas/1541 baladiyas, address selectors, encrypted provider settings, territory sync, live quotes, and customer tracking implemented. Migration/seed, merchant credentials, catalog DZD price review, and acceptance checks remain |
 | 15 | Admin Product Workflow Improvements | In progress | Product image previews, bulk quantity/status actions, and inline archetype selection/creation implemented. Automated tests and phase checks remain pending |
 | 16 | YGOPRODeck Card Catalog Import | In progress | Lookup, staging, local card/set/printing creation, image processing, and create-form integration implemented. Tests and phase checks remain pending |
 | 17 | Admin Product Identifiers and Defaults | In progress | Unique SKU/slug suggestions, 50 DZD default, and 1.65 g single-card weight with decimal persistence implemented. Tests and phase checks remain pending |
+
+## Recent updates
+
+- 2026-12-31 — Phase 11 partial implementation: added CSP/security response headers, exception
+  sensitive-input exclusions, recursive Monolog redaction, settings/homepage/page cache behavior
+  with mutation invalidation, and non-production lazy-load detection. Fixed the lazy-load issue in
+  guest cart merge. Updated `spomky-labs/cbor-php` to 3.5.2 for a medium advisory. Backend suite
+  passes (215 tests, 1,919 assertions), Pint and Composer/npm audits pass. Benchmark dataset,
+  route benchmark, broad profiling, full validation/authorization/upload audit, and remaining
+  phase acceptance work are still open.
 
 Status vocabulary: `Not started`, `In progress`, `Blocked`, `Awaiting approval`, `Complete`.
 

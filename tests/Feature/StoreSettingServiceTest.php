@@ -80,8 +80,8 @@ class StoreSettingServiceTest extends TestCase
 
         Cache::partialMock();
         Cache::shouldReceive('forget')
-            ->once()
-            ->with(StoreSettingService::CACHE_KEY)
+            ->times(3)
+            ->withArgs(fn (string $key): bool => in_array($key, [StoreSettingService::CACHE_KEY, 'storefront.navigation', 'storefront.homepage'], true))
             ->andReturnTrue();
 
         $service->setMany([

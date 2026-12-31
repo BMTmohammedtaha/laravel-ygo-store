@@ -14,10 +14,10 @@ Route::get('/cards', [StorefrontController::class, 'cards'])->name('cards.index'
 Route::get('/cards/{card:slug}', [StorefrontController::class, 'card'])->name('cards.show');
 Route::get('/card-sets', [StorefrontController::class, 'cardSets'])->name('card-sets.index');
 Route::get('/search', [StorefrontController::class, 'search'])->name('search.index');
-Route::get('/search/suggestions', [StorefrontController::class, 'suggestions'])->middleware('throttle:30,1')->name('search.suggestions');
+Route::get('/search/suggestions', [StorefrontController::class, 'suggestions'])->middleware('throttle:search-suggestions')->name('search.suggestions');
 Route::get('/advanced-search', [StorefrontController::class, 'advancedSearch'])->name('search.advanced');
 Route::get('/contact', [ContactController::class, 'show'])->name('contact.show');
-Route::post('/contact', [ContactController::class, 'store'])->middleware('throttle:5,1')->name('contact.store');
+Route::post('/contact', [ContactController::class, 'store'])->middleware('throttle:contact')->name('contact.store');
 foreach (['about', 'faq', 'shipping-policy', 'return-policy', 'privacy-policy', 'terms'] as $slug) {
     Route::get('/'.$slug, [StaticPageController::class, 'show'])->defaults('slug', $slug)->name('pages.'.$slug);
 }

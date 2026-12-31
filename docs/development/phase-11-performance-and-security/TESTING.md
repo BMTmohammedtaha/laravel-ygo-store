@@ -2,6 +2,21 @@
 
 ## Automated Tests
 
+### Implemented slice verification (2026-12-31)
+
+- `php artisan test tests/Feature/PhaseElevenSecurityTest.php` — passed (4 tests, 48 assertions).
+- Full `php artisan test` — passed after fixing the lazy-loading violation in guest-cart merge
+  (215 tests, 1,919 assertions). PHP startup emitted a local Redis extension ABI warning; tests
+  use SQLite and passed.
+- Header presence, recursive log-context redaction, and static-page cache invalidation have
+  focused regression coverage. The remaining acceptance checks below are open.
+- `composer audit` initially found the medium severity `spomky-labs/cbor-php` advisory
+  `PKSA-mrw2-86qh-r9n4`; updated the locked dependency from 3.5.1 to 3.5.2. A subsequent
+  `composer audit` is clean. `npm audit --omit=dev --audit-level=high` reports zero vulnerabilities;
+  full development dependency audit remains to be recorded.
+- `vendor/bin/pint --test` passes. `composer types:check` still reports the existing 13 Larastan
+  errors documented before this phase; the new code adds no Larastan findings.
+
 ### Performance
 
 - `PerformanceSeeder` runs only in non-production (guard test/command check); deterministic

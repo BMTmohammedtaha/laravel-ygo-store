@@ -92,6 +92,7 @@ class StoreSettingService
         });
 
         $this->flush();
+        app(StorefrontCache::class)->flushAll();
     }
 
     public function set(string $key, mixed $value, ?string $type = null, ?string $group = null): void
@@ -101,6 +102,7 @@ class StoreSettingService
         });
 
         $this->flush();
+        app(StorefrontCache::class)->flushAll();
     }
 
     public function flush(): void

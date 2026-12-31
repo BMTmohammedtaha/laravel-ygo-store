@@ -126,7 +126,7 @@ class MergeGuestCart
 
     private function cleanGuestItems(Cart $guest, bool &$adjusted): void
     {
-        $items = $guest->items()->with('product')->orderBy('product_id')->get();
+        $items = $guest->items()->with('product.singleDetail.cardPrinting.card')->orderBy('product_id')->get();
 
         foreach ($items as $item) {
             /** @var Product|null $product */

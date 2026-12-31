@@ -23,6 +23,7 @@ use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\User;
+use App\Services\Content\StorefrontCache;
 use App\Services\Wishlist\WishlistManager;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -32,33 +33,40 @@ use Inertia\Response;
 
 class StorefrontController extends Controller
 {
-    public function home(): Response
+    public function home(StorefrontCache $cache): Response
     {
-        $banners = Banner::query()->where('is_active', true)->whereIn('placement', ['home_hero', 'home_promo'])->where(function (Builder $query): void {
-            $query->whereNull('starts_at')->orWhere('starts_at', '<=', now());
-        })->where(function (Builder $query): void {
-            $query->whereNull('ends_at')->orWhere('ends_at', '>=', now());
-        })->orderBy('sort_order')->get();
-        $sections = HomepageSection::query()->where('is_active', true)->orderBy('sort_order')->get()
-            ->map(fn (HomepageSection $section): array => [
-                'id' => $section->id,
-                'type' => $section->type->value,
-                'title' => $section->title,
-                'subtitle' => $section->subtitle,
-                'items' => $this->resolveHomeSection($section),
-            ])->filter(fn (array $section): bool => $section['type'] === 'category_nav' || $section['items'] !== [])->values();
+        $payload = $cache->homepage(function (): array {
+            $banners = Banner::query()->where('is_active', true)->whereIn('placement', ['home_hero', 'home_promo'])->where(function (Builder $query): void {
+                $query->whereNull('starts_at')->orWhere('starts_at', '<=', now());
+            })->where(function (Builder $query): void {
+                $query->whereNull('ends_at')->orWhere('ends_at', '>=', now());
+            })->orderBy('sort_order')->get();
+            $sections = HomepageSection::query()->where('is_active', true)->orderBy('sort_order')->get()
+                ->map(fn (HomepageSection $section): array => [
+                    'id' => $section->id,
+                    'type' => $section->type->value,
+                    'title' => $section->title,
+                    'subtitle' => $section->subtitle,
+                    'items' => $this->resolveHomeSection($section),
+                ])->filter(fn (array $section): bool => $section['type'] === 'category_nav' || $section['items'] !== [])->values();
 
-        if ($sections->isEmpty()) {
-            $sections = collect([
-                ['id' => 'featured', 'type' => 'featured_products', 'title' => 'Featured products', 'subtitle' => null, 'items' => $this->productRows(Product::query()->visible()->where('is_featured', true)->orderByDesc('stock_quantity')->limit(8)->get())],
-                ['id' => 'new', 'type' => 'new_arrivals', 'title' => 'New arrivals', 'subtitle' => null, 'items' => $this->productRows(Product::query()->visible()->latest()->limit(8)->get())],
-                ['id' => 'categories', 'type' => 'category_nav', 'title' => 'Shop by category', 'subtitle' => null, 'items' => $this->categories()],
-            ]);
-        }
+            if ($sections->isEmpty()) {
+                $sections = collect([
+                    ['id' => 'featured', 'type' => 'featured_products', 'title' => 'Featured products', 'subtitle' => null, 'items' => $this->productRows(Product::query()->visible()->where('is_featured', true)->orderByDesc('stock_quantity')->limit(8)->get())],
+                    ['id' => 'new', 'type' => 'new_arrivals', 'title' => 'New arrivals', 'subtitle' => null, 'items' => $this->productRows(Product::query()->visible()->latest()->limit(8)->get())],
+                    ['id' => 'categories', 'type' => 'category_nav', 'title' => 'Shop by category', 'subtitle' => null, 'items' => $this->categories()],
+                ]);
+            }
+
+            return [
+                'banners' => $banners->map(fn (Banner $banner): array => ['title' => $banner->title, 'subtitle' => $banner->subtitle, 'image_path' => $banner->image_path, 'link_url' => $banner->link_url, 'link_label' => $banner->link_label])->values()->all(),
+                'sections' => $sections->values()->all(),
+            ];
+        });
 
         return Inertia::render('storefront/home', [
-            'banners' => $banners->map(fn (Banner $banner): array => ['title' => $banner->title, 'subtitle' => $banner->subtitle, 'image_path' => $banner->image_path, 'link_url' => $banner->link_url, 'link_label' => $banner->link_label]),
-            'sections' => $sections,
+            'banners' => $payload['banners'],
+            'sections' => $payload['sections'],
             'meta' => ['title' => config('app.name'), 'description' => 'Find cards, decks, sealed products, and accessories for your next duel.'],
         ]);
     }

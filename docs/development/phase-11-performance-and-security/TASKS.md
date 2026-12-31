@@ -1,6 +1,6 @@
 # Phase 11 — Tasks
 
-Status: Not started (blocked by Phase 10 approval).
+Status: In progress (security foundations and static-page cache slice implemented; profiling, broad cache invalidation, and remaining audit work are open).
 Legend: `[x]` complete · `[ ]` pending · `[~]` in progress · `[-]` deferred.
 
 ## A. Performance dataset, benchmarking, N+1
@@ -10,8 +10,9 @@ Legend: `[x]` complete · `[ ]` pending · `[~]` in progress · `[-]` deferred.
 - [ ] `BenchmarkStorefront` artisan command (query count via `DB::listen`, timing, cold/warm
       cache modes, routes: home, catalogs, product, card, search, cart, checkout, admin
       products/orders/dashboard/reports/activity); non-production guard
-- [ ] Enable `Model::preventLazyLoading(! app()->isProduction())`; run test suite; fix all lazy
-      loading violations (eager loads/resources/observers)
+- [x] Enable `Model::preventLazyLoading(! app()->isProduction())`; fix the first violation exposed
+      in guest-cart merge (`product.singleDetail.cardPrinting.card` eager load); continue the
+      sweep as profiling work proceeds
 - [ ] Baseline benchmark on seeded dataset (before fixes), record; implement fixes; re-run;
       record after (queries + ms per route)
 - [ ] `PerformanceQueryBudgetTest`: query ceilings on key routes/services with fixtures;
@@ -23,18 +24,17 @@ Legend: `[x]` complete · `[ ]` pending · `[~]` in progress · `[-]` deferred.
 
 ## B. Caching + invalidation
 
-- [ ] `StoreSetting` cache (load-all/cache invalidation on set/setMany); tests immediate updates
-- [ ] `StorefrontCache` service: versioned keys, `remember` with TTL (homepage 300s, navigation
-      600s, page slug 3600s), `flushHomepage/flushNavigation/flushPage/flushAll`; cache store
-      compatible (no tags)
-- [ ] Integrate cache reads: `HomepageSectionService`/HomeController payload, storefront nav
-      data (category tree/policy links), static page renderer; avoid caching per-user/cart/auth
-      data; admin/checkout unaffected
-- [ ] Invalidation hooks (observers/actions): product saved/deleted/restored/images/import,
+- [x] `StoreSetting` cache already existed (load-all/cache invalidation on set/setMany)
+- [~] `StorefrontCache` service caches homepage payload (300s) and static pages (3600s); homepage
+      and page keys are currently direct keys rather than versioned keys
+- [x] Integrate homepage and static page caches; per-user/cart/auth data stays outside these caches
+- [~] Page, product, inventory movement, category, banner, homepage section, order, and settings
+      observers/services invalidate applicable homepage/navigation/page keys. Product images/import,
       InventoryService stock changes, category CRUD, banner/homepage section CRUD, page
       create/update/delete/publish, order placement/status/cancel/refund/expiry, settings update;
       verify each dependency path
-- [ ] Tests: warm cache then mutate → fresh response; TTL expiry via time travel; cache hit/miss
+- [~] Tests cover warm page/home cache followed by mutation; TTL expiry and explicit cache
+      hit/query-count assertions are still open
       assertions (DB query count or Cache spy); settings/page/nav/homepage invalidation per hook
 - [ ] Document cache keys/TTL/invalidation matrix in TECHNICAL_NOTES
 
@@ -62,7 +62,7 @@ Legend: `[x]` complete · `[ ]` pending · `[~]` in progress · `[-]` deferred.
 - [ ] Rate limiter matrix implemented (contact, suggestions, checkout, product lookup, Fortify
       login/register/reset verified): named limiters in `AppServiceProvider`; tests hitting 429
       for each (IP/user isolation)
-- [ ] `SecurityHeaders` middleware: nosniff, frame options, referrer policy, permissions policy,
+- [x] `SecurityHeaders` middleware: nosniff, frame options, referrer policy, permissions policy,
       COOP, CSP (prod-compatible; verify with built app + manual browser check; dev handling
       documented), HSTS prod+https only; register globally; tests for header presence/values and
       HSTS conditions
@@ -70,7 +70,10 @@ Legend: `[x]` complete · `[ ]` pending · `[~]` in progress · `[-]` deferred.
       (`http_only`, `same_site`, encrypt/secure guidance) 
 - [ ] Dependency audit: `composer audit`, `npm audit`; remediate high/critical compatibly; rerun
       tests/build; record summary + any accepted residual advisories/mitigations
-- [ ] Error pages (403/404/419/429/500/503) store-branded; tests for 404/403/429 render; `dontFlash`
+- [~] Existing Inertia error renderer retained; `dontFlash` now covers sensitive fields and
+      Monolog context/extra redaction is configured. Store-branded Blade error-page deliverable is
+      not applicable to the current Inertia renderer; status/error rendering audit remains open.
+      Tests for 404/403/429 render; `dontFlash`
       sensitive fields in exception config; `RedactSensitiveData` Monolog tap + config + unit
       tests; audit code logging for secrets
 - [ ] Security checklist (OWASP-oriented) completed/signed off in TECHNICAL_NOTES; manual
