@@ -46,6 +46,7 @@
 | 17 | `phase-17-admin-product-identifiers-and-defaults` | Add unique SKU and name-based slug generators to product creation, default price to 50 DZD, and default single-card weight to 1.65 g | 04, 15, 16 | In progress |
 | 18 | `phase-18-admin-product-ownership-and-owner-notifications` | Assign products to admin owners, enforce owner-scoped admin access, notify owners on purchase, and show owner attribution on order items | 04, 07, 09 | In progress |
 | 19 | `phase-19-multilingual-ui-translations` | Add English, French, and Arabic UI translations with RTL support across public storefront, admin panel, and customer account | 01, 05, 08, 09, 13 | M |
+| 20 | `phase-20-customer-panel-and-cart-checkout-fixes` | Add cart-to-checkout CTA, fix customer post-login 403/intended redirects, and remove starter UI leakage from customer panel pages/links | 02, 06, 07, 08, 13 | S |
 
 Sizes are relative (S/M/L/XL) for planning, not calendar estimates. "XL" phases are expected to be
 split into multiple delivery checkpoints internally; approval is still per phase unless the owner
@@ -61,6 +62,7 @@ requests smaller checkpoints.
 | M4 — Operations | 09 | Complete admin operations: coupons, content, settings, customers, reports, roles, logs |
 | M5 — Launch readiness | 10–12 | Test/QA coverage, hardening/performance, deployment and acceptance |
 | M6 — Localization | 19 | English, French, and Arabic UI across storefront, admin, and customer account with RTL for Arabic |
+| M7 — Customer flow fixes | 20 | Working cart-to-checkout path and error-free, consistent customer account experience |
 
 ## 4. Global Risks and Mitigations
 
@@ -289,6 +291,25 @@ localization tests.
 panel; covered surfaces contain no hard-coded untranslated English or raw keys; Arabic renders
 correctly right-to-left on mobile and desktop; localized backend/notification/print messages honor
 the recipient/request locale; catalogs have parity; tests and required checks pass.
+
+### Phase 20 — Cart Checkout Button and Customer Panel Fixes (S)
+**Deliverables**: primary `Proceed to checkout` CTA on the cart page (enabled for eligible carts,
+disabled with explanation on blocking issues, hidden when empty, guest login return to checkout);
+shared intended-URL validation across all custom Fortify auth responses so customers never land on
+forbidden admin/restricted intended paths and admins keep allowed admin destinations; clean
+unverified/inactive-account redirects instead of generic 403s; customer account access audit plus
+the missing `account/addresses/edit` page; `/account/security` page with password/two-factor/passkey
+management inside the store/account panel layout; updated customer links (account nav, profile,
+storefront header, user menu) and customer redirects for legacy starter settings pages; removal of
+starter UI links from customer-facing UI while preserving Teams/admin compatibility; regression
+tests.
+**Exit**: cart-to-checkout works for eligible carts and respects blocking issues; no verified
+customer gets a 403 after login or from a forbidden intended URL, while admin landing/intended
+redirects still work; unverified customers redirect to email verification rather than a generic
+403; verified customers can access every account page including address edit and account security
+under the customer panel shell; customer-visible links/pages no longer show starter
+`AppLayout`/`SettingsLayout` UI; Teams/admin compatibility tests stay green; tests and required
+checks pass.
 
 ## 6. Definition of Done (per phase)
 
