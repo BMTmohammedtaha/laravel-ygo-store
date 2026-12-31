@@ -6,6 +6,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { CartPayload } from '@/types/cart';
+import { AddressFields, type AddressForm as SharedAddressForm, emptyAddressForm } from '@/components/address/fields';
+
+type AddressForm = SharedAddressForm;
 
 type Address = {
     id: number;
@@ -70,20 +73,6 @@ type Quote = {
     coupon: { code: string; description: string | null } | null;
 };
 
-type AddressForm = {
-    first_name: string;
-    last_name: string;
-    company: string;
-    phone: string;
-    line_1: string;
-    line_2: string;
-    city: string;
-    state: string;
-    postal_code: string;
-    country: string;
-    label: string;
-    save_address: boolean;
-};
 
 type Props = {
     addresses: Address[];
@@ -96,107 +85,7 @@ type Props = {
     selectedShippingMethodId: number | null;
 };
 
-const emptyAddress = (): AddressForm => ({
-    first_name: '',
-    last_name: '',
-    company: '',
-    phone: '',
-    line_1: '',
-    line_2: '',
-    city: '',
-    state: '',
-    postal_code: '',
-    country: 'US',
-    label: '',
-    save_address: false,
-});
-
-function AddressFields({
-    value,
-    onChange,
-    errors,
-    prefix,
-    showSave = false,
-}: {
-    value: AddressForm;
-    onChange: (value: AddressForm) => void;
-    errors: Record<string, string | undefined>;
-    prefix: string;
-    showSave?: boolean;
-}) {
-    const set = (key: keyof AddressForm, next: string | boolean) =>
-        onChange({ ...value, [key]: next });
-    const errorKey = (key: keyof AddressForm) => `${prefix}.${key}`;
-
-    return (
-        <div className="grid gap-3 sm:grid-cols-2">
-            {(
-                [
-                    ['first_name', 'First name', true],
-                    ['last_name', 'Last name', true],
-                    ['company', 'Company', false],
-                    ['phone', 'Phone', false],
-                    ['line_1', 'Address line 1', true],
-                    ['line_2', 'Address line 2', false],
-                    ['city', 'City', true],
-                    ['state', 'State / prefecture', false],
-                    ['postal_code', 'Postal code', true],
-                    ['country', 'Country code (2 letters)', true],
-                ] as const
-            ).map(([key, label, required]) => (
-                <div
-                    key={key}
-                    className={key === 'line_1' ? 'sm:col-span-2' : ''}
-                >
-                    <Label htmlFor={`${prefix}-${key}`}>
-                        {label}
-                        {required && (
-                            <span className="ml-0.5 text-destructive">*</span>
-                        )}
-                    </Label>
-                    <Input
-                        id={`${prefix}-${key}`}
-                        value={String(value[key])}
-                        maxLength={key === 'country' ? 2 : undefined}
-                        aria-invalid={Boolean(errors[errorKey(key)])}
-                        onChange={(event) =>
-                            set(
-                                key,
-                                key === 'country'
-                                    ? event.target.value.toUpperCase()
-                                    : event.target.value,
-                            )
-                        }
-                    />
-                    {errors[errorKey(key)] && (
-                        <p className="mt-1 text-xs text-destructive">
-                            {errors[errorKey(key)]}
-                        </p>
-                    )}
-                </div>
-            ))}
-            {showSave && (
-                <div className="sm:col-span-2">
-                    <label className="flex items-center gap-2 text-sm">
-                        <input
-                            type="checkbox"
-                            checked={value.save_address}
-                            onChange={(event) =>
-                                set('save_address', event.target.checked)
-                            }
-                        />
-                        Save this address to my address book
-                    </label>
-                    {errors[`${prefix}.save_address`] && (
-                        <p className="mt-1 text-xs text-destructive">
-                            {errors[`${prefix}.save_address`]}
-                        </p>
-                    )}
-                </div>
-            )}
-        </div>
-    );
-}
+const emptyAddress = (): AddressForm => emptyAddressForm();
 
 function AddressCard({
     address,

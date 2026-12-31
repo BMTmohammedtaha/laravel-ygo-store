@@ -6,6 +6,7 @@ use App\Contracts\Payments\PaymentGateway;
 use App\Services\Content\StoreSettingService;
 use App\Services\Payments\Gateways\CashOnDeliveryGateway;
 use App\Services\Payments\Gateways\ManualGateway;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class PaymentGatewayManager
@@ -48,6 +49,18 @@ class PaymentGatewayManager
     public function find(string $key): ?PaymentGateway
     {
         return in_array($key, $this->enabledKeys(), true) ? ($this->gateways[$key] ?? null) : null;
+    }
+
+    public function findAny(string $key): ?PaymentGateway
+    {
+        return $this->gateways[$key] ?? null;
+    }
+
+    public function labelForKey(string $key): string
+    {
+        $gateway = $this->findAny($key);
+
+        return $gateway !== null ? $gateway->name() : Str::headline($key);
     }
 
     public function resolve(string $key): PaymentGateway

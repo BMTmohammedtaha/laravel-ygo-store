@@ -49,6 +49,11 @@ class WishlistController extends Controller
             'items' => $items->map(fn (WishlistItem $item): array => $this->presentItem($item))->values()->all(),
             'wishlist_count' => $count,
             'wishlistCount' => $count,
+            'meta' => [
+                'title' => 'Wishlist',
+                'description' => 'Products you have saved for later.',
+                'noindex' => true,
+            ],
         ]);
     }
 

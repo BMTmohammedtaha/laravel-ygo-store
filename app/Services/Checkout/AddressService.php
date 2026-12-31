@@ -77,20 +77,145 @@ class AddressService
      */
     public function saveFromCheckout(User $user, array $input, bool $shipping = true): Address
     {
-        return DB::transaction(function () use ($user, $input, $shipping): Address {
-            $normalized = $this->normalize($input);
+        return $this->createForUser($user, [
+            ...$input,
+            'is_default_shipping' => false,
+            'is_default_billing' => false,
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public function createForUser(User $user, array $data): Address
+    {
+        return DB::transaction(function () use ($user, $data): Address {
+            Address::query()->where('user_id', $user->id)->lockForUpdate()->get();
+
             $isFirst = ! Address::query()->where('user_id', $user->id)->exists();
+            $defaultShipping = $isFirst || (bool) ($data['is_default_shipping'] ?? false);
+            $defaultBilling = $isFirst || (bool) ($data['is_default_billing'] ?? false);
 
-            $address = Address::query()->create([
+            if ($defaultShipping && ! $isFirst) {
+                Address::query()
+                    ->where('user_id', $user->id)
+                    ->where('is_default_shipping', true)
+                    ->update(['is_default_shipping' => false]);
+            }
+
+            if ($defaultBilling && ! $isFirst) {
+                Address::query()
+                    ->where('user_id', $user->id)
+                    ->where('is_default_billing', true)
+                    ->update(['is_default_billing' => false]);
+            }
+
+            return Address::query()->create([
                 'user_id' => $user->id,
-                'label' => isset($input['label']) && is_string($input['label']) ? $input['label'] : null,
-                ...$normalized,
-                'is_default_shipping' => $shipping && $isFirst,
-                'is_default_billing' => $shipping && $isFirst,
+                'label' => $this->label($data['label'] ?? null),
+                ...$this->normalize($data),
+                'is_default_shipping' => $defaultShipping,
+                'is_default_billing' => $defaultBilling,
             ]);
-
-            return $address;
         });
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public function updateForUser(Address $address, array $data): Address
+    {
+        return DB::transaction(function () use ($address, $data): Address {
+            Address::query()
+                ->where('user_id', $address->user_id)
+                ->lockForUpdate()
+                ->get();
+
+            $defaultShipping = (bool) ($data['is_default_shipping'] ?? false);
+            $defaultBilling = (bool) ($data['is_default_billing'] ?? false);
+
+            if ($defaultShipping) {
+                Address::query()
+                    ->where('user_id', $address->user_id)
+                    ->whereKeyNot($address->id)
+                    ->where('is_default_shipping', true)
+                    ->update(['is_default_shipping' => false]);
+            }
+
+            if ($defaultBilling) {
+                Address::query()
+                    ->where('user_id', $address->user_id)
+                    ->whereKeyNot($address->id)
+                    ->where('is_default_billing', true)
+                    ->update(['is_default_billing' => false]);
+            }
+
+            $address->fill([
+                'label' => $this->label($data['label'] ?? null),
+                ...$this->normalize($data),
+                'is_default_shipping' => $defaultShipping,
+                'is_default_billing' => $defaultBilling,
+            ]);
+            $address->save();
+
+            return $address->refresh();
+        });
+    }
+
+    public function deleteAddress(Address $address): void
+    {
+        DB::transaction(function () use ($address): void {
+            $address->delete();
+        });
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function present(Address $address): array
+    {
+        $fullName = trim($address->first_name.' '.$address->last_name);
+        $locality = $address->city
+            .($address->state ? ', '.$address->state : '')
+            .' '.$address->postal_code;
+        $lines = array_values(array_filter([
+            $fullName,
+            $address->company,
+            $address->line_1,
+            $address->line_2,
+            $locality,
+            $address->country,
+        ], fn (?string $line): bool => filled($line)));
+
+        return [
+            'id' => $address->id,
+            'label' => $address->label,
+            'first_name' => $address->first_name,
+            'last_name' => $address->last_name,
+            'full_name' => $fullName,
+            'company' => $address->company,
+            'phone' => $address->phone,
+            'line_1' => $address->line_1,
+            'line_2' => $address->line_2,
+            'city' => $address->city,
+            'state' => $address->state,
+            'postal_code' => $address->postal_code,
+            'country' => $address->country,
+            'is_default_shipping' => $address->is_default_shipping,
+            'is_default_billing' => $address->is_default_billing,
+            'formatted_lines' => $lines,
+        ];
+    }
+
+    private function label(mixed $label): ?string
+    {
+        if (! is_string($label)) {
+            return null;
+        }
+
+        $label = trim($label);
+
+        return $label === '' ? null : $label;
     }
 
     /**
