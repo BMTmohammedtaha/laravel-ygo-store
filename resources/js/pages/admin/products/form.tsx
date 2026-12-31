@@ -89,6 +89,7 @@ type ProductForm = {
     deck_cards: DeckRow[];
     lot_items: LotRow[];
     images: File[];
+    product_image_url: string;
 };
 type Props = {
     mode: 'create' | 'edit';
@@ -125,6 +126,7 @@ const emptyForm: ProductForm = {
     deck_cards: [],
     lot_items: [],
     images: [],
+    product_image_url: '',
 };
 
 export default function ProductFormPage(props: Props) {
@@ -162,6 +164,7 @@ export default function ProductFormPage(props: Props) {
             : emptyForm,
     );
     const [files, setFiles] = useState<File[]>([]);
+    const [cardImageFile, setCardImageFile] = useState<File | null>(null);
     const [identifierLoading, setIdentifierLoading] = useState<'sku' | 'slug' | null>(null);
     const [identifierError, setIdentifierError] = useState('');
     const [ygoMode, setYgoMode] = useState<'name' | 'code' | 'id'>('name');
@@ -293,7 +296,7 @@ export default function ProductFormPage(props: Props) {
     };
     const submit = (event: FormEvent) => {
         event.preventDefault();
-        form.transform((data) => ({ ...data, images: files }));
+        form.transform((data) => ({ ...data, images: files, card_image: cardImageFile }));
         if (props.mode === 'create')
             form.post('/admin/products', { forceFormData: true });
         else
@@ -880,7 +883,11 @@ export default function ProductFormPage(props: Props) {
                     <section className="space-y-4 rounded-lg border p-5">
                         <h2 className="font-semibold">Images</h2>
                         <label className="block text-sm">
-                            Upload images
+                            Product image URL
+                            <input type="url" value={form.data.product_image_url} onChange={(event) => form.setData('product_image_url', event.target.value)} placeholder="https://…" className="mt-2 block w-full rounded-md border bg-background px-3 py-2" />
+                        </label>
+                        <label className="block text-sm">
+                            Upload product images
                             <input
                                 type="file"
                                 accept="image/jpeg,image/png,image/webp"
@@ -893,6 +900,19 @@ export default function ProductFormPage(props: Props) {
                                 className="mt-2 block w-full text-sm"
                             />
                         </label>
+                        {form.data.type === 'single' && (
+                            <div className="space-y-3 rounded-md border p-3">
+                                <h3 className="text-sm font-medium">Card image</h3>
+                                <label className="block text-sm">
+                                    Card image URL
+                                    <input type="url" value={String(form.data.detail.card_image_url ?? '')} onChange={(event) => updateDetail('card_image_url', event.target.value)} placeholder="https://…" className="mt-2 block w-full rounded-md border bg-background px-3 py-2" />
+                                </label>
+                                <label className="block text-sm">
+                                    Or upload a card image
+                                    <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => setCardImageFile(event.target.files?.[0] ?? null)} className="mt-2 block w-full text-sm" />
+                                </label>
+                            </div>
+                        )}
                         {props.mode === 'edit' && product?.images.length ? (
                             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                                 {product.images.map((image) => (

@@ -5,6 +5,7 @@ namespace App\Services\Products;
 use App\Models\Product;
 use App\Models\ProductImage;
 use App\Services\Images\ImageProcessor;
+use App\Services\Images\RemoteImageImporter;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -37,6 +38,24 @@ class ProductImageService
         }
 
         return $made;
+    }
+
+    public function storeFromUrl(Product $product, string $url): ProductImage
+    {
+        if ($product->images()->count() >= 10) {
+            throw ValidationException::withMessages(['product_image_url' => 'A product may have at most 10 images.']);
+        }
+        $processed = app(RemoteImageImporter::class)->store($url, 'products/'.$product->ulid, 'product_image_url');
+
+        return $product->images()->create([
+            'path' => $processed->path,
+            'thumb_path' => $processed->thumbPath,
+            'width' => $processed->width,
+            'height' => $processed->height,
+            'alt' => $product->name,
+            'sort_order' => $product->images()->count(),
+            'is_primary' => ! $product->images()->exists(),
+        ]);
     }
 
     /** @param array<string, mixed> $data */

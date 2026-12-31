@@ -27,6 +27,8 @@ use App\Services\Content\StoreSettingService;
 use App\Services\Inventory\InventoryService;
 use App\Services\Products\ProductExport;
 use App\Services\Products\ProductImageService;
+use App\Services\Images\ImageProcessor;
+use App\Services\Images\RemoteImageImporter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -121,7 +123,10 @@ class ProductController extends Controller
         $files = array_values($request->file('images', []));
         if ($files !== []) {
             $images->storeMany($product, $files);
+        } elseif (is_string($request->input('product_image_url')) && trim($request->input('product_image_url')) !== '') {
+            $images->storeFromUrl($product, trim($request->input('product_image_url')));
         }
+        $this->storeCardImage($product, $request, app(ImageProcessor::class));
 
         return to_route('admin.products.show', $product)->with('success', 'Product created.');
     }
@@ -153,7 +158,10 @@ class ProductController extends Controller
         $files = array_values($request->file('images', []));
         if ($files !== []) {
             $images->storeMany($updated, $files);
+        } elseif (is_string($request->input('product_image_url')) && trim($request->input('product_image_url')) !== '') {
+            $images->storeFromUrl($updated, trim($request->input('product_image_url')));
         }
+        $this->storeCardImage($updated, $request, app(ImageProcessor::class));
 
         return to_route('admin.products.show', $updated)->with('success', 'Product updated.');
     }
@@ -171,6 +179,25 @@ class ProductController extends Controller
         $restore->handle($record);
 
         return to_route('admin.products.show', $record)->with('success', 'Product restored.');
+    }
+
+    private function storeCardImage(Product $product, Request $request, ImageProcessor $processor): void
+    {
+        $product->loadMissing('singleDetail.cardPrinting.card');
+        $card = $product->singleDetail?->cardPrinting?->card;
+        if ($card === null) {
+            return;
+        }
+
+        $file = $request->file('card_image');
+        $url = trim((string) $request->input('detail.card_image_url', ''));
+        if ($file !== null) {
+            $processed = $processor->storeUploadedImage($file, 'cards/manual/'.$card->id, ['max_bytes' => 5_000_000]);
+            $card->update(['image_path' => $processed->path, 'image_thumb_path' => $processed->thumbPath]);
+        } elseif ($url !== '') {
+            $processed = app(RemoteImageImporter::class)->store($url, 'cards/manual/'.$card->id, 'detail.card_image_url');
+            $card->update(['image_source_url' => $url, 'image_path' => $processed->path, 'image_thumb_path' => $processed->thumbPath]);
+        }
     }
 
     public function stock(Request $request, Product $product, InventoryService $inventory): RedirectResponse

@@ -56,6 +56,8 @@ class StoreProductRequest extends FormRequest
             'detail' => ['required', 'array'],
             'images' => ['sometimes', 'array', 'max:10'],
             'images.*' => ['file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'product_image_url' => ['nullable', 'url', 'max:2048'],
+            'card_image' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'deck_cards' => ['sometimes', 'array', 'max:200'],
             'deck_cards.*.card_id' => ['required_with:deck_cards', 'integer', 'exists:cards,id'],
             'deck_cards.*.card_printing_id' => ['nullable', 'integer', 'exists:card_printings,id'],
@@ -74,6 +76,7 @@ class StoreProductRequest extends FormRequest
                 'archetype_id' => ['nullable', 'integer', 'exists:archetypes,id'],
                 'new_archetype_name' => ['nullable', 'string', 'max:255'],
                 'ygoprodeck_token' => ['nullable', 'uuid'],
+                'card_image_url' => ['nullable', 'url', 'max:2048'],
             ],
             'deck' => ['format' => ['nullable', 'string', 'max:50'], 'deck_description' => ['nullable', 'string']],
             'set' => ['card_set_id' => ['required', 'integer', 'exists:card_sets,id'], 'includes_full_set' => ['boolean'], 'notes' => ['nullable', 'string']],
@@ -136,7 +139,7 @@ class StoreProductRequest extends FormRequest
             }
         }
         $data['detail'] = $detail;
-        unset($data['price'], $data['original_price'], $data['images']);
+        unset($data['price'], $data['original_price'], $data['images'], $data['product_image_url'], $data['card_image']);
 
         return $data;
     }
