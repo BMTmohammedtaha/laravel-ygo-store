@@ -1,6 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
 import AddToCartButton from '@/components/store/add-to-cart-button';
+import RarityBadge from '@/components/store/rarity-badge';
 import StorefrontLayout from '@/layouts/storefront-layout';
 import { formatAmount } from '@/lib/format';
 
@@ -492,24 +493,11 @@ export default function ProductsIndex({
                                                     ? `${product.stock_quantity} in stock`
                                                     : 'Out of stock'}
                                             </p>
-                                            {catalog === 'singles' && product.condition && (
-                                                <p className="mt-1 text-xs text-muted-foreground">
-                                                    Condition: {product.condition}
-                                                </p>
-                                            )}
-                                            {catalog !== 'singles' &&
-                                                (product.condition || product.rarity) && (
-                                                    <p className="mt-1 text-xs text-muted-foreground">
-                                                        {product.condition}
-                                                        {product.rarity
-                                                            ? ` · ${product.rarity}`
-                                                            : ''}
-                                                    </p>
-                                                )}
-                                            {catalog === 'singles' && product.rarity && (
-                                                <p className="mt-1 text-xs text-muted-foreground">
-                                                    Rarity: {product.rarity}
-                                                </p>
+                                            {(product.condition || product.rarity) && (
+                                                <div className="mt-1 flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                                                    <span>{product.condition}</span>
+                                                    <RarityBadge rarity={product.rarity} className="size-7" />
+                                                </div>
                                             )}
                                         </div>
                                     </Link>

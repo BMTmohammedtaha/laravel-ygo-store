@@ -1,5 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
+import RarityBadge from '@/components/store/rarity-badge';
 
 type Option = {
     id: number;
@@ -570,7 +571,7 @@ export default function ProductFormPage(props: Props) {
                                                 {ygoStage.image_path && <img src={`/storage/${ygoStage.image_thumb_path || ygoStage.image_path}`} alt={`${ygoStage.name} card artwork`} className="h-24 w-16 rounded border object-cover" />}
                                                 <div className="min-w-48 flex-1 text-sm">
                                                     <p className="font-medium">Selected: {ygoStage.name}</p>
-                                                    <p className="text-muted-foreground">{ygoStage.printing.set_name} · {ygoStage.printing.set_code} · {ygoStage.printing.rarity} · {ygoStage.printing.language} · {ygoStage.printing.edition.replaceAll('_', ' ')}</p>
+                                                    <p className="flex items-center gap-2 text-muted-foreground">{ygoStage.printing.set_name} · {ygoStage.printing.set_code} <RarityBadge rarity={ygoStage.printing.rarity} /> · {ygoStage.printing.language} · {ygoStage.printing.edition.replaceAll('_', ' ')}</p>
                                                     {ygoStage.local_card_exists && <p className="mt-2 rounded bg-amber-100 p-2 text-amber-950">This card already exists in your catalog. You can still add a different condition, language, or edition.</p>}
                                                     {ygoStage.local_listings.length > 0 && <ul className="mt-2 list-inside list-disc text-xs text-muted-foreground">{ygoStage.local_listings.map((item, index) => <li key={`${item.set_code}-${index}`}>{item.set_code} · {item.language} · {item.edition.replaceAll('_', ' ')} · {item.conditions.join(', ') || 'No listings'}</li>)}</ul>}
                                                 </div>
@@ -609,7 +610,7 @@ export default function ProductFormPage(props: Props) {
                                 <label className="text-sm">
                                     {ygoStage ? 'Card printing from API' : 'Card printing'}
                                     {ygoStage ? (
-                                        <p className="mt-1 rounded-md border bg-muted/30 px-3 py-2">{ygoStage.printing.set_code} · {ygoStage.printing.set_name} · {ygoStage.printing.rarity}</p>
+                                        <p className="mt-1 flex items-center gap-2 rounded-md border bg-muted/30 px-3 py-2">{ygoStage.printing.set_code} · {ygoStage.printing.set_name} <RarityBadge rarity={ygoStage.printing.rarity} /></p>
                                     ) : (
                                         <select required={!form.data.detail.ygoprodeck_token} value={String(form.data.detail.card_printing_id ?? '')} onChange={(event) => updateDetail('card_printing_id', event.target.value ? Number(event.target.value) : null)} className="mt-1 block w-full rounded-md border bg-background px-3 py-2">
                                             <option value="">Choose printing</option>

@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import AddToCartButton from '@/components/store/add-to-cart-button';
+import RarityBadge from '@/components/store/rarity-badge';
 import WishlistButton from '@/components/store/wishlist-button';
 import StorefrontLayout from '@/layouts/storefront-layout';
 import { formatAmount } from '@/lib/format';
@@ -57,10 +58,10 @@ export default function ProductShow({
                 <div className="grid gap-8 lg:grid-cols-[1.05fr_0.95fr]">
                     <section>
                         <div className="overflow-hidden rounded-3xl border bg-muted">
-                            {primary ? (
+                            {primary?.path || product.image_path ? (
                                 <img
-                                    src={`/storage/${primary.path}`}
-                                    alt={primary.alt || product.name}
+                                    src={`/storage/${primary?.path ?? product.image_path}`}
+                                    alt={primary?.alt || product.name}
                                     className="aspect-square w-full object-contain"
                                 />
                             ) : (
@@ -217,7 +218,9 @@ function DetailView({ type, detail }: { type: string; detail: Detail }) {
                             <p className="text-xs text-muted-foreground">
                                 {String(label)}
                             </p>
-                            <p className="mt-1 font-medium">{String(value)}</p>
+                            <p className="mt-1 font-medium">
+                                {label === 'Rarity' ? <RarityBadge rarity={String(value)} /> : String(value)}
+                            </p>
                         </div>
                     ))}
                 {typeof card?.slug === 'string' && (

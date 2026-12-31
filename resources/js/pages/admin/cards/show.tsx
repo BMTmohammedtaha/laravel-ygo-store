@@ -1,5 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { FormEvent } from 'react';
+import RarityBadge from '@/components/store/rarity-badge';
 
 type Printing = {
     id: number;
@@ -129,7 +130,7 @@ export default function CardShow({
                                             {printing.card_number}
                                         </td>
                                         <td className="p-2">
-                                            {printing.rarity}
+                                            <RarityBadge rarity={printing.rarity} />
                                         </td>
                                         <td className="p-2">
                                             {printing.language}
