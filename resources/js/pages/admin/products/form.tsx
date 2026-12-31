@@ -1,0 +1,1000 @@
+import { Head, Link, router, useForm } from '@inertiajs/react';
+import { FormEvent, useState } from 'react';
+
+type Option = {
+    id: number;
+    name: string;
+    code?: string;
+    abbreviation?: string;
+};
+type Printing = { id: number; label: string; card_id: number };
+type ProductData = {
+    id: number;
+    ulid: string;
+    type: string;
+    name: string;
+    slug: string;
+    sku: string;
+    category_id: number | null;
+    short_description: string | null;
+    description: string | null;
+    price_cents: number;
+    original_price_cents: number | null;
+    stock_quantity: number;
+    low_stock_threshold: number | null;
+    status: string;
+    is_featured: boolean;
+    weight_grams: number | null;
+    meta_title: string | null;
+    meta_description: string | null;
+    detail: Record<string, string | number | boolean | null>;
+    deck_cards: DeckRow[];
+    lot_items: LotRow[];
+    images: ImageRow[];
+};
+type DeckRow = {
+    card_id: number;
+    card_printing_id: number | null;
+    zone: string;
+    quantity: number;
+};
+type LotRow = { card_id: number | null; description: string; quantity: number };
+type ImageRow = {
+    id: number;
+    path: string;
+    thumb_path: string | null;
+    alt: string | null;
+    sort_order: number;
+    is_primary: boolean;
+};
+type ProductForm = {
+    type: string;
+    name: string;
+    slug: string;
+    sku: string;
+    category_id: number | '';
+    short_description: string;
+    description: string;
+    price: string;
+    original_price: string;
+    initial_stock: number;
+    low_stock_threshold: number | '';
+    status: string;
+    is_featured: boolean;
+    weight_grams: number | '';
+    meta_title: string;
+    meta_description: string;
+    detail: Record<string, string | number | boolean | null>;
+    deck_cards: DeckRow[];
+    lot_items: LotRow[];
+    images: File[];
+};
+type Props = {
+    mode: 'create' | 'edit';
+    product: ProductData | null;
+    types: Record<string, string>;
+    statuses: Record<string, string>;
+    categories: Option[];
+    printings: Printing[];
+    conditions: Option[];
+    sets: Option[];
+    languages: Option[];
+};
+
+const emptyForm: ProductForm = {
+    type: 'single',
+    name: '',
+    slug: '',
+    sku: '',
+    category_id: '',
+    short_description: '',
+    description: '',
+    price: '',
+    original_price: '',
+    initial_stock: 0,
+    low_stock_threshold: '',
+    status: 'draft',
+    is_featured: false,
+    weight_grams: '',
+    meta_title: '',
+    meta_description: '',
+    detail: {},
+    deck_cards: [],
+    lot_items: [],
+    images: [],
+};
+
+export default function ProductFormPage(props: Props) {
+    const product = props.product;
+    const form = useForm<ProductForm>(
+        product
+            ? {
+                  ...emptyForm,
+                  type: product.type,
+                  name: product.name,
+                  slug: product.slug,
+                  sku: product.sku,
+                  category_id: product.category_id ?? '',
+                  short_description: product.short_description ?? '',
+                  description: product.description ?? '',
+                  price: (product.price_cents / 100).toFixed(2),
+                  original_price:
+                      product.original_price_cents === null
+                          ? ''
+                          : (product.original_price_cents / 100).toFixed(2),
+                  initial_stock: 0,
+                  low_stock_threshold: product.low_stock_threshold ?? '',
+                  status: product.status,
+                  is_featured: product.is_featured,
+                  weight_grams: product.weight_grams ?? '',
+                  meta_title: product.meta_title ?? '',
+                  meta_description: product.meta_description ?? '',
+                  detail: product.detail,
+                  deck_cards: product.deck_cards,
+                  lot_items: product.lot_items,
+              }
+            : emptyForm,
+    );
+    const [files, setFiles] = useState<File[]>([]);
+    const updateDetail = (
+        key: string,
+        value: string | number | boolean | null,
+    ) => form.setData('detail', { ...form.data.detail, [key]: value });
+    const submit = (event: FormEvent) => {
+        event.preventDefault();
+        form.transform((data) => ({ ...data, images: files }));
+        if (props.mode === 'create')
+            form.post('/admin/products', { forceFormData: true });
+        else
+            form.put(`/admin/products/${product?.ulid}`, {
+                forceFormData: true,
+            });
+    };
+    const field = (
+        name: keyof ProductForm,
+        label: string,
+        type = 'text',
+        required = false,
+    ) => (
+        <label className="block text-sm font-medium">
+            {label}
+            {required && <span aria-hidden="true"> *</span>}
+            <input
+                required={required}
+                type={type}
+                value={(() => {
+                    const value = form.data[name];
+                    return typeof value === 'string' ||
+                        typeof value === 'number'
+                        ? String(value)
+                        : '';
+                })()}
+                onChange={(event) =>
+                    form.setData(
+                        name,
+                        type === 'checkbox'
+                            ? (event.target.checked as never)
+                            : (event.target.value as never),
+                    )
+                }
+                className="mt-1 block w-full rounded-md border bg-background px-3 py-2 font-normal"
+            />
+            {form.errors[name] && (
+                <span className="mt-1 block text-xs text-destructive">
+                    {String(form.errors[name])}
+                </span>
+            )}
+        </label>
+    );
+
+    return (
+        <>
+            <Head
+                title={
+                    props.mode === 'create'
+                        ? 'Add product'
+                        : `Edit ${product?.name}`
+                }
+            />
+            <main className="mx-auto w-full max-w-5xl space-y-6">
+                <div>
+                    <Link
+                        href="/admin/products"
+                        className="text-sm text-muted-foreground hover:underline"
+                    >
+                        ← Products
+                    </Link>
+                    <h1 className="mt-2 text-2xl font-semibold">
+                        {props.mode === 'create'
+                            ? 'Add product'
+                            : 'Edit product'}
+                    </h1>
+                </div>
+                <form onSubmit={submit} className="space-y-6">
+                    <section className="space-y-4 rounded-lg border p-5">
+                        <h2 className="font-semibold">Listing details</h2>
+                        <div className="grid gap-4 sm:grid-cols-2">
+                            <label className="text-sm font-medium">
+                                Product type
+                                <select
+                                    disabled={props.mode === 'edit'}
+                                    value={form.data.type}
+                                    onChange={(event) =>
+                                        form.setData('type', event.target.value)
+                                    }
+                                    className="mt-1 block w-full rounded-md border bg-background px-3 py-2"
+                                >
+                                    {Object.entries(props.types).map(
+                                        ([value, label]) => (
+                                            <option key={value} value={value}>
+                                                {label}
+                                            </option>
+                                        ),
+                                    )}
+                                </select>
+                            </label>
+                            {field('name', 'Name', 'text', true)}
+                            {field('sku', 'SKU', 'text', true)}
+                            {field('slug', 'Slug')}
+                            <label className="text-sm font-medium">
+                                Category
+                                <select
+                                    value={form.data.category_id}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'category_id',
+                                            event.target.value
+                                                ? Number(event.target.value)
+                                                : '',
+                                        )
+                                    }
+                                    className="mt-1 block w-full rounded-md border bg-background px-3 py-2"
+                                >
+                                    <option value="">No category</option>
+                                    {props.categories.map((item) => (
+                                        <option key={item.id} value={item.id}>
+                                            {item.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+                            {field('price', 'Price', 'number', true)}
+                            {field(
+                                'original_price',
+                                'Original price',
+                                'number',
+                            )}
+                            {props.mode === 'create' ? (
+                                field(
+                                    'initial_stock',
+                                    'Initial stock',
+                                    'number',
+                                )
+                            ) : (
+                                <p className="self-end text-sm text-muted-foreground">
+                                    Current stock: {product?.stock_quantity}.
+                                    Adjust stock from the product detail page.
+                                </p>
+                            )}
+                            {field(
+                                'low_stock_threshold',
+                                'Low stock threshold',
+                                'number',
+                            )}
+                            {field('weight_grams', 'Weight in grams', 'number')}
+                            <label className="text-sm font-medium">
+                                Status
+                                <select
+                                    value={form.data.status}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'status',
+                                            event.target.value,
+                                        )
+                                    }
+                                    className="mt-1 block w-full rounded-md border bg-background px-3 py-2"
+                                >
+                                    {Object.entries(props.statuses).map(
+                                        ([value, label]) => (
+                                            <option key={value} value={value}>
+                                                {label}
+                                            </option>
+                                        ),
+                                    )}
+                                </select>
+                            </label>
+                            <label className="flex items-center gap-2 self-end pb-2 text-sm">
+                                <input
+                                    type="checkbox"
+                                    checked={form.data.is_featured}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'is_featured',
+                                            event.target.checked,
+                                        )
+                                    }
+                                />{' '}
+                                Featured product
+                            </label>
+                        </div>
+                        {field('short_description', 'Short description')}
+                        <label className="block text-sm font-medium">
+                            Description
+                            <textarea
+                                rows={5}
+                                value={form.data.description}
+                                onChange={(event) =>
+                                    form.setData(
+                                        'description',
+                                        event.target.value,
+                                    )
+                                }
+                                className="mt-1 block w-full rounded-md border bg-background px-3 py-2 font-normal"
+                            />
+                        </label>
+                    </section>
+                    <section className="space-y-4 rounded-lg border p-5">
+                        <h2 className="font-semibold">
+                            {props.types[form.data.type]} details
+                        </h2>
+                        {form.data.type === 'single' && (
+                            <div className="grid gap-4 sm:grid-cols-2">
+                                <label className="text-sm">
+                                    Card printing
+                                    <select
+                                        required
+                                        value={String(
+                                            form.data.detail.card_printing_id ??
+                                                '',
+                                        )}
+                                        onChange={(event) =>
+                                            updateDetail(
+                                                'card_printing_id',
+                                                Number(event.target.value),
+                                            )
+                                        }
+                                        className="mt-1 block w-full rounded-md border bg-background px-3 py-2"
+                                    >
+                                        <option value="">
+                                            Choose printing
+                                        </option>
+                                        {props.printings.map((item) => (
+                                            <option
+                                                key={item.id}
+                                                value={item.id}
+                                            >
+                                                {item.label}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </label>
+                                <OptionSelect
+                                    label="Condition"
+                                    value={form.data.detail.condition_id}
+                                    options={props.conditions}
+                                    onChange={(value) =>
+                                        updateDetail('condition_id', value)
+                                    }
+                                />
+                            </div>
+                        )}
+                        {form.data.type === 'deck' && (
+                            <>
+                                <label className="block text-sm">
+                                    Format
+                                    <input
+                                        value={String(
+                                            form.data.detail.format ?? '',
+                                        )}
+                                        onChange={(event) =>
+                                            updateDetail(
+                                                'format',
+                                                event.target.value,
+                                            )
+                                        }
+                                        className="mt-1 block w-full rounded-md border bg-background px-3 py-2"
+                                    />
+                                </label>
+                                <DeckBuilder
+                                    rows={form.data.deck_cards}
+                                    printings={props.printings}
+                                    onChange={(rows) =>
+                                        form.setData('deck_cards', rows)
+                                    }
+                                />
+                            </>
+                        )}
+                        {form.data.type === 'set' && (
+                            <div className="grid gap-4 sm:grid-cols-2">
+                                <OptionSelect
+                                    label="Card set"
+                                    value={form.data.detail.card_set_id}
+                                    options={props.sets}
+                                    onChange={(value) =>
+                                        updateDetail('card_set_id', value)
+                                    }
+                                />
+                                <label className="flex items-center gap-2 text-sm">
+                                    <input
+                                        type="checkbox"
+                                        checked={Boolean(
+                                            form.data.detail
+                                                .includes_full_set ?? true,
+                                        )}
+                                        onChange={(event) =>
+                                            updateDetail(
+                                                'includes_full_set',
+                                                event.target.checked,
+                                            )
+                                        }
+                                    />{' '}
+                                    Includes full set
+                                </label>
+                            </div>
+                        )}
+                        {form.data.type === 'sealed' && (
+                            <div className="grid gap-4 sm:grid-cols-2">
+                                <OptionSelect
+                                    label="Card set"
+                                    value={form.data.detail.card_set_id}
+                                    options={props.sets}
+                                    onChange={(value) =>
+                                        updateDetail('card_set_id', value)
+                                    }
+                                    allowEmpty
+                                />
+                                <OptionSelect
+                                    label="Language"
+                                    value={form.data.detail.language_id}
+                                    options={props.languages}
+                                    onChange={(value) =>
+                                        updateDetail('language_id', value)
+                                    }
+                                />
+                                <EnumSelect
+                                    label="Sealed type"
+                                    value={form.data.detail.sealed_type}
+                                    values={[
+                                        'booster_box',
+                                        'booster_pack',
+                                        'tin',
+                                        'structure_deck',
+                                        'special_edition',
+                                        'other',
+                                    ]}
+                                    onChange={(value) =>
+                                        updateDetail('sealed_type', value)
+                                    }
+                                />
+                                <EnumSelect
+                                    label="Edition"
+                                    value={form.data.detail.edition}
+                                    values={[
+                                        'first_edition',
+                                        'unlimited',
+                                        'limited',
+                                    ]}
+                                    onChange={(value) =>
+                                        updateDetail('edition', value)
+                                    }
+                                />
+                                {detailInput(
+                                    'release_date',
+                                    'Release date',
+                                    form.data.detail,
+                                    updateDetail,
+                                    'date',
+                                )}
+                                {detailInput(
+                                    'manufacturer',
+                                    'Manufacturer',
+                                    form.data.detail,
+                                    updateDetail,
+                                )}
+                            </div>
+                        )}
+                        {form.data.type === 'lot' && (
+                            <>
+                                <div className="grid gap-4 sm:grid-cols-2">
+                                    {detailInput(
+                                        'card_count',
+                                        'Card count',
+                                        form.data.detail,
+                                        updateDetail,
+                                        'number',
+                                    )}
+                                    <OptionSelect
+                                        label="Condition"
+                                        value={form.data.detail.condition_id}
+                                        options={props.conditions}
+                                        onChange={(value) =>
+                                            updateDetail('condition_id', value)
+                                        }
+                                        allowEmpty
+                                    />
+                                    <OptionSelect
+                                        label="Language"
+                                        value={form.data.detail.language_id}
+                                        options={props.languages}
+                                        onChange={(value) =>
+                                            updateDetail('language_id', value)
+                                        }
+                                        allowEmpty
+                                    />
+                                </div>
+                                <label className="block text-sm">
+                                    Composition description
+                                    <textarea
+                                        value={String(
+                                            form.data.detail
+                                                .composition_description ?? '',
+                                        )}
+                                        onChange={(event) =>
+                                            updateDetail(
+                                                'composition_description',
+                                                event.target.value,
+                                            )
+                                        }
+                                        className="mt-1 block w-full rounded-md border bg-background px-3 py-2"
+                                    />
+                                </label>
+                                <LotBuilder
+                                    rows={form.data.lot_items}
+                                    onChange={(rows) =>
+                                        form.setData('lot_items', rows)
+                                    }
+                                />
+                            </>
+                        )}
+                        {form.data.type === 'accessory' && (
+                            <div className="grid gap-4 sm:grid-cols-2">
+                                <EnumSelect
+                                    label="Accessory type"
+                                    value={form.data.detail.accessory_type}
+                                    values={[
+                                        'playmat',
+                                        'sleeves',
+                                        'deck_box',
+                                        'binder',
+                                        'dice',
+                                        'other',
+                                    ]}
+                                    onChange={(value) =>
+                                        updateDetail('accessory_type', value)
+                                    }
+                                />
+                                {['brand', 'model', 'color', 'dimensions'].map(
+                                    (key) =>
+                                        detailInput(
+                                            key,
+                                            key.replace('_', ' '),
+                                            form.data.detail,
+                                            updateDetail,
+                                        ),
+                                )}
+                            </div>
+                        )}
+                        {form.errors.detail && (
+                            <p className="text-sm text-destructive">
+                                {form.errors.detail}
+                            </p>
+                        )}
+                    </section>
+                    <section className="space-y-4 rounded-lg border p-5">
+                        <h2 className="font-semibold">Images</h2>
+                        <label className="block text-sm">
+                            Upload images
+                            <input
+                                type="file"
+                                accept="image/jpeg,image/png,image/webp"
+                                multiple
+                                onChange={(event) =>
+                                    setFiles(
+                                        Array.from(event.target.files ?? []),
+                                    )
+                                }
+                                className="mt-2 block w-full text-sm"
+                            />
+                        </label>
+                        {props.mode === 'edit' && product?.images.length ? (
+                            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                                {product.images.map((image) => (
+                                    <div
+                                        className="rounded border p-2"
+                                        key={image.id}
+                                    >
+                                        <img
+                                            src={`/storage/${image.thumb_path ?? image.path}`}
+                                            alt={image.alt ?? product.name}
+                                            className="aspect-square w-full object-cover"
+                                        />
+                                        <p className="mt-1 text-xs">
+                                            {image.is_primary
+                                                ? 'Primary'
+                                                : `Order ${image.sort_order + 1}`}
+                                        </p>
+                                        <label className="mt-2 block text-xs">
+                                            Alt text
+                                            <input
+                                                aria-label={`Alt text for image ${image.id}`}
+                                                defaultValue={image.alt ?? ''}
+                                                maxLength={255}
+                                                onBlur={(event) =>
+                                                    router.patch(
+                                                        `/admin/products/${product.ulid}/images/${image.id}`,
+                                                        {
+                                                            alt: event
+                                                                .currentTarget
+                                                                .value,
+                                                        },
+                                                        {
+                                                            preserveScroll: true,
+                                                        },
+                                                    )
+                                                }
+                                                className="mt-1 w-full rounded border bg-background px-2 py-1"
+                                            />
+                                        </label>
+                                        {!image.is_primary && (
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    router.patch(
+                                                        `/admin/products/${product.ulid}/images/${image.id}`,
+                                                        { is_primary: true },
+                                                        {
+                                                            preserveScroll: true,
+                                                        },
+                                                    )
+                                                }
+                                                className="mt-2 text-xs underline"
+                                            >
+                                                Set primary
+                                            </button>
+                                        )}
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                window.confirm(
+                                                    'Delete this image?',
+                                                ) &&
+                                                router.delete(
+                                                    `/admin/products/${product.ulid}/images/${image.id}`,
+                                                )
+                                            }
+                                            className="mt-1 text-xs underline"
+                                        >
+                                            Delete image
+                                        </button>
+                                    </div>
+                                ))}
+                            </div>
+                        ) : null}
+                    </section>
+                    <section className="space-y-4 rounded-lg border p-5">
+                        <h2 className="font-semibold">Search metadata</h2>
+                        <div className="grid gap-4 sm:grid-cols-2">
+                            {field('meta_title', 'Meta title')}
+                            {field('meta_description', 'Meta description')}
+                        </div>
+                    </section>
+                    {Object.keys(form.errors).length > 0 && (
+                        <p role="alert" className="text-sm text-destructive">
+                            Review the highlighted fields and try again.
+                        </p>
+                    )}
+                    <div className="flex justify-end gap-3">
+                        <Link
+                            href="/admin/products"
+                            className="rounded-md border px-4 py-2 text-sm"
+                        >
+                            Cancel
+                        </Link>
+                        <button
+                            disabled={form.processing}
+                            className="rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-50"
+                        >
+                            {form.processing ? 'Saving…' : 'Save product'}
+                        </button>
+                    </div>
+                </form>
+            </main>
+        </>
+    );
+}
+
+function OptionSelect({
+    label,
+    value,
+    options,
+    onChange,
+    allowEmpty = false,
+}: {
+    label: string;
+    value: string | number | boolean | null | undefined;
+    options: Option[];
+    onChange: (value: number | null) => void;
+    allowEmpty?: boolean;
+}) {
+    return (
+        <label className="text-sm">
+            {label}
+            <select
+                required={!allowEmpty}
+                value={String(value ?? '')}
+                onChange={(event) =>
+                    onChange(
+                        event.target.value ? Number(event.target.value) : null,
+                    )
+                }
+                className="mt-1 block w-full rounded-md border bg-background px-3 py-2"
+            >
+                <option value="">{allowEmpty ? 'None' : 'Choose one'}</option>
+                {options.map((item) => (
+                    <option key={item.id} value={item.id}>
+                        {item.name}
+                        {item.code ? ` · ${item.code}` : ''}
+                    </option>
+                ))}
+            </select>
+        </label>
+    );
+}
+function EnumSelect({
+    label,
+    value,
+    values,
+    onChange,
+}: {
+    label: string;
+    value: string | number | boolean | null | undefined;
+    values: string[];
+    onChange: (value: string) => void;
+}) {
+    return (
+        <label className="text-sm">
+            {label}
+            <select
+                required
+                value={String(value ?? '')}
+                onChange={(event) => onChange(event.target.value)}
+                className="mt-1 block w-full rounded-md border bg-background px-3 py-2"
+            >
+                <option value="">Choose one</option>
+                {values.map((option) => (
+                    <option key={option} value={option}>
+                        {option.replaceAll('_', ' ')}
+                    </option>
+                ))}
+            </select>
+        </label>
+    );
+}
+function detailInput(
+    key: string,
+    label: string,
+    data: Record<string, string | number | boolean | null>,
+    update: (key: string, value: string | number | boolean | null) => void,
+    type = 'text',
+) {
+    return (
+        <label className="text-sm capitalize">
+            {label}
+            <input
+                type={type}
+                value={String(data[key] ?? '')}
+                onChange={(event) =>
+                    update(
+                        key,
+                        type === 'number'
+                            ? Number(event.target.value)
+                            : event.target.value,
+                    )
+                }
+                className="mt-1 block w-full rounded-md border bg-background px-3 py-2"
+            />
+        </label>
+    );
+}
+function DeckBuilder({
+    rows,
+    printings,
+    onChange,
+}: {
+    rows: DeckRow[];
+    printings: Printing[];
+    onChange: (rows: DeckRow[]) => void;
+}) {
+    const add = () =>
+        onChange([
+            ...rows,
+            {
+                card_id: printings[0]?.card_id ?? 0,
+                card_printing_id: printings[0]?.id ?? null,
+                zone: 'main',
+                quantity: 1,
+            },
+        ]);
+    return (
+        <div className="space-y-3">
+            <div className="flex items-center justify-between">
+                <h3 className="text-sm font-medium">
+                    Deck cards ({rows.length})
+                </h3>
+                <button
+                    type="button"
+                    onClick={add}
+                    className="rounded border px-3 py-1 text-sm"
+                >
+                    Add card
+                </button>
+            </div>
+            {rows.map((row, index) => (
+                <div
+                    key={index}
+                    className="grid gap-2 rounded border p-3 sm:grid-cols-[1fr_100px_90px_auto]"
+                >
+                    <select
+                        value={row.card_printing_id ?? ''}
+                        onChange={(event) => {
+                            const printing = printings.find(
+                                (item) =>
+                                    item.id === Number(event.target.value),
+                            );
+                            onChange(
+                                rows.map((item, i) =>
+                                    i === index
+                                        ? {
+                                              ...item,
+                                              card_printing_id:
+                                                  printing?.id ?? null,
+                                              card_id:
+                                                  printing?.card_id ??
+                                                  item.card_id,
+                                          }
+                                        : item,
+                                ),
+                            );
+                        }}
+                        className="rounded border bg-background px-2 py-2"
+                    >
+                        <option value="">Choose card/printing</option>
+                        {printings.map((item) => (
+                            <option key={item.id} value={item.id}>
+                                {item.label}
+                            </option>
+                        ))}
+                    </select>
+                    <select
+                        value={row.zone}
+                        onChange={(event) =>
+                            onChange(
+                                rows.map((item, i) =>
+                                    i === index
+                                        ? { ...item, zone: event.target.value }
+                                        : item,
+                                ),
+                            )
+                        }
+                        className="rounded border bg-background px-2 py-2"
+                    >
+                        <option value="main">Main</option>
+                        <option value="extra">Extra</option>
+                        <option value="side">Side</option>
+                    </select>
+                    <input
+                        type="number"
+                        min="1"
+                        max="99"
+                        value={row.quantity}
+                        onChange={(event) =>
+                            onChange(
+                                rows.map((item, i) =>
+                                    i === index
+                                        ? {
+                                              ...item,
+                                              quantity: Number(
+                                                  event.target.value,
+                                              ),
+                                          }
+                                        : item,
+                                ),
+                            )
+                        }
+                        className="rounded border bg-background px-2 py-2"
+                    />
+                    <button
+                        type="button"
+                        onClick={() =>
+                            onChange(rows.filter((_, i) => i !== index))
+                        }
+                        className="text-sm underline"
+                    >
+                        Remove
+                    </button>
+                </div>
+            ))}
+        </div>
+    );
+}
+function LotBuilder({
+    rows,
+    onChange,
+}: {
+    rows: LotRow[];
+    onChange: (rows: LotRow[]) => void;
+}) {
+    return (
+        <div className="space-y-2">
+            <div className="flex items-center justify-between">
+                <h3 className="text-sm font-medium">Lot contents</h3>
+                <button
+                    type="button"
+                    onClick={() =>
+                        onChange([
+                            ...rows,
+                            { card_id: null, description: '', quantity: 1 },
+                        ])
+                    }
+                    className="rounded border px-3 py-1 text-sm"
+                >
+                    Add item
+                </button>
+            </div>
+            {rows.map((row, index) => (
+                <div
+                    className="grid gap-2 sm:grid-cols-[1fr_100px_auto]"
+                    key={index}
+                >
+                    <input
+                        placeholder="Description"
+                        value={row.description}
+                        onChange={(event) =>
+                            onChange(
+                                rows.map((item, i) =>
+                                    i === index
+                                        ? {
+                                              ...item,
+                                              description: event.target.value,
+                                          }
+                                        : item,
+                                ),
+                            )
+                        }
+                        className="rounded border bg-background px-3 py-2"
+                    />
+                    <input
+                        aria-label="Quantity"
+                        type="number"
+                        min="1"
+                        value={row.quantity}
+                        onChange={(event) =>
+                            onChange(
+                                rows.map((item, i) =>
+                                    i === index
+                                        ? {
+                                              ...item,
+                                              quantity: Number(
+                                                  event.target.value,
+                                              ),
+                                          }
+                                        : item,
+                                ),
+                            )
+                        }
+                        className="rounded border bg-background px-3 py-2"
+                    />
+                    <button
+                        type="button"
+                        onClick={() =>
+                            onChange(rows.filter((_, i) => i !== index))
+                        }
+                        className="text-sm underline"
+                    >
+                        Remove
+                    </button>
+                </div>
+            ))}
+        </div>
+    );
+}

@@ -1,0 +1,182 @@
+import { Head, router, useForm } from '@inertiajs/react';
+import { FormEvent } from 'react';
+type SetRow = {
+    id: number;
+    name: string;
+    slug: string;
+    code: string;
+    release_date: string | null;
+    description: string | null;
+    total_cards: number;
+    is_active: boolean;
+    printings_count: number;
+};
+type FormData = {
+    id: number | null;
+    name: string;
+    slug: string;
+    code: string;
+    release_date: string;
+    description: string;
+    total_cards: number;
+    is_active: boolean;
+};
+const blank: FormData = {
+    id: null,
+    name: '',
+    slug: '',
+    code: '',
+    release_date: '',
+    description: '',
+    total_cards: 0,
+    is_active: true,
+};
+export default function CardSetsIndex({
+    sets,
+}: {
+    sets: {
+        data: SetRow[];
+        links: { url: string | null; label: string; active: boolean }[];
+    };
+}) {
+    return (
+        <>
+            <Head title="Card sets" />
+            <main className="space-y-5">
+                <header>
+                    <h1 className="text-2xl font-semibold">Card sets</h1>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                        Manage set identities and release information.
+                    </p>
+                </header>
+                <SetForm initial={blank} />
+                <div className="overflow-x-auto rounded-lg border">
+                    <table className="w-full min-w-[760px] text-left text-sm">
+                        <thead className="bg-muted/50">
+                            <tr>
+                                <th className="p-3">Set</th>
+                                <th className="p-3">Code</th>
+                                <th className="p-3">Release</th>
+                                <th className="p-3">Cards</th>
+                                <th className="p-3">Printings</th>
+                                <th className="p-3"></th>
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y">
+                            {sets.data.map((set) => (
+                                <tr key={set.id}>
+                                    <td className="p-3">
+                                        <SetForm
+                                            initial={{
+                                                ...set,
+                                                id: set.id,
+                                                release_date:
+                                                    set.release_date?.slice(
+                                                        0,
+                                                        10,
+                                                    ) ?? '',
+                                                description:
+                                                    set.description ?? '',
+                                            }}
+                                        />
+                                    </td>
+                                    <td className="p-3">{set.code}</td>
+                                    <td className="p-3">
+                                        {set.release_date ?? '—'}
+                                    </td>
+                                    <td className="p-3">{set.total_cards}</td>
+                                    <td className="p-3">
+                                        {set.printings_count}
+                                    </td>
+                                    <td className="p-3">
+                                        <button
+                                            className="text-destructive underline"
+                                            onClick={() =>
+                                                window.confirm(
+                                                    'Delete this set?',
+                                                ) &&
+                                                router.delete(
+                                                    `/admin/card-sets/${set.slug}`,
+                                                )
+                                            }
+                                        >
+                                            Delete
+                                        </button>
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                    {sets.data.length === 0 && (
+                        <p className="p-8 text-center text-sm text-muted-foreground">
+                            No card sets yet.
+                        </p>
+                    )}
+                </div>
+                <nav className="flex gap-1">
+                    {sets.links.map((link, index) => (
+                        <button
+                            key={index}
+                            disabled={!link.url}
+                            onClick={() => link.url && router.visit(link.url)}
+                            dangerouslySetInnerHTML={{ __html: link.label }}
+                            className={`rounded border px-3 py-1 text-sm ${link.active ? 'bg-primary text-primary-foreground' : ''}`}
+                        />
+                    ))}
+                </nav>
+            </main>
+        </>
+    );
+}
+function SetForm({ initial }: { initial: FormData }) {
+    const form = useForm<FormData>(initial);
+    const submit = (event: FormEvent) => {
+        event.preventDefault();
+        if (form.data.id) form.put(`/admin/card-sets/${form.data.slug}`);
+        else form.post('/admin/card-sets');
+    };
+    return (
+        <form
+            onSubmit={submit}
+            className={
+                initial.id
+                    ? 'grid gap-2 lg:grid-cols-5'
+                    : 'grid gap-3 rounded-lg border p-4 sm:grid-cols-2 lg:grid-cols-5'
+            }
+        >
+            {(
+                ['name', 'code', 'slug', 'release_date', 'total_cards'] as const
+            ).map((key) => (
+                <label key={key} className="text-xs capitalize">
+                    {key.replace('_', ' ')}
+                    <input
+                        type={
+                            key === 'release_date'
+                                ? 'date'
+                                : key === 'total_cards'
+                                  ? 'number'
+                                  : 'text'
+                        }
+                        value={String(form.data[key] ?? '')}
+                        onChange={(event) =>
+                            form.setData(
+                                key,
+                                key === 'total_cards'
+                                    ? Number(event.target.value)
+                                    : (event.target.value as never),
+                            )
+                        }
+                        required={key === 'name' || key === 'code'}
+                        className="mt-1 w-full rounded border bg-background px-2 py-2 text-sm"
+                    />
+                </label>
+            ))}
+            <button
+                disabled={form.processing}
+                className="rounded bg-primary px-3 py-2 text-sm text-primary-foreground"
+            >
+                {initial.id ? 'Save' : 'Add set'}
+            </button>
+        </form>
+    );
+}

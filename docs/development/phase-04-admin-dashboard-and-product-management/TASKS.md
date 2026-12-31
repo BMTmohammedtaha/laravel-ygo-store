@@ -1,6 +1,6 @@
 # Phase 04 — Tasks
 
-Status: Not started (blocked by Phase 03 approval).
+Status: In progress (core admin workflows implemented; acceptance gaps are recorded in TESTING.md).
 Legend: `[x]` complete · `[ ]` pending · `[~]` in progress · `[-]` deferred.
 
 ## A. Schema & services
@@ -84,3 +84,11 @@ Legend: `[x]` complete · `[ ]` pending · `[~]` in progress · `[-]` deferred.
 - [ ] Existing tests + full suite, lint, PHPStan, TS/build checks pass
 - [ ] Update docs (`TECHNICAL_NOTES.md`, `TESTING.md`, `DATABASE_DESIGN.md`, `PROGRESS.md`);
       completion report; wait for approval
+
+## Implementation snapshot (2026-12-31)
+
+Implemented: admin dashboard and permission-filtered shell; product CRUD, type details, image
+upload/delete, inventory adjustment and ledger, archive/restore, bulk actions, CSV import/export;
+card/printing/set/reference management; card CSV/JSON imports; import tracking and activity logs.
+The remaining `[ ]` / `[~]` items above need additional UI coverage or automated acceptance tests
+before this phase can be marked complete.

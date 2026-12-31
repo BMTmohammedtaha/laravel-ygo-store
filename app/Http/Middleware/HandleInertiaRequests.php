@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Services\Content\StoreSettingService;
+use App\Support\PermissionCatalog;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 use Throwable;
@@ -44,6 +45,9 @@ class HandleInertiaRequests extends Middleware
             'name' => config('app.name'),
             'auth' => [
                 'user' => $user,
+                'permissions' => $user === null ? [] : collect(PermissionCatalog::all())
+                    ->map(fn (array $definition, string $permission): bool => $user->can($permission))
+                    ->all(),
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'currentTeam' => fn () => $user?->currentTeam ? $user->toUserTeam($user->currentTeam) : null,

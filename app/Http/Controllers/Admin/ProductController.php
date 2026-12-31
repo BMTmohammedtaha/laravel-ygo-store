@@ -1,0 +1,231 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Actions\Products\ArchiveProduct;
+use App\Actions\Products\CreateProduct;
+use App\Actions\Products\RestoreProduct;
+use App\Actions\Products\UpdateProduct;
+use App\Enums\InventoryMovementType;
+use App\Enums\ProductStatus;
+use App\Enums\ProductType;
+use App\Exceptions\InsufficientStockException;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\StoreProductRequest;
+use App\Http\Requests\Admin\UpdateProductRequest;
+use App\Models\CardCondition;
+use App\Models\CardPrinting;
+use App\Models\CardSet;
+use App\Models\Language;
+use App\Models\Product;
+use App\Models\ProductCategory;
+use App\Services\ActivityLogger;
+use App\Services\Content\StoreSettingService;
+use App\Services\Inventory\InventoryService;
+use App\Services\Products\ProductExport;
+use App\Services\Products\ProductImageService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response as InertiaResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+class ProductController extends Controller
+{
+    public function index(Request $request): InertiaResponse
+    {
+        $query = Product::query()->with('category')->withCount('images');
+        if ($request->boolean('archived')) {
+            $query->onlyTrashed();
+        }
+        if ($request->filled('type')) {
+            $query->where('type', $request->string('type'));
+        }
+        if ($request->filled('status') && ! in_array($request->input('status'), ['out_of_stock', 'low_stock'], true)) {
+            $query->where('status', $request->string('status'));
+        }
+        if ($request->input('status') === 'out_of_stock') {
+            $query->where('stock_quantity', 0);
+        }
+        if ($request->input('status') === 'low_stock') {
+            $threshold = (int) app(StoreSettingService::class)->get('inventory.low_stock_threshold', 3);
+            $query->where('stock_quantity', '>', 0)->whereRaw('stock_quantity <= COALESCE(low_stock_threshold, ?)', [$threshold]);
+        }
+        if ($request->filled('category_id')) {
+            $query->where('category_id', $request->integer('category_id'));
+        }
+        if ($request->boolean('featured')) {
+            $query->where('is_featured', true);
+        }
+        if ($request->filled('search')) {
+            $query->search((string) $request->input('search'));
+        }
+        $sort = in_array($request->input('sort'), ['name', 'sku', 'price_cents', 'stock_quantity', 'created_at'], true) ? $request->input('sort') : 'created_at';
+        $products = $query->orderBy($sort, $sort === 'created_at' ? 'desc' : 'asc')->paginate(20)->withQueryString();
+
+        return Inertia::render('admin/products/index', [
+            'products' => $products->through(fn (Product $product): array => [
+                'id' => $product->id, 'ulid' => $product->ulid, 'name' => $product->name, 'sku' => $product->sku,
+                'type' => $product->type->value, 'status' => $product->status->value, 'price_cents' => $product->price_cents,
+                'stock_quantity' => $product->stock_quantity, 'availability' => $product->availability()->value,
+                'category' => $product->category?->name, 'images_count' => $product->images_count,
+                'deleted_at' => $product->deleted_at?->toIso8601String(),
+            ]),
+            'filters' => $request->only(['type', 'status', 'category_id', 'featured', 'search', 'sort', 'archived']),
+            'types' => ProductType::options(),
+            'categories' => ProductCategory::query()->orderBy('name')->get(['id', 'name']),
+        ]);
+    }
+
+    public function create(): InertiaResponse
+    {
+        return Inertia::render('admin/products/form', ['mode' => 'create', 'product' => null] + $this->formOptions());
+    }
+
+    public function store(StoreProductRequest $request, CreateProduct $create, ProductImageService $images): RedirectResponse
+    {
+        $product = $create->handle($request->productData(), $request->user());
+        $files = array_values($request->file('images', []));
+        if ($files !== []) {
+            $images->storeMany($product, $files);
+        }
+
+        return to_route('admin.products.show', $product)->with('success', 'Product created.');
+    }
+
+    public function show(Product $product): InertiaResponse
+    {
+        $product->loadPresentationData()->load('inventoryMovements.user');
+
+        return Inertia::render('admin/products/show', [
+            'product' => $this->serializeProduct($product),
+            'movements' => $product->inventoryMovements()->latest('id')->limit(20)->get()->map(fn ($movement): array => [
+                'id' => $movement->id, 'type' => $movement->type->value, 'delta' => $movement->quantity_delta,
+                'before' => $movement->quantity_before, 'after' => $movement->quantity_after, 'reason' => $movement->reason,
+                'created_at' => $movement->created_at?->toIso8601String(), 'user' => $movement->user?->name,
+            ]),
+        ]);
+    }
+
+    public function edit(Product $product): InertiaResponse
+    {
+        $product->loadPresentationData();
+
+        return Inertia::render('admin/products/form', ['mode' => 'edit', 'product' => $this->serializeProduct($product)] + $this->formOptions());
+    }
+
+    public function update(UpdateProductRequest $request, Product $product, UpdateProduct $update, ProductImageService $images): RedirectResponse
+    {
+        $updated = $update->handle($product, $request->productData());
+        $files = array_values($request->file('images', []));
+        if ($files !== []) {
+            $images->storeMany($updated, $files);
+        }
+
+        return to_route('admin.products.show', $updated)->with('success', 'Product updated.');
+    }
+
+    public function destroy(Product $product, ArchiveProduct $archive): RedirectResponse
+    {
+        $archive->handle($product);
+
+        return to_route('admin.products.index')->with('success', 'Product archived.');
+    }
+
+    public function restore(string $product, RestoreProduct $restore): RedirectResponse
+    {
+        $record = Product::withTrashed()->where('ulid', $product)->firstOrFail();
+        $restore->handle($record);
+
+        return to_route('admin.products.show', $record)->with('success', 'Product restored.');
+    }
+
+    public function stock(Request $request, Product $product, InventoryService $inventory): RedirectResponse
+    {
+        $data = $request->validate(['delta' => ['required', 'integer', 'between:-1000000,1000000', 'not_in:0'], 'reason' => ['required', 'string', 'max:255']]);
+        try {
+            $inventory->adjust($product, (int) $data['delta'], InventoryMovementType::Adjustment, $data['reason'], null, $request->user());
+        } catch (InsufficientStockException $exception) {
+            throw ValidationException::withMessages(['delta' => $exception->getMessage()]);
+        }
+        app(ActivityLogger::class)->log('product.stock_adjusted', 'Stock adjusted', $product, ['delta' => (int) $data['delta'], 'reason' => $data['reason']]);
+
+        return back()->with('success', 'Stock updated.');
+    }
+
+    public function bulk(Request $request, ArchiveProduct $archive): RedirectResponse
+    {
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1', 'max:200'], 'ids.*' => ['integer', 'distinct', 'exists:products,id'],
+            'action' => ['required', Rule::in(['activate', 'draft', 'archive', 'change_category', 'adjust_price'])],
+            'category_id' => ['required_if:action,change_category', 'nullable', 'exists:product_categories,id'],
+            'adjustment_type' => ['required_if:action,adjust_price', Rule::in(['fixed', 'percent'])],
+            'adjustment_value' => ['required_if:action,adjust_price', 'numeric', 'min:0', 'max:1000000'],
+            'direction' => ['required_if:action,adjust_price', Rule::in(['increase', 'decrease'])],
+        ]);
+        $products = Product::query()->whereIn('id', $data['ids'])->get();
+        DB::transaction(function () use ($products, $data, $archive): void {
+            foreach ($products as $product) {
+                match ((string) $data['action']) {
+                    'activate' => $product->update(['status' => ProductStatus::Active]),
+                    'draft' => $product->update(['status' => ProductStatus::Draft]),
+                    'archive' => $archive->handle($product),
+                    'change_category' => $product->update(['category_id' => $data['category_id']]),
+                    'adjust_price' => $this->adjustPrice($product, $data),
+                    default => null,
+                };
+            }
+        });
+        app(ActivityLogger::class)->log('product.bulk_updated', 'Bulk product update', null, ['action' => $data['action'], 'count' => $products->count()]);
+
+        return back()->with('success', $products->count().' products updated.');
+    }
+
+    public function export(ProductExport $export): StreamedResponse
+    {
+        return $export->response();
+    }
+
+    /** @return array<string, mixed> */
+    private function formOptions(): array
+    {
+        return [
+            'types' => ProductType::options(),
+            'statuses' => ProductStatus::options(),
+            'categories' => ProductCategory::query()->orderBy('name')->get(['id', 'name']),
+            'printings' => CardPrinting::query()->with(['card', 'set', 'rarity', 'language'])->latest('id')->limit(500)->get()->map(fn ($p): array => ['id' => $p->id, 'label' => $p->card->name.' · '.$p->set->code.' '.$p->card_number.' · '.$p->rarity->name.' · '.$p->language->code, 'card_id' => $p->card_id]),
+            'conditions' => CardCondition::query()->orderBy('sort_order')->get(['id', 'name', 'abbreviation']),
+            'sets' => CardSet::query()->orderBy('name')->get(['id', 'name', 'code']),
+            'languages' => Language::query()->where('is_active', true)->orderBy('sort_order')->get(['id', 'name', 'code']),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function serializeProduct(Product $product): array
+    {
+        return [
+            'id' => $product->id, 'ulid' => $product->ulid, 'type' => $product->type->value, 'name' => $product->name,
+            'slug' => $product->slug, 'sku' => $product->sku, 'category_id' => $product->category_id,
+            'short_description' => $product->short_description, 'description' => $product->description,
+            'price_cents' => $product->price_cents, 'original_price_cents' => $product->original_price_cents,
+            'stock_quantity' => $product->stock_quantity, 'low_stock_threshold' => $product->low_stock_threshold,
+            'status' => $product->status->value, 'is_featured' => $product->is_featured,
+            'weight_grams' => $product->weight_grams, 'meta_title' => $product->meta_title, 'meta_description' => $product->meta_description,
+            'detail' => $product->resolveDetail()?->toArray() ?? [], 'deck_cards' => $product->deck?->deckCards->map(fn ($row): array => ['card_id' => $row->card_id, 'card_printing_id' => $row->card_printing_id, 'zone' => $row->zone->value, 'quantity' => $row->quantity])->all() ?? [],
+            'lot_items' => $product->lotItems->map(fn ($row): array => ['card_id' => $row->card_id, 'description' => $row->description, 'quantity' => $row->quantity])->all(),
+            'images' => $product->images->map(fn ($image): array => ['id' => $image->id, 'path' => $image->path, 'thumb_path' => $image->thumb_path, 'alt' => $image->alt, 'sort_order' => $image->sort_order, 'is_primary' => $image->is_primary])->all(),
+        ];
+    }
+
+    /** @param array<string, mixed> $data */
+    private function adjustPrice(Product $product, array $data): void
+    {
+        $amount = (float) $data['adjustment_value'];
+        $change = $data['adjustment_type'] === 'percent' ? (int) round($product->price_cents * $amount / 100) : (int) round($amount * 100);
+        $product->price_cents = max(0, $product->price_cents + ($data['direction'] === 'decrease' ? -$change : $change));
+        $product->save();
+    }
+}

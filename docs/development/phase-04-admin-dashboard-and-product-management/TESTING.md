@@ -1,5 +1,21 @@
 # Phase 04 — Testing & Acceptance
 
+## Implementation verification (2026-12-31)
+
+- `composer test`: pass — 147 tests, 803 assertions; includes product creation for all six types,
+  type immutability, inventory movement, archive/restore, access control, and reference deletion.
+- `npm run types:check`: pass.
+- `npm run check`: pass — 117 files formatted, 111 linted.
+- `npm run build`: pass. Vite reports the existing optional `fontaine` warning and an app chunk
+  over 500 kB.
+- `composer test` runs Pint and PHPStan; Pint passes and PHPStan reports 0 errors.
+
+The implementation covers the primary Phase 04 flows, but this suite does not yet exercise every
+acceptance bullet below. Manual browser checks, full image lifecycle tests, import/export row
+fixtures, card/printing CRUD edge cases, and per-permission route matrix coverage remain open.
+The card and product management screens also have narrower editing controls than the planned
+full image/printing workflows. Keep Phase 04 in progress until those gaps are closed.
+
 ## Automated Tests (Feature unless noted)
 
 ### Access control

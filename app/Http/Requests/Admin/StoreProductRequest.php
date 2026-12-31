@@ -1,0 +1,143 @@
+<?php
+
+namespace App\Http\Requests\Admin;
+
+use App\Enums\ProductType;
+use App\Models\CardPrinting;
+use App\Models\Product;
+use App\Models\ProductSingleDetail;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
+
+class StoreProductRequest extends FormRequest
+{
+    protected function prepareForValidation(): void
+    {
+        $this->merge([
+            'price_cents' => $this->toCents($this->input('price')),
+            'original_price_cents' => $this->filled('original_price') ? $this->toCents($this->input('original_price')) : null,
+        ]);
+    }
+
+    public function authorize(): bool
+    {
+        return $this->user()?->can('products.manage') ?? false;
+    }
+
+    /** @return array<string, array<int, mixed>> */
+    public function rules(): array
+    {
+        $type = $this->input('type');
+        $rules = [
+            'type' => ['required', Rule::enum(ProductType::class)],
+            'name' => ['required', 'string', 'max:255'],
+            'slug' => ['nullable', 'string', 'max:255', 'unique:products,slug'],
+            'sku' => ['required', 'string', 'max:64', 'unique:products,sku'],
+            'category_id' => ['nullable', 'integer', 'exists:product_categories,id'],
+            'short_description' => ['nullable', 'string', 'max:500'],
+            'description' => ['nullable', 'string'],
+            'price' => ['required', 'regex:/^\d{1,12}(\.\d{1,2})?$/'],
+            'price_cents' => ['required', 'integer', 'min:0'],
+            'original_price' => ['nullable', 'regex:/^\d{1,12}(\.\d{1,2})?$/'],
+            'original_price_cents' => ['nullable', 'integer', 'min:0'],
+            'initial_stock' => ['nullable', 'integer', 'min:0'],
+            'low_stock_threshold' => ['nullable', 'integer', 'min:0'],
+            'status' => ['required', Rule::in(['draft', 'active', 'pending_purchase', 'archived'])],
+            'is_featured' => ['boolean'],
+            'weight_grams' => ['nullable', 'integer', 'min:0'],
+            'meta_title' => ['nullable', 'string', 'max:255'],
+            'meta_description' => ['nullable', 'string', 'max:500'],
+            'detail' => ['required', 'array'],
+            'images' => ['sometimes', 'array', 'max:10'],
+            'images.*' => ['file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'deck_cards' => ['sometimes', 'array', 'max:200'],
+            'deck_cards.*.card_id' => ['required_with:deck_cards', 'integer', 'exists:cards,id'],
+            'deck_cards.*.card_printing_id' => ['nullable', 'integer', 'exists:card_printings,id'],
+            'deck_cards.*.zone' => ['required_with:deck_cards', Rule::in(['main', 'extra', 'side'])],
+            'deck_cards.*.quantity' => ['required_with:deck_cards', 'integer', 'between:1,99'],
+            'lot_items' => ['sometimes', 'array', 'max:500'],
+            'lot_items.*.card_id' => ['nullable', 'integer', 'exists:cards,id'],
+            'lot_items.*.description' => ['nullable', 'string', 'max:255'],
+            'lot_items.*.quantity' => ['required_with:lot_items', 'integer', 'between:1,99999'],
+        ];
+
+        foreach (match ($type) {
+            'single' => ['card_printing_id' => ['required', 'integer', 'exists:card_printings,id'], 'condition_id' => ['required', 'integer', 'exists:card_conditions,id']],
+            'deck' => ['format' => ['nullable', 'string', 'max:50'], 'deck_description' => ['nullable', 'string']],
+            'set' => ['card_set_id' => ['required', 'integer', 'exists:card_sets,id'], 'includes_full_set' => ['boolean'], 'notes' => ['nullable', 'string']],
+            'sealed' => ['card_set_id' => ['nullable', 'integer', 'exists:card_sets,id'], 'sealed_type' => ['required', Rule::in(['booster_box', 'booster_pack', 'tin', 'structure_deck', 'special_edition', 'other'])], 'language_id' => ['required', 'integer', 'exists:languages,id'], 'edition' => ['required', Rule::in(['first_edition', 'unlimited', 'limited'])], 'release_date' => ['nullable', 'date'], 'manufacturer' => ['nullable', 'string', 'max:255']],
+            'lot' => ['card_count' => ['nullable', 'integer', 'min:0'], 'composition_description' => ['nullable', 'string'], 'condition_id' => ['nullable', 'integer', 'exists:card_conditions,id'], 'language_id' => ['nullable', 'integer', 'exists:languages,id']],
+            'accessory' => ['accessory_type' => ['required', Rule::in(['playmat', 'sleeves', 'deck_box', 'binder', 'dice', 'other'])], 'brand' => ['nullable', 'string', 'max:255'], 'model' => ['nullable', 'string', 'max:255'], 'color' => ['nullable', 'string', 'max:50'], 'dimensions' => ['nullable', 'string', 'max:100']],
+            default => [],
+        } as $key => $rule) {
+            $rules['detail.'.$key] = $rule;
+        }
+
+        return $rules;
+    }
+
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator): void {
+            $type = $this->input('type');
+            $detail = (array) $this->input('detail', []);
+            if ($type === 'single' && isset($detail['card_printing_id'], $detail['condition_id'])) {
+                $duplicateQuery = ProductSingleDetail::query()
+                    ->where('card_printing_id', $detail['card_printing_id'])
+                    ->where('condition_id', $detail['condition_id']);
+                $product = $this->route('product');
+                if ($product instanceof Product) {
+                    $duplicateQuery->where('product_id', '!=', $product->id);
+                }
+                if ($duplicateQuery->exists()) {
+                    $validator->errors()->add('detail.condition_id', 'A listing already exists for this printing and condition.');
+                }
+            }
+            foreach ((array) $this->input('deck_cards', []) as $index => $row) {
+                if (isset($row['card_printing_id'], $row['card_id']) && ! CardPrinting::query()->whereKey($row['card_printing_id'])->where('card_id', $row['card_id'])->exists()) {
+                    $validator->errors()->add("deck_cards.$index.card_printing_id", 'The printing must belong to the selected card.');
+                }
+            }
+            foreach ((array) $this->input('lot_items', []) as $index => $row) {
+                if (empty($row['card_id']) && trim((string) ($row['description'] ?? '')) === '') {
+                    $validator->errors()->add("lot_items.$index.description", 'Enter a card or a description for each lot item.');
+                }
+            }
+        });
+    }
+
+    /** @return array<string, mixed> */
+    public function productData(): array
+    {
+        $data = $this->validated();
+        $detailKeys = array_keys($this->rules());
+        $detail = [];
+        foreach ($detailKeys as $key) {
+            if (str_starts_with($key, 'detail.')) {
+                $name = substr($key, 7);
+                if (array_key_exists($name, $data['detail'] ?? [])) {
+                    $detail[$name] = $data['detail'][$name];
+                }
+            }
+        }
+        $data['detail'] = $detail;
+        unset($data['price'], $data['original_price'], $data['images']);
+
+        return $data;
+    }
+
+    private function toCents(mixed $value): ?int
+    {
+        if (! is_string($value) && ! is_int($value)) {
+            return null;
+        }
+        $parts = explode('.', (string) $value, 2);
+        if (! ctype_digit($parts[0])) {
+            return null;
+        }
+        $fraction = str_pad($parts[1] ?? '', 2, '0');
+
+        return ((int) $parts[0] * 100) + (int) substr($fraction, 0, 2);
+    }
+}

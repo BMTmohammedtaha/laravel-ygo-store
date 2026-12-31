@@ -1,0 +1,66 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\CardSet;
+use App\Services\ActivityLogger;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class CardSetController extends Controller
+{
+    public function index(): Response
+    {
+        return Inertia::render('admin/card-sets/index', ['sets' => CardSet::query()->withCount('printings')->orderByDesc('release_date')->paginate(25)]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $set = CardSet::query()->create($this->rules($request));
+        app(ActivityLogger::class)->log('card_set.created', 'Card set created', $set);
+
+        return back()->with('success', 'Card set created.');
+    }
+
+    public function update(Request $request, CardSet $cardSet): RedirectResponse
+    {
+        $cardSet->update($this->rules($request, $cardSet));
+        app(ActivityLogger::class)->log('card_set.updated', 'Card set updated', $cardSet);
+
+        return back()->with('success', 'Card set updated.');
+    }
+
+    public function destroy(CardSet $cardSet): RedirectResponse
+    {
+        if ($cardSet->printings()->exists() || DB::table('product_set_details')->where('card_set_id', $cardSet->id)->exists() || DB::table('sealed_product_details')->where('card_set_id', $cardSet->id)->exists()) {
+            throw ValidationException::withMessages(['set' => 'This set is referenced by a printing or product and cannot be deleted.']);
+        }
+        $cardSet->delete();
+        app(ActivityLogger::class)->log('card_set.deleted', 'Card set deleted', $cardSet);
+
+        return back()->with('success', 'Card set deleted.');
+    }
+
+    /** @return array<string, mixed> */
+    private function rules(Request $request, ?CardSet $set = null): array
+    {
+        $id = $set?->id;
+
+        return $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'slug' => ['nullable', 'string', 'max:255', Rule::unique('card_sets', 'slug')->ignore($id)],
+            'code' => ['required', 'string', 'max:20', Rule::unique('card_sets', 'code')->ignore($id)],
+            'release_date' => ['nullable', 'date'],
+            'description' => ['nullable', 'string'],
+            'total_cards' => ['nullable', 'integer', 'min:0', 'max:65535'],
+            'is_active' => ['boolean'],
+            'image_path' => ['nullable', 'string', 'max:255'],
+        ]);
+    }
+}

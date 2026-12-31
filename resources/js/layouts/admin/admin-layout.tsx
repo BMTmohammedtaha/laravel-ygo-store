@@ -1,5 +1,12 @@
 import { Link, usePage } from '@inertiajs/react';
-import { LayoutDashboard, ShoppingBag } from 'lucide-react';
+import {
+    Boxes,
+    Languages,
+    LayoutDashboard,
+    LibraryBig,
+    ShoppingBag,
+    Tags,
+} from 'lucide-react';
 import AppLogoIcon from '@/components/app-logo-icon';
 import { StoreBreadcrumbs } from '@/components/store/breadcrumbs';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -32,11 +39,25 @@ export const adminNav: { label: string; items: NavItem[] }[] = [
         label: 'Overview',
         items: [
             { title: 'Dashboard', href: dashboard(), icon: LayoutDashboard },
+            { title: 'Products', href: '/admin/products', icon: Boxes },
         ],
     },
     {
         label: 'Orders',
         items: [{ title: 'Orders', href: ordersIndex(), icon: ShoppingBag }],
+    },
+    {
+        label: 'Catalog data',
+        items: [
+            { title: 'Cards', href: '/admin/cards', icon: LibraryBig },
+            { title: 'Card sets', href: '/admin/card-sets', icon: LibraryBig },
+            { title: 'Categories', href: '/admin/categories', icon: Tags },
+            {
+                title: 'Reference data',
+                href: '/admin/archetypes',
+                icon: Languages,
+            },
+        ],
     },
 ];
 
@@ -52,6 +73,30 @@ export default function AdminLayout({
     navGroups = adminNav,
 }: AdminLayoutProps) {
     const { auth, store, sidebarOpen } = usePage().props;
+    const permissions = auth.permissions ?? {};
+    const visibleNavGroups = navGroups
+        .map((group) => ({
+            ...group,
+            items: group.items.filter((item) => {
+                if (item.title === 'Dashboard')
+                    return permissions['dashboard.view'] === true;
+                if (item.title === 'Orders')
+                    return permissions['orders.view'] === true;
+                if (item.title === 'Products')
+                    return permissions['products.view'] === true;
+                if (
+                    [
+                        'Cards',
+                        'Card sets',
+                        'Categories',
+                        'Reference data',
+                    ].includes(item.title)
+                )
+                    return permissions['cards.manage'] === true;
+                return false;
+            }),
+        }))
+        .filter((group) => group.items.length > 0);
     const { isCurrentOrParentUrl } = useCurrentUrl();
     const getInitials = useInitials();
 
@@ -81,7 +126,7 @@ export default function AdminLayout({
                 </SidebarHeader>
 
                 <SidebarContent>
-                    {navGroups.map((group) => (
+                    {visibleNavGroups.map((group) => (
                         <SidebarGroup key={group.label}>
                             <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
                             <SidebarMenu>

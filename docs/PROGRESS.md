@@ -1,7 +1,7 @@
 # Progress Tracker
 
-> Last updated: 2026-12-31 (Phase 03 implementation and automated acceptance checks pass)
-> Current phase: **Phase 03 — database and product catalog complete; MySQL portability check pending**
+> Last updated: 2026-12-31 (Phase 04 core implementation and automated checks pass)
+> Current phase: **Phase 04 — admin dashboard and product management in progress; acceptance gaps pending**
 > Store feature phases remain unstarted; see §1 for the ad-hoc slice.
 
 ## 1. Status Snapshot
@@ -11,10 +11,10 @@
 | Discovery completed | Yes — full project inspection, baseline checks, risk list |
 | Architecture / DB / roadmap / ADRs | Approved by owner 2026-12-30; O-01…O-07 resolved (`docs/DECISIONS.md`) |
 | Phase docs | All 13 folders × 4 docs complete (52 files) |
-| Application code changes | Phase 00 baseline remediation, ad-hoc pending-purchase lifecycle slice (ADR-024), Phase 01/02 foundations, and Phase 03 catalog/inventory foundation |
+| Application code changes | Phase 00 baseline remediation, ad-hoc pending-purchase lifecycle slice (ADR-024), Phase 01/02 foundations, Phase 03 catalog/inventory foundation, and Phase 04 core admin management |
 | Ad-hoc feature | **Implemented** — purchase holds card/product as `pending_purchase` and hides them publicly until admin approve/cancel; approve decrements stock, cancel restores |
 | Roadmap approval | **Approved** (2026-12-30) |
-| Test suite | **Pass** — 143 tests, 756 assertions |
+| Test suite | **Pass** — 147 tests, 803 assertions |
 | Static checks | **Pass** — Pint, Larastan level 7 (0 errors), `tsc --noEmit`, `vp check` |
 | Frontend deps installed | Yes — 236 packages; `package-lock.json` created |
 | Frontend build | **Pass** — `public/build/manifest.json` present (needs network to `fonts.bunny.net` on fresh builds) |
@@ -30,7 +30,7 @@
 | 01 | Foundation and Design System | In progress | Implementation and automated checks pass; manual contrast/browser review pending |
 | 02 | Authentication and User Management | In progress | RBAC, admin bootstrap, redirects and auth branding implemented; automated gates pass; browser smoke pending |
 | 03 | Database and Product Catalog | Complete | Reference models, product detail schema, inventory ledger/service, WebP processor and seeders; automated checks pass; MySQL portability check not run |
-| 04 | Admin Dashboard and Product Management | Not started | Includes `/admin` landing for admins (O-05) |
+| 04 | Admin Dashboard and Product Management | In progress | Dashboard, catalog/card/reference CRUD, imports, inventory and bulk workflows implemented; deeper acceptance and browser checks remain |
 | 05 | Public Storefront | Not started | Includes legal draft templates (O-07) |
 | 06 | Shopping Cart and Wishlist | Not started | |
 | 07 | Checkout and Orders | Not started | |
@@ -89,13 +89,14 @@ Status vocabulary: `Not started`, `In progress`, `Blocked`, `Awaiting approval`,
 
 ## 7. Next Action
 
-1. Run the Phase 03 migrations against MySQL when a local service is available.
-2. Continue Phase 04 admin dashboard and product management when requested.
+1. Complete Phase 04 image lifecycle, card/printing editing, and authorization/import acceptance coverage; run browser checks.
+2. Run the Phase 03/04 migrations against MySQL when a local service is available.
 
 ## 8. Change Log
 
 | Date | Change |
 |---|---|
+| 2026-12-31 | Phase 04 core implementation: admin dashboard and RBAC shell, product/card/reference management, inventory ledger actions, bulk actions, CSV product import/export, CSV/JSON card import, import tracking, and activity logs. 147 tests + 803 assertions; PHP and frontend checks pass. Browser and detailed edge-case acceptance coverage remain open. |
 | 2026-12-31 | Phase 03 implementation: additive detail-table migration, product detail models/factory states, unique slugs and enum options, inventory locking/ledger protections, image processing, reference/demo seeders and tests. 143 tests + 756 assertions; PHP and frontend checks pass. MySQL portability check remains outstanding. |
 | 2026-12-31 | Phase 02 implementation: global roles/permissions, admin authorization, store user fields, customer registration role, safe admin bootstrap command, storefront Fortify redirects, and store-branded auth shell. Full suite passes (133 tests, 699 assertions); frontend and PHP checks pass. Browser smoke checks remain. |
 | 2026-12-31 | Phase 01 implementation: settings foundation, typed money helpers, shared Inertia store props, error handling, brand tokens, layout shells and reusable store components. Frontend build/type/lint, PHP lint/PHPStan and full test suite pass. Manual visual checks remain. |

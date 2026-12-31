@@ -7,8 +7,14 @@ use App\Enums\SealedType;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
-/** @property int $product_id */
+/**
+ * @property int $product_id
+ * @property SealedType $sealed_type
+ * @property CardEdition $edition
+ * @property Carbon|null $release_date
+ */
 #[Fillable(['product_id', 'card_set_id', 'sealed_type', 'language_id', 'edition', 'release_date', 'manufacturer'])]
 class SealedProductDetail extends Model
 {

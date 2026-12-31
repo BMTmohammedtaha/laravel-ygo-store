@@ -7,7 +7,10 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** @property int $product_id */
+/**
+ * @property int $product_id
+ * @property AccessoryType $accessory_type
+ */
 #[Fillable(['product_id', 'accessory_type', 'brand', 'model', 'color', 'dimensions'])]
 class AccessoryDetail extends Model
 {
