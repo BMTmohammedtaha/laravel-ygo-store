@@ -52,8 +52,8 @@ class StorefrontController extends Controller
 
             if ($sections->isEmpty()) {
                 $sections = collect([
-                    ['id' => 'featured', 'type' => 'featured_products', 'title' => 'Featured products', 'subtitle' => null, 'items' => $this->productRows(Product::query()->visible()->where('is_featured', true)->orderByDesc('stock_quantity')->limit(8)->get())],
-                    ['id' => 'new', 'type' => 'new_arrivals', 'title' => 'New arrivals', 'subtitle' => null, 'items' => $this->productRows(Product::query()->visible()->latest()->limit(8)->get())],
+                    ['id' => 'featured', 'type' => 'featured_products', 'title' => 'Featured products', 'subtitle' => null, 'items' => $this->productRows(Product::query()->visible()->with($this->productRelations())->where('is_featured', true)->orderByDesc('stock_quantity')->limit(8)->get())],
+                    ['id' => 'new', 'type' => 'new_arrivals', 'title' => 'New arrivals', 'subtitle' => null, 'items' => $this->productRows(Product::query()->visible()->with($this->productRelations())->latest()->limit(8)->get())],
                     ['id' => 'categories', 'type' => 'category_nav', 'title' => 'Shop by category', 'subtitle' => null, 'items' => $this->categories()],
                 ]);
             }
@@ -333,10 +333,10 @@ class StorefrontController extends Controller
         $limit = min(max((int) ($config['limit'] ?? 8), 1), 24);
 
         return match ($section->type->value) {
-            'featured_products' => $this->productRows(Product::query()->visible()->where('is_featured', true)->orderByDesc('stock_quantity')->limit($limit)->get()),
-            'new_arrivals' => $this->productRows(Product::query()->visible()->latest()->limit($limit)->get()),
-            'sealed_promotions' => $this->productRows(Product::query()->visible()->where('type', ProductType::Sealed)->orderByDesc('is_featured')->latest()->limit($limit)->get()),
-            'accessories' => $this->productRows(Product::query()->visible()->where('type', ProductType::Accessory)->latest()->limit($limit)->get()),
+            'featured_products' => $this->productRows(Product::query()->visible()->with($this->productRelations())->where('is_featured', true)->orderByDesc('stock_quantity')->limit($limit)->get()),
+            'new_arrivals' => $this->productRows(Product::query()->visible()->with($this->productRelations())->latest()->limit($limit)->get()),
+            'sealed_promotions' => $this->productRows(Product::query()->visible()->with($this->productRelations())->where('type', ProductType::Sealed)->orderByDesc('is_featured')->latest()->limit($limit)->get()),
+            'accessories' => $this->productRows(Product::query()->visible()->with($this->productRelations())->where('type', ProductType::Accessory)->latest()->limit($limit)->get()),
             'custom_products' => $this->customProducts(is_array($config['product_ids'] ?? null) ? $config['product_ids'] : [], $limit),
             'popular_cards' => Card::query()->visible()->withCount(['printings as listings_count' => fn ($query) => $query->whereHas('singleDetail.product', fn ($products) => $products->where('status', 'active')->where('stock_quantity', '>', 0))])->orderByDesc('listings_count')->limit($limit)->get()->map(fn (Card $card): array => ['id' => $card->id, 'name' => $card->name, 'url' => '/cards/'.$card->slug, 'image_path' => $card->image_path, 'count' => $card->listings_count])->values()->all(),
             'featured_sets' => CardSet::query()->where('is_active', true)->withCount('cards')->orderByDesc('release_date')->limit($limit)->get()->map(fn (CardSet $set): array => ['id' => $set->id, 'name' => $set->name, 'code' => $set->code, 'image_path' => $set->image_path, 'count' => $set->cards_count, 'url' => '/advanced-search?card_set='.$set->id])->values()->all(),

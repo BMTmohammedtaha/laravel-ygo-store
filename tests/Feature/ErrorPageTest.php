@@ -76,7 +76,7 @@ class ErrorPageTest extends TestCase
             throw new RuntimeException('Super secret database failure');
         });
 
-        config(['app.debug' => false]);
+        config(['app.debug' => false, 'logging.default' => 'null']);
         app()->detectEnvironment(fn () => 'production');
 
         $response = $this->get($uri);

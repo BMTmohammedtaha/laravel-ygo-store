@@ -6,6 +6,8 @@ use App\Enums\TeamRole;
 use App\Models\Team;
 use App\Models\TeamInvitation;
 use App\Models\User;
+use Illuminate\Console\Scheduling\CallbackEvent;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -37,7 +39,12 @@ class PruneExpiredTeamInvitationsTest extends TestCase
             'invited_by' => $owner->id,
         ]);
 
-        $this->artisan('schedule:run')->assertSuccessful();
+        $event = collect(app(Schedule::class)->events())->first(
+            fn ($event): bool => $event instanceof CallbackEvent && $event->description === 'Delete expired team invitations',
+        );
+
+        $this->assertNotNull($event);
+        $event->run(app());
 
         $this->assertDatabaseMissing('team_invitations', [
             'id' => $expiredInvitation->id,
