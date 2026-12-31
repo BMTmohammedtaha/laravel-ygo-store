@@ -1,4 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
+import AddToCartButton from '@/components/store/add-to-cart-button';
 import StorefrontLayout from '@/layouts/storefront-layout';
 type Product = {
     id: number;
@@ -6,6 +7,8 @@ type Product = {
     ulid: string;
     price_cents: number;
     image_path: string | null;
+    stock_quantity: number;
+    is_purchasable: boolean;
 };
 type Card = { name: string; slug: string; image_path: string | null };
 type Set = { id: number; name: string; code: string; slug: string };
@@ -71,32 +74,39 @@ export default function Search({
                         <h2 className="text-xl font-semibold">Products</h2>
                         <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                             {products.map((product) => (
-                                <Link
+                                <article
                                     key={product.id}
-                                    href={`/products/${product.ulid}`}
                                     className="overflow-hidden rounded-xl border"
                                 >
-                                    {product.image_path ? (
-                                        <img
-                                            src={`/storage/${product.image_path}`}
-                                            alt={product.name}
-                                            className="aspect-square w-full object-cover"
+                                    <Link href={`/products/${product.ulid}`}>
+                                        {product.image_path ? (
+                                            <img
+                                                src={`/storage/${product.image_path}`}
+                                                alt={product.name}
+                                                className="aspect-square w-full object-cover"
+                                            />
+                                        ) : (
+                                            <div className="aspect-square bg-muted" />
+                                        )}
+                                        <div className="p-3">
+                                            <p className="text-sm font-medium">
+                                                {product.name}
+                                            </p>
+                                            <p className="mt-2 text-sm font-semibold">
+                                                $
+                                                {(
+                                                    product.price_cents / 100
+                                                ).toFixed(2)}
+                                            </p>
+                                        </div>
+                                    </Link>
+                                    <div className="px-3 pb-3">
+                                        <AddToCartButton
+                                            product={product}
+                                            compact
                                         />
-                                    ) : (
-                                        <div className="aspect-square bg-muted" />
-                                    )}
-                                    <div className="p-3">
-                                        <p className="text-sm font-medium">
-                                            {product.name}
-                                        </p>
-                                        <p className="mt-2 text-sm font-semibold">
-                                            $
-                                            {(
-                                                product.price_cents / 100
-                                            ).toFixed(2)}
-                                        </p>
                                     </div>
-                                </Link>
+                                </article>
                             ))}
                         </div>
                     </section>

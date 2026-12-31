@@ -1,4 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
+import AddToCartButton from '@/components/store/add-to-cart-button';
 import StorefrontLayout from '@/layouts/storefront-layout';
 
 type Item = {
@@ -8,6 +9,7 @@ type Item = {
     image_path?: string | null;
     price_cents?: number;
     stock_quantity?: number;
+    is_purchasable?: boolean;
     availability?: string;
     code?: string;
     count?: number;
@@ -256,6 +258,18 @@ export default function Home({
                                                     )}
                                                 </div>
                                             </Link>
+                                            {item.price_cents !== undefined && (
+                                                <div className="px-3 pb-3 sm:px-4 sm:pb-4">
+                                                    <AddToCartButton
+                                                        product={{
+                                                            id: Number(item.id),
+                                                            stock_quantity: item.stock_quantity ?? 0,
+                                                            is_purchasable: item.is_purchasable,
+                                                        }}
+                                                        compact
+                                                    />
+                                                </div>
+                                            )}
                                         </article>
                                     ))}
                                 </div>

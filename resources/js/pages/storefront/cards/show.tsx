@@ -1,4 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
+import AddToCartButton from '@/components/store/add-to-cart-button';
 import StorefrontLayout from '@/layouts/storefront-layout';
 
 type Card = {
@@ -22,6 +23,7 @@ type Listing = {
     name: string;
     price_cents: number;
     stock_quantity: number;
+    is_purchasable: boolean;
     availability: string;
     image_path: string | null;
     condition: string | null;
@@ -140,6 +142,7 @@ export default function CardShow({
                                         <th className="p-4 text-right">
                                             Price
                                         </th>
+                                        <th className="p-4">Action</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -175,6 +178,12 @@ export default function CardShow({
                                                 {(
                                                     listing.price_cents / 100
                                                 ).toFixed(2)}
+                                            </td>
+                                            <td className="p-4">
+                                                <AddToCartButton
+                                                    product={listing}
+                                                    compact
+                                                />
                                             </td>
                                         </tr>
                                     ))}

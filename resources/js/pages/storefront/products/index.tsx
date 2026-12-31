@@ -1,5 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
+import AddToCartButton from '@/components/store/add-to-cart-button';
 import StorefrontLayout from '@/layouts/storefront-layout';
 
 type Product = {
@@ -10,6 +11,7 @@ type Product = {
     price_cents: number;
     original_price_cents: number | null;
     stock_quantity: number;
+    is_purchasable: boolean;
     availability: string;
     image_path: string | null;
     image_alt: string;
@@ -439,7 +441,7 @@ export default function ProductsIndex({
                                     key={product.id}
                                     className="group overflow-hidden rounded-2xl border bg-card transition hover:-translate-y-0.5 hover:shadow-lg"
                                 >
-                                    <Link href={product.url}>
+                                    <Link href={product.url} className="block">
                                         {product.image_path ? (
                                             <img
                                                 src={`/storage/${product.image_path}`}
@@ -483,6 +485,12 @@ export default function ProductsIndex({
                                             )}
                                         </div>
                                     </Link>
+                                    <div className="px-3 pb-3 sm:px-4 sm:pb-4">
+                                        <AddToCartButton
+                                            product={product}
+                                            compact
+                                        />
+                                    </div>
                                 </article>
                             ))}
                         </div>

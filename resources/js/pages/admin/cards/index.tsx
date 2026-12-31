@@ -5,6 +5,7 @@ type Card = {
     ulid: string;
     name: string;
     slug: string;
+    image_path: string | null;
     card_type: string;
     attribute: string | null;
     archetype?: { name: string } | null;
@@ -103,12 +104,28 @@ export default function CardsIndex({
                             {cards.data.map((card) => (
                                 <tr key={card.ulid}>
                                     <td className="p-3">
-                                        <Link
-                                            href={`/admin/cards/${card.slug}`}
-                                            className="font-medium underline"
-                                        >
-                                            {card.name}
-                                        </Link>
+                                        <div className="flex items-center gap-3">
+                                            {card.image_path ? (
+                                                <img
+                                                    src={`/storage/${card.image_path}`}
+                                                    alt=""
+                                                    className="size-12 shrink-0 rounded-md border bg-muted object-cover"
+                                                />
+                                            ) : (
+                                                <div
+                                                    aria-hidden="true"
+                                                    className="flex size-12 shrink-0 items-center justify-center rounded-md border bg-muted text-[10px] text-muted-foreground"
+                                                >
+                                                    No image
+                                                </div>
+                                            )}
+                                            <Link
+                                                href={`/admin/cards/${card.slug}`}
+                                                className="font-medium underline"
+                                            >
+                                                {card.name}
+                                            </Link>
+                                        </div>
                                     </td>
                                     <td className="p-3">
                                         {types[card.card_type] ??
