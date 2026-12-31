@@ -18,8 +18,12 @@ type Product = {
     image_alt: string;
     url: string;
     card: { name: string; slug: string } | null;
+    card_image_path: string | null;
     rarity: string | null;
     condition: string | null;
+    set_name: string | null;
+    set_code: string | null;
+    card_number: string | null;
 };
 type PageData = {
     data: Product[];
@@ -46,6 +50,7 @@ type Facets = {
 
 export default function ProductsIndex({
     title,
+    catalog,
     products,
     filters,
     facets,
@@ -443,22 +448,33 @@ export default function ProductsIndex({
                                     className="group overflow-hidden rounded-2xl border bg-card transition hover:-translate-y-0.5 hover:shadow-lg"
                                 >
                                     <Link href={product.url} className="block">
-                                        {product.image_path ? (
+                                        {(catalog === 'singles'
+                                            ? product.card_image_path
+                                            : product.image_path) ? (
                                             <img
-                                                src={`/storage/${product.image_path}`}
-                                                alt={product.image_alt}
-                                                className="aspect-square w-full bg-muted object-cover"
+                                                src={`/storage/${catalog === 'singles' ? product.card_image_path : product.image_path}`}
+                                                alt={catalog === 'singles' && product.card ? product.card.name : product.image_alt}
+                                                className={`w-full bg-muted ${catalog === 'singles' ? 'aspect-[3/4] object-contain' : 'aspect-square object-cover'}`}
                                             />
                                         ) : (
-                                            <div className="flex aspect-square items-center justify-center bg-gradient-to-br from-muted to-muted/30 text-xs text-muted-foreground">
+                                            <div className={`flex items-center justify-center bg-gradient-to-br from-muted to-muted/30 text-xs text-muted-foreground ${catalog === 'singles' ? 'aspect-[3/4]' : 'aspect-square'}`}>
                                                 No image
                                             </div>
                                         )}
                                         <div className="p-3 sm:p-4">
                                             <p className="line-clamp-2 min-h-10 text-sm font-medium group-hover:text-primary">
-                                                {product.name}
+                                                {catalog === 'singles'
+                                                    ? product.card?.name ?? product.name
+                                                    : product.name}
                                             </p>
-                                            {product.card && (
+                                            {catalog === 'singles' && (
+                                                <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
+                                                    {[product.set_code, product.card_number]
+                                                        .filter(Boolean)
+                                                        .join(' · ') || 'Printing details unavailable'}
+                                                </p>
+                                            )}
+                                            {catalog !== 'singles' && product.card && (
                                                 <p className="mt-1 truncate text-xs text-muted-foreground">
                                                     {product.card.name}
                                                 </p>
@@ -476,12 +492,23 @@ export default function ProductsIndex({
                                                     ? `${product.stock_quantity} in stock`
                                                     : 'Out of stock'}
                                             </p>
-                                            {product.condition && (
+                                            {catalog === 'singles' && product.condition && (
                                                 <p className="mt-1 text-xs text-muted-foreground">
-                                                    {product.condition}
-                                                    {product.rarity
-                                                        ? ` · ${product.rarity}`
-                                                        : ''}
+                                                    Condition: {product.condition}
+                                                </p>
+                                            )}
+                                            {catalog !== 'singles' &&
+                                                (product.condition || product.rarity) && (
+                                                    <p className="mt-1 text-xs text-muted-foreground">
+                                                        {product.condition}
+                                                        {product.rarity
+                                                            ? ` · ${product.rarity}`
+                                                            : ''}
+                                                    </p>
+                                                )}
+                                            {catalog === 'singles' && product.rarity && (
+                                                <p className="mt-1 text-xs text-muted-foreground">
+                                                    Rarity: {product.rarity}
                                                 </p>
                                             )}
                                         </div>

@@ -91,7 +91,7 @@ export function AddToCartButton({
             )}
             <Button
                 type="button"
-                className="w-full sm:w-auto"
+                className="w-full"
                 disabled={disabled}
                 onClick={submit}
             >
