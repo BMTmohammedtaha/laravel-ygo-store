@@ -1,7 +1,7 @@
 # Progress Tracker
 
-> Last updated: 2027-01-01 (Phase 18 ownership implementation)
-> Current phase: **Phase 18 — product ownership, access scoping, notifications, and order-item attribution are implemented; automated tests and full phase checks remain.**
+> Last updated: 2027-01-01 (Phase 18 ownership implementation; Phase 19 plan added)
+> Current phase: **Phase 18 — product ownership, access scoping, notifications, and order-item attribution are implemented; automated tests and full phase checks remain.** Phase 19 multilingual UI plan is documented and awaiting approval.
 > Earlier phases retain their remaining manual/acceptance follow-ups.
 
 ## 1. Status Snapshot
@@ -10,7 +10,7 @@
 |---|---|
 | Discovery completed | Yes — full project inspection, baseline checks, risk list |
 | Architecture / DB / roadmap / ADRs | Approved by owner 2026-12-30; O-01…O-07 resolved (`docs/DECISIONS.md`) |
-| Phase docs | 18 folders × 4 docs present (72 files), including Phase 18 admin product ownership and owner notifications |
+| Phase docs | 19 folders × 4 docs present (76 files), including Phase 19 multilingual UI translations (English, French, Arabic) |
 | Application code changes | Phase 00 baseline remediation, ad-hoc pending-purchase lifecycle slice (ADR-024), Phases 01–08, Phase 09 advanced admin features, Phase 13 UI shell/admin account fixes, Phase 14 DZD/ZR Express implementation, Phase 15 admin product workflow improvements, Phase 16 YGOPRODeck catalog import, Phase 17 product identifiers/defaults, and Phase 18 product ownership/notifications |
 | Ad-hoc feature | **Implemented** — purchase holds card/product as `pending_purchase` and hides them publicly until admin approve/cancel; approve decrements stock, cancel restores |
 | Roadmap approval | **Approved** (2026-12-30) |
@@ -45,8 +45,11 @@
 | 16 | YGOPRODeck Card Catalog Import | In progress | Lookup, staging, local card/set/printing creation, image processing, and create-form integration implemented. Tests and phase checks remain pending |
 | 17 | Admin Product Identifiers and Defaults | In progress | Unique SKU/slug suggestions, 50 DZD default, and 1.65 g single-card weight with decimal persistence implemented. Tests and phase checks remain pending |
 | 18 | Admin Product Ownership and Owner Notifications | In progress | Owner assignment, scoped admin product surfaces, product-owner dashboard, post-commit email/database notifications, and immutable order-item attribution implemented. Automated tests and phase checks remain pending |
+| 19 | Multilingual UI Translations (English, French, Arabic) | Not started | Plan documented; language switcher, locale persistence, backend/frontend translation catalogs, and Arabic RTL pending |
 
 ## Recent updates
+
+- 2027-01-01 — Phase 19 plan: documented multilingual UI translations for public storefront, admin panel, and customer account in English, French, and Arabic, including locale persistence/switcher, RTL support for Arabic, backend/frontend translation catalogs, and acceptance criteria. No application code changed.
 
 - 2027-01-01 — Phase 18 implementation: added nullable product ownership, the seeded product-owner role and permissions, owner-scoped admin product CRUD/images/stock/bulk/lookup/import/export, safe owner assignment and account lifecycle guards, isolated owner dashboard, post-commit grouped purchase email/database notifications with per-order owner ledger, and purchase-time owner snapshots shown in admin order items. `composer lint:check`, `npm run check`, and `npm run types:check` pass. Larastan still reports 6 existing errors outside Phase 18; automated Phase 18 tests remain pending.
 
@@ -115,11 +118,13 @@ Status vocabulary: `Not started`, `In progress`, `Blocked`, `Awaiting approval`,
 2. Run the full Composer and frontend quality gates after test additions.
 3. Complete MySQL concurrency, responsive, and accessibility verification or record environment limitations accurately.
 4. Reconcile implementation and verification status for Phases 14–17 and complete their acceptance checks.
+5. Obtain approval for Phase 19 and implement English/French/Arabic UI translations, locale switching, and Arabic RTL support.
 
 ## 8. Change Log
 
 | Date | Change |
 |---|---|
+| 2027-01-01 | Phase 19 plan: documented English, French, and Arabic UI translation phase covering public storefront, admin panel, and customer account, with locale switcher/persistence, RTL support, translation catalog parity, and acceptance criteria. No application code changed. |
 | 2026-12-31 | Phase 10 start: added Vitest 5, jsdom, React Testing Library, four PriceDisplay/QuantitySelector tests, and wired `test:frontend` into `composer ci:check`. Phase 10 remains in progress; full audit and manual QA are outstanding. |
 | 2026-12-31 | Phase 10 regression coverage: added bulk card deletion success, protected-reference atomicity, and authorization tests (3 tests / 14 assertions). |
 | 2026-12-31 | Phase 10 test audit: refreshed DZD/ZR Express/admin navigation expectations and fixed a duplicate settings fixture; full PHPUnit suite passes (211 tests / 1,871 assertions). |

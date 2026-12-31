@@ -133,8 +133,8 @@ Multi-vendor marketplace, seller accounts/payouts, multi-currency conversion, li
 data feeds, automated external card API dependency (adapter interface only), AI deck builder,
 auctions/offers, subscriptions, mobile apps, loyalty points, advanced warehouse/inventory
 multi-location, real payment gateway credentials, email/SMS marketing automation, international
-tax engines (single configurable tax rate in v1), UI translations (English storefront; card
-languages are catalog data).
+tax engines (single configurable tax rate in v1), translating catalog/product/page content (UI
+chrome is localized in English, French, and Arabic per Phase 19; card languages are catalog data).
 
 ## 9. Assumptions
 

@@ -2,7 +2,7 @@
 
 > Status: Roadmap approved by owner 2026-12-30. Phase 14 core implementation is in place; deployment and live provider setup remain.
 > Each phase is implemented only after the previous phase's completion report is approved.
-> Last updated: 2026-12-31
+> Last updated: 2027-01-01
 
 ## 1. Working Agreement
 
@@ -45,6 +45,7 @@
 | 16 | `phase-16-ygoprodeck-card-catalog-import` | Add YGOPRODeck-assisted card, printing, set, and image lookup; create/reuse the local card record on single-card product submission | 03, 04, 15 | In progress |
 | 17 | `phase-17-admin-product-identifiers-and-defaults` | Add unique SKU and name-based slug generators to product creation, default price to 50 DZD, and default single-card weight to 1.65 g | 04, 15, 16 | In progress |
 | 18 | `phase-18-admin-product-ownership-and-owner-notifications` | Assign products to admin owners, enforce owner-scoped admin access, notify owners on purchase, and show owner attribution on order items | 04, 07, 09 | In progress |
+| 19 | `phase-19-multilingual-ui-translations` | Add English, French, and Arabic UI translations with RTL support across public storefront, admin panel, and customer account | 01, 05, 08, 09, 13 | M |
 
 Sizes are relative (S/M/L/XL) for planning, not calendar estimates. "XL" phases are expected to be
 split into multiple delivery checkpoints internally; approval is still per phase unless the owner
@@ -59,6 +60,7 @@ requests smaller checkpoints.
 | M3 — Commerce | 06–08 | Cart, wishlist, checkout, orders/payments, customer account |
 | M4 — Operations | 09 | Complete admin operations: coupons, content, settings, customers, reports, roles, logs |
 | M5 — Launch readiness | 10–12 | Test/QA coverage, hardening/performance, deployment and acceptance |
+| M6 — Localization | 19 | English, French, and Arabic UI across storefront, admin, and customer account with RTL for Arabic |
 
 ## 4. Global Risks and Mitigations
 
@@ -272,6 +274,21 @@ assign/reassign ownership. A committed order sends one owner-scoped notification
 failed orders send none and retries do not duplicate messages. Admin order items retain and show the
 owner identity from the time of purchase, including platform-owned items. Role, permission,
 ownership, attribution, and notification tests and required checks pass.
+
+### Phase 19 — Multilingual UI Translations (English, French, Arabic) (M)
+**Deliverables**: supported-locale registry (`en`, `fr`, `ar`) with default/fallback and direction;
+locale-resolution middleware, session guest persistence and `users.locale` account preference;
+store default-locale setting; validated language-switch endpoint and switcher in public, admin,
+and client account layouts; backend `lang/{en,fr,ar}` message catalogs and complete React
+translation catalogs with a typed translator and English fallback; translated public storefront,
+auth, cart/checkout, customer account, admin, error, notification/email, and print-view strings;
+Arabic RTL document/layout support via logical utilities and mirrored directional icons;
+locale-aware date/number/DZD formatting without changing stored values; key-parity and
+localization tests.
+**Exit**: all three locales are selectable and persist correctly for guests and users across every
+panel; covered surfaces contain no hard-coded untranslated English or raw keys; Arabic renders
+correctly right-to-left on mobile and desktop; localized backend/notification/print messages honor
+the recipient/request locale; catalogs have parity; tests and required checks pass.
 
 ## 6. Definition of Done (per phase)
 

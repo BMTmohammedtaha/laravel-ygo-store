@@ -267,7 +267,7 @@
 
 ## ADR-020 — Single store currency and English storefront for v1
 
-- **Status**: Accepted
+- **Status**: Accepted (UI localization clause revised by ADR-027)
 - **Context**: Requirements mention currency settings; card languages are product data.
 - **Decision**: One configurable store currency (`store_settings.currency.*`, default USD) with no
   conversion; UI is English; card languages/conditions/rarities are data rows. Multi-currency and
@@ -365,3 +365,24 @@
 - **Consequences**: Every product admin surface requires row-level authorization, including
   indirect lookup, export, image, bulk, and dashboard paths. Order data for an owner must be
   restricted to that owner's items; snapshots and notification retries require explicit tests.
+
+## ADR-027 — Multilingual UI with English, French, and Arabic
+
+- **Status**: Accepted (Phase 19 plan, 2027-01-01)
+- **Context**: The storefront ships an English-only UI (ADR-020 deferred UI localization), but the
+  store needs public, admin, and customer account interfaces in English, French, and Arabic,
+  including right-to-left support for Arabic.
+- **Decision**: Support three UI locales — English (default/fallback, LTR), French (LTR), and
+  Arabic (RTL). Resolve the active locale as user preference → session → store default setting →
+  English. Persist guests in session and users in `users.locale`; expose a validated language
+  switcher in public, admin, and account layouts. Use Laravel's native backend localization and
+  typed frontend translation catalogs with matching key coverage and English fallback. Render
+  `<html lang>`/`dir` server-side and implement RTL with logical layout utilities and mirrored
+  directional icons. Localize UI chrome, messages, notifications/emails, and print views; do not
+  translate catalog/user content or add locale-prefixed URLs. Keep the single DZD currency and
+  presentation-only localized formatting.
+- **Consequences**: Revises the English-only UI clause of ADR-020 while retaining the
+  single-currency decision. Adds a locale preference column and middleware plus translation
+  catalog maintenance; new UI strings must be added to all three locales or fall back to English.
+  Arabic requires ongoing RTL layout review for new components. Automated key-parity and localized
+  rendering tests become required quality gates.
