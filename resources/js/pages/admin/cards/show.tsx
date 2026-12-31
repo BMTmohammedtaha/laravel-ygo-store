@@ -132,7 +132,9 @@ export default function CardShow({
                                             {printing.card_number}
                                         </td>
                                         <td className="p-2">
-                                            <RarityBadge rarity={printing.rarity} />
+                                            <RarityBadge
+                                                rarity={printing.rarity}
+                                            />
                                         </td>
                                         <td className="p-2">
                                             {printing.language}
@@ -143,7 +145,9 @@ export default function CardShow({
                                         <td className="p-2">
                                             <button
                                                 className="underline"
-                                                onClick={() => setDeletePrinting(printing)}
+                                                onClick={() =>
+                                                    setDeletePrinting(printing)
+                                                }
                                             >
                                                 Delete
                                             </button>
@@ -228,7 +232,10 @@ export default function CardShow({
                     destructive
                     onConfirm={() => {
                         if (!deletePrinting) return;
-                        router.delete(`/admin/cards/${card.slug}/printings/${deletePrinting.id}`, { onSuccess: () => setDeletePrinting(null) });
+                        router.delete(
+                            `/admin/cards/${card.slug}/printings/${deletePrinting.id}`,
+                            { onSuccess: () => setDeletePrinting(null) },
+                        );
                     }}
                 />
             </main>

@@ -19,3 +19,8 @@
 ## Results
 
 Implementation is in place. Automated tests and repository checks have not been run yet.
+# Follow-up verification status (2026-12-31)
+
+- The decimal weight, SKU/slug suggestions, and 50 DZD / 1.65 g defaults are implemented. Their
+  endpoint authorization, uniqueness, fractional import/export persistence, and UI behavior
+  still require full Phase 10 regression coverage and the phase acceptance run.

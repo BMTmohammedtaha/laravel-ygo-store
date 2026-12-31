@@ -120,3 +120,9 @@ full image/printing workflows. Keep Phase 04 in progress until those gaps are cl
 - Verify primary image selection and gallery ordering in admin preview.
 - Keyboard navigation of admin sidebar/tables/forms; responsive check at 375px/768px/1280px.
 - Confirm no navigation links point to unbuilt Phase 05+/09 admin pages.
+# Follow-up verification status (2026-12-31)
+
+- Bulk card deletion and shared confirmation dialogs were added after the original phase checks.
+- `BulkCardDeletionTest` now verifies success, atomic rejection for a referenced selected card,
+  and guest/customer authorization. Invalid payload and browser dialog interaction coverage
+  remain in the Phase 10 audit.

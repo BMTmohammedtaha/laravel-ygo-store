@@ -31,3 +31,9 @@
 ## Phase boundary
 
 Application, schema, route, and create-form implementation is in place. Automated tests and repository checks have not been run; this phase remains in progress until verification and acceptance review are complete.
+# Image import follow-up (2026-12-31)
+
+- Product and card admin forms now support importing an image from a remote URL in addition to
+  the staged YGOPRODeck image flow. The server-side `RemoteImageImporter` performs the fetch and
+  the product image service persists the processed local image. Tests must cover validation,
+  failed fetches, and cleanup; these are included in the Phase 10 coverage audit.

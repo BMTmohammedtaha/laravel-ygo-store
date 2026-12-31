@@ -225,7 +225,9 @@ export function AddressFields({
                         <Input
                             id={fieldId('city')}
                             value={value.city}
-                            onChange={(event) => set('city', event.target.value)}
+                            onChange={(event) =>
+                                set('city', event.target.value)
+                            }
                             aria-invalid={Boolean(errors[errorKey('city')])}
                         />
                         {errors[errorKey('city')] && (
@@ -235,11 +237,15 @@ export function AddressFields({
                         )}
                     </div>
                     <div>
-                        <Label htmlFor={fieldId('state')}>State / prefecture</Label>
+                        <Label htmlFor={fieldId('state')}>
+                            State / prefecture
+                        </Label>
                         <Input
                             id={fieldId('state')}
                             value={value.state}
-                            onChange={(event) => set('state', event.target.value)}
+                            onChange={(event) =>
+                                set('state', event.target.value)
+                            }
                         />
                     </div>
                 </>

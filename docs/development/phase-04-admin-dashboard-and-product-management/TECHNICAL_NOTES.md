@@ -170,3 +170,11 @@ Use single aggregate queries where possible:
 - Categories tree: prevent self-parent/cycles (validation: parent cannot be self or descendant).
 - Reference deletion: catch `QueryException` FK violation and return validation error with message.
 - `imports.errors` JSON size cap; stream CSV with `fgetcsv` and `stream_get_line` BOM handling.
+# Admin deletion follow-up
+
+- `POST /admin/cards/bulk-delete` accepts selected card IDs and uses the existing admin card
+  permission boundary. Cards with dependent printings/products are rejected rather than
+  silently cascading catalog data.
+- Admin deletion flows use the shared `ConfirmDialog` component; destructive actions should be
+  invoked only from its confirmation callback. Regression tests for the new bulk route remain a
+  Phase 10 task.

@@ -1,0 +1,20 @@
+import react from '@vitejs/plugin-react';
+import { defineConfig } from 'vitest/config';
+
+export default defineConfig({
+    plugins: [react()],
+    resolve: {
+        alias: {
+            '@': new URL('./resources/js', import.meta.url).pathname,
+        },
+    },
+    test: {
+        environment: 'jsdom',
+        setupFiles: ['./tests/frontend/setup.ts'],
+        include: [
+            'tests/frontend/**/*.test.ts',
+            'tests/frontend/**/*.test.tsx',
+        ],
+        css: false,
+    },
+});

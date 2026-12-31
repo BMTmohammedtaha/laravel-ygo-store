@@ -98,7 +98,10 @@ export default function CardsIndex({
                 <div className="overflow-x-auto rounded-lg border">
                     {selected.length > 0 && (
                         <div className="flex items-center justify-between gap-3 border-b bg-muted/30 px-3 py-2 text-sm">
-                            <span>{selected.length} card{selected.length === 1 ? '' : 's'} selected</span>
+                            <span>
+                                {selected.length} card
+                                {selected.length === 1 ? '' : 's'} selected
+                            </span>
                             <button
                                 type="button"
                                 onClick={() => setConfirmDelete(true)}
@@ -115,8 +118,34 @@ export default function CardsIndex({
                                     <input
                                         type="checkbox"
                                         aria-label="Select all cards on this page"
-                                        checked={cards.data.length > 0 && cards.data.every((card) => selected.includes(card.ulid))}
-                                        onChange={(event) => setSelected(event.target.checked ? Array.from(new Set([...selected, ...cards.data.map((card) => card.ulid)])) : selected.filter((id) => !cards.data.some((card) => card.ulid === id)))}
+                                        checked={
+                                            cards.data.length > 0 &&
+                                            cards.data.every((card) =>
+                                                selected.includes(card.ulid),
+                                            )
+                                        }
+                                        onChange={(event) =>
+                                            setSelected(
+                                                event.target.checked
+                                                    ? Array.from(
+                                                          new Set([
+                                                              ...selected,
+                                                              ...cards.data.map(
+                                                                  (card) =>
+                                                                      card.ulid,
+                                                              ),
+                                                          ]),
+                                                      )
+                                                    : selected.filter(
+                                                          (id) =>
+                                                              !cards.data.some(
+                                                                  (card) =>
+                                                                      card.ulid ===
+                                                                      id,
+                                                              ),
+                                                      ),
+                                            )
+                                        }
                                     />
                                 </th>
                                 <th className="p-3">Card</th>
@@ -133,8 +162,23 @@ export default function CardsIndex({
                                         <input
                                             type="checkbox"
                                             aria-label={`Select ${card.name}`}
-                                            checked={selected.includes(card.ulid)}
-                                            onChange={(event) => setSelected(event.target.checked ? [...selected, card.ulid] : selected.filter((id) => id !== card.ulid))}
+                                            checked={selected.includes(
+                                                card.ulid,
+                                            )}
+                                            onChange={(event) =>
+                                                setSelected(
+                                                    event.target.checked
+                                                        ? [
+                                                              ...selected,
+                                                              card.ulid,
+                                                          ]
+                                                        : selected.filter(
+                                                              (id) =>
+                                                                  id !==
+                                                                  card.ulid,
+                                                          ),
+                                                )
+                                            }
                                         />
                                     </td>
                                     <td className="p-3">
@@ -202,7 +246,18 @@ export default function CardsIndex({
                     description="Their unused printings will also be deleted. Cards linked to products, decks, or lots will block the entire action."
                     confirmLabel="Delete cards"
                     destructive
-                    onConfirm={() => router.post('/admin/cards/bulk-delete', { ids: selected }, { onSuccess: () => { setSelected([]); setConfirmDelete(false); } })}
+                    onConfirm={() =>
+                        router.post(
+                            '/admin/cards/bulk-delete',
+                            { ids: selected },
+                            {
+                                onSuccess: () => {
+                                    setSelected([]);
+                                    setConfirmDelete(false);
+                                },
+                            },
+                        )
+                    }
                 />
             </main>
         </>

@@ -93,3 +93,15 @@ Legend: `[x]` complete · `[ ]` pending · `[~]` in progress · `[-]` deferred.
       `npm run types:check`, `npm run check`, `npm run test:frontend`, `npm run build`,
       `composer ci:check`
 - [ ] Completion report; wait for approval
+# Phase 10 implementation tracker
+
+- [x] Add Vitest + Testing Library + jsdom and a dedicated frontend test command.
+- [x] Add initial `PriceDisplay` and `QuantitySelector` behavior tests.
+- [x] Include frontend tests in `composer ci:check`.
+- [ ] Complete requirement-to-test traceability and backend coverage gaps.
+- [x] Add bulk card deletion feature coverage for success, referenced-card atomic rejection,
+  and guest/customer authorization.
+- [ ] Add remaining required component/helper tests.
+- [ ] Run MySQL concurrency checks and document evidence or environment limitation.
+- [ ] Complete responsive and accessibility audits and record findings.
+- [ ] Verify all CI gates and record QA sign-off.

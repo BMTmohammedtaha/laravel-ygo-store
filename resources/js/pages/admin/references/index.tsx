@@ -253,10 +253,19 @@ function ReferenceRow({
                 open={confirmDelete}
                 onOpenChange={setConfirmDelete}
                 title={`Delete ${item.name}?`}
-                description={errors?.reference ?? (kind === 'categories' ? 'Products will become uncategorized and child categories will move to the top level.' : 'This reference item can only be deleted when it is not used elsewhere.')}
+                description={
+                    errors?.reference ??
+                    (kind === 'categories'
+                        ? 'Products will become uncategorized and child categories will move to the top level.'
+                        : 'This reference item can only be deleted when it is not used elsewhere.')
+                }
                 confirmLabel="Delete"
                 destructive
-                onConfirm={() => router.delete(`/admin/${kind}/${item.id}`, { onSuccess: () => setConfirmDelete(false) })}
+                onConfirm={() =>
+                    router.delete(`/admin/${kind}/${item.id}`, {
+                        onSuccess: () => setConfirmDelete(false),
+                    })
+                }
             />
         </form>
     );

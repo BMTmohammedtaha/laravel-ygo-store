@@ -163,8 +163,11 @@ export default function CardShow({
                                             </td>
                                             <td className="p-4">
                                                 {listing.set_code} ·{' '}
-                                                <RarityBadge rarity={listing.rarity} className="mx-1 align-middle" /> ·{' '}
-                                                {listing.edition} ·{' '}
+                                                <RarityBadge
+                                                    rarity={listing.rarity}
+                                                    className="mx-1 align-middle"
+                                                />{' '}
+                                                · {listing.edition} ·{' '}
                                                 {listing.language}
                                             </td>
                                             <td className="p-4">
@@ -216,8 +219,12 @@ export default function CardShow({
                                     </p>
                                     <p className="mt-2 text-sm text-muted-foreground">
                                         #{printing.card_number} ·{' '}
-                                        <RarityBadge rarity={printing.rarity} className="mx-1 align-middle" /> · {printing.language}{' '}
-                                        · {printing.edition}
+                                        <RarityBadge
+                                            rarity={printing.rarity}
+                                            className="mx-1 align-middle"
+                                        />{' '}
+                                        · {printing.language} ·{' '}
+                                        {printing.edition}
                                     </p>
                                 </article>
                             ))}

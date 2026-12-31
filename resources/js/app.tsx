@@ -26,7 +26,8 @@ void createInertiaApp({
                 return null;
             case name.startsWith('admin/'):
                 return AdminLayout;
-            case name.startsWith('storefront/') && name !== 'storefront/checkout':
+            case name.startsWith('storefront/') &&
+                name !== 'storefront/checkout':
                 return null;
             case name.startsWith('account/'):
                 return [StoreLayout, AccountLayout];

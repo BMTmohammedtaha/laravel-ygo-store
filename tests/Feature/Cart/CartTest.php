@@ -35,7 +35,7 @@ class CartTest extends TestCase
         $cart = Cart::query()->firstOrFail();
         $this->assertNull($cart->user_id);
         $this->assertSame(hash('sha256', $raw), $cart->token);
-        $this->assertSame('USD', $cart->currency);
+        $this->assertSame('DZD', $cart->currency);
         $this->assertDatabaseHas('cart_items', [
             'cart_id' => $cart->id,
             'product_id' => $product->id,
@@ -128,7 +128,7 @@ class CartTest extends TestCase
                 ->component('cart/show')
                 ->where('cart.item_count', 0)
                 ->where('cart.subtotal_cents', 0)
-                ->where('cart.currency', 'USD'));
+                ->where('cart.currency', 'DZD'));
 
         $this->assertSame(0, Cart::query()->count());
         $this->assertSame(0, CartItem::query()->count());

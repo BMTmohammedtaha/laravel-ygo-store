@@ -264,8 +264,11 @@ export default function Home({
                                                     <AddToCartButton
                                                         product={{
                                                             id: Number(item.id),
-                                                            stock_quantity: item.stock_quantity ?? 0,
-                                                            is_purchasable: item.is_purchasable,
+                                                            stock_quantity:
+                                                                item.stock_quantity ??
+                                                                0,
+                                                            is_purchasable:
+                                                                item.is_purchasable,
                                                         }}
                                                         compact
                                                     />

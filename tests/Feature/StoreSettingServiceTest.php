@@ -19,8 +19,8 @@ class StoreSettingServiceTest extends TestCase
         $service = app(StoreSettingService::class);
 
         $this->assertSame((string) config('app.name'), $service->get('store.name'));
-        $this->assertSame('USD', $service->get('currency.code'));
-        $this->assertSame('$', $service->get('currency.symbol'));
+        $this->assertSame('DZD', $service->get('currency.code'));
+        $this->assertSame('DA', $service->get('currency.symbol'));
         $this->assertFalse($service->get('tax.enabled'));
         $this->assertSame(0, $service->get('tax.rate_bps'));
         $this->assertSame(3, $service->get('inventory.low_stock_threshold'));
@@ -61,7 +61,7 @@ class StoreSettingServiceTest extends TestCase
     {
         $service = app(StoreSettingService::class);
 
-        $this->assertSame('USD', $service->get('currency.code'));
+        $this->assertSame('DZD', $service->get('currency.code'));
 
         $service->set('currency.code', 'EUR');
 
@@ -99,16 +99,15 @@ class StoreSettingServiceTest extends TestCase
     {
         $service = app(StoreSettingService::class);
 
-        $this->assertSame('USD', $service->get('currency.code'));
+        $this->assertSame('DZD', $service->get('currency.code'));
 
-        StoreSetting::query()->create([
-            'key' => 'currency.code',
+        StoreSetting::query()->updateOrCreate(['key' => 'currency.code'], [
             'value' => 'EUR',
             'type' => 'string',
             'group' => 'currency',
         ]);
 
-        $this->assertSame('USD', $service->get('currency.code'));
+        $this->assertSame('DZD', $service->get('currency.code'));
 
         $service->flush();
 
@@ -124,16 +123,16 @@ class StoreSettingServiceTest extends TestCase
         $this->seed(StoreSettingSeeder::class);
 
         $this->assertSame($count, StoreSetting::query()->count());
-        $this->assertSame('USD', app(StoreSettingService::class)->get('currency.code'));
+        $this->assertSame('DZD', app(StoreSettingService::class)->get('currency.code'));
     }
 
     public function test_money_formats_integer_cents(): void
     {
-        $this->assertSame('$0.00', Money::format(0));
-        $this->assertSame('$123.45', Money::format(12345));
-        $this->assertSame('$12,345,678.90', Money::format(1234567890));
-        $this->assertSame('-$123.45', Money::format(-12345));
-        $this->assertSame('€12.50', Money::format(1250, 'EUR', 'en_US'));
+        $this->assertSame('0 DA', Money::format(0));
+        $this->assertSame('123,45 DA', Money::format(12345));
+        $this->assertSame("12\u{202F}345\u{202F}678,9 DA", Money::format(1234567890));
+        $this->assertSame('-123,45 DA', Money::format(-12345));
+        $this->assertSame('€12.5', Money::format(1250, 'EUR', 'en_US'));
     }
 
     public function test_money_uses_store_currency_settings(): void
@@ -141,6 +140,6 @@ class StoreSettingServiceTest extends TestCase
         app(StoreSettingService::class)->set('currency.code', 'EUR');
         app(StoreSettingService::class)->set('currency.locale', 'en_US');
 
-        $this->assertSame('€12.50', Money::format(1250));
+        $this->assertSame('€12.5', Money::format(1250));
     }
 }

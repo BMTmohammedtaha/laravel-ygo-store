@@ -17,8 +17,10 @@ use App\Models\ProductSingleDetail;
 use App\Models\SealedProductDetail;
 use App\Models\User;
 use App\Services\ActivityLogger;
+use App\Services\Cards\YgoProDeckCatalogService;
 use App\Services\Inventory\InventoryService;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class CreateProduct
 {
@@ -62,10 +64,10 @@ class CreateProduct
         $selectionToken = trim((string) ($detail['ygoprodeck_token'] ?? ''));
         $printing = $selectionToken === ''
             ? CardPrinting::query()->findOrFail((int) $detail['card_printing_id'])
-            : app(\App\Services\Cards\YgoProDeckCatalogService::class)->persist($selectionToken, (int) ($user?->id ?? 0));
+            : app(YgoProDeckCatalogService::class)->persist($selectionToken, (int) ($user?->id ?? 0));
         $printingId = (int) $printing->id;
         if (ProductSingleDetail::query()->where('card_printing_id', $printingId)->where('condition_id', (int) $detail['condition_id'])->exists()) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['detail.condition_id' => 'A listing already exists for this printing and condition. Choose another condition or printing.']);
+            throw ValidationException::withMessages(['detail.condition_id' => 'A listing already exists for this printing and condition. Choose another condition or printing.']);
         }
         $archetypeId = $detail['archetype_id'] ?? null;
         $newArchetypeName = trim((string) ($detail['new_archetype_name'] ?? ''));

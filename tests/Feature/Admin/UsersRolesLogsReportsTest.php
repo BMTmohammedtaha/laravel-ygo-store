@@ -281,7 +281,7 @@ class UsersRolesLogsReportsTest extends TestCase
         $this->actingAs($limited)->get('/admin/activity-logs')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->where('adminNav.0.items.0.href', '/admin/activity-logs')
+                ->where('adminNav.0.items.0.href', '/admin/account')
                 ->has('adminNav', 1));
         $this->actingAs($limited)->get('/admin/reports')->assertForbidden();
 

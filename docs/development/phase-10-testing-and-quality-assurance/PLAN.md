@@ -9,6 +9,15 @@ audits with fixes, verify the CI workflow, triage and fix defects. Exit only whe
 are covered, all automated checks pass, and QA sign-off is documented with no open Severity-1/2
 defects.
 
+## Implementation status
+
+In progress. The frontend test runner, initial price/quantity component tests, bulk card deletion
+feature tests, and regression expectation updates for recent DZD/ZR Express/admin navigation
+changes are implemented. PHPUnit passes (211 tests / 1,871 assertions); frontend checks pass.
+The full Composer gate remains blocked by 13 Larastan errors in newer product, YGOPRODeck, and
+shipping code. Requirement traceability, broader component/backend gap coverage, MySQL
+concurrency execution, browser accessibility/responsive audits, and QA sign-off remain open.
+
 ## Scope
 
 ### In scope

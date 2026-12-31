@@ -21,9 +21,9 @@ class SharedInertiaPropsTest extends TestCase
             ->component('storefront/home')
             ->where('name', config('app.name'))
             ->where('store.name', config('app.name'))
-            ->where('store.currency.code', 'USD')
-            ->where('store.currency.symbol', '$')
-            ->where('store.currency.locale', 'en_US')
+            ->where('store.currency.code', 'DZD')
+            ->where('store.currency.symbol', 'DA')
+            ->where('store.currency.locale', 'fr_DZ')
             ->where('store.tax.enabled', false)
             ->where('auth.user', null)
             ->where('sidebarOpen', true)
@@ -34,8 +34,7 @@ class SharedInertiaPropsTest extends TestCase
 
     public function test_store_props_reflect_updated_settings(): void
     {
-        StoreSetting::query()->create([
-            'key' => 'currency.code',
+        StoreSetting::query()->updateOrCreate(['key' => 'currency.code'], [
             'value' => 'EUR',
             'type' => 'string',
             'group' => 'currency',

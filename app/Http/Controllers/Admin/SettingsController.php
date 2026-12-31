@@ -313,6 +313,7 @@ class SettingsController extends Controller
         ]);
 
         $clear = (bool) ($data['zr_express_clear_credentials'] ?? false);
+
         return app(ZRExpressCredentials::class)->updates([
             'api_key' => $data['zr_express_api_key'] ?? null,
             'tenant_id' => $data['zr_express_tenant_id'] ?? null,

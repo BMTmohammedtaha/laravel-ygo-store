@@ -209,3 +209,21 @@ sticky elements don't obscure content, print preview paginates cleanly.
   responsive issue.
 - **S4** — cosmetic/copy/minor polish.
 Exit requires zero open S1/S2; S3/S4 logged with disposition.
+# Current implementation notes
+
+- Frontend tests use standalone Vitest 5 with jsdom and React Testing Library. The separate
+  `vitest.config.ts` avoids loading Laravel/Wayfinder build plugins into test startup and maps
+  `@` to `resources/js`.
+- Tests live in `tests/frontend/`; `npm run test:frontend` runs them. Composer's `ci:check` calls
+  this script, so the existing GitHub Actions Composer gate runs it as well.
+- Initial coverage exercises DZD price rendering/discount visibility and quantity button,
+  clamping, typed input, and blur behavior. The selector is controlled, so parent state owns
+  value changes.
+- `BulkCardDeletionTest` covers successful deletion with unused printings, atomic rejection when
+  a selected card has a product listing, and guest/customer access denial.
+- `php artisan test` passes with 211 tests and 1,871 assertions. The suite included stale
+  expectations for the DZD default, ZR Express settings group, and admin account navigation;
+  those were updated to match current behavior. A duplicate settings fixture now uses an upsert.
+- First complete `composer test` attempt is blocked at Larastan with 13 reported type errors in
+  product creation/serialization, YGOPRODeck catalog mapping, address normalization, and ZR
+  Express response handling. Pint passes after formatting remediation.

@@ -10,14 +10,26 @@ type Option = {
     abbreviation?: string;
 };
 type Printing = { id: number; label: string; card_id: number };
-type YgoPrinting = { set_code: string; set_name: string; rarity: string; rarity_code: string };
+type YgoPrinting = {
+    set_code: string;
+    set_name: string;
+    rarity: string;
+    rarity_code: string;
+};
 type YgoResult = {
     id: number;
     name: string;
     type: string;
     archetype: string | null;
     local_card_exists: boolean;
-    local_listings: { set_code: string; set_name: string; rarity: string; language: string; edition: string; conditions: string[] }[];
+    local_listings: {
+        set_code: string;
+        set_name: string;
+        rarity: string;
+        language: string;
+        edition: string;
+        conditions: string[];
+    }[];
     printings: YgoPrinting[];
 };
 type YgoStage = {
@@ -28,7 +40,13 @@ type YgoStage = {
     image_thumb_path: string | null;
     local_card_exists: boolean;
     local_listings: YgoResult['local_listings'];
-    printing: { set_code: string; set_name: string; rarity: string; language: string; edition: string };
+    printing: {
+        set_code: string;
+        set_name: string;
+        rarity: string;
+        language: string;
+        edition: string;
+    };
 };
 type ProductData = {
     id: number;
@@ -83,7 +101,7 @@ type ProductForm = {
     low_stock_threshold: number | '';
     status: string;
     is_featured: boolean;
-    weight_grams: number | string | '';
+    weight_grams: number | string;
     meta_title: string;
     meta_description: string;
     detail: Record<string, string | number | boolean | null>;
@@ -167,7 +185,9 @@ export default function ProductFormPage(props: Props) {
     const [files, setFiles] = useState<File[]>([]);
     const [cardImageFile, setCardImageFile] = useState<File | null>(null);
     const [deleteImage, setDeleteImage] = useState<ImageRow | null>(null);
-    const [identifierLoading, setIdentifierLoading] = useState<'sku' | 'slug' | null>(null);
+    const [identifierLoading, setIdentifierLoading] = useState<
+        'sku' | 'slug' | null
+    >(null);
     const [identifierError, setIdentifierError] = useState('');
     const [ygoMode, setYgoMode] = useState<'name' | 'code' | 'id'>('name');
     const [ygoQuery, setYgoQuery] = useState('');
@@ -175,9 +195,13 @@ export default function ProductFormPage(props: Props) {
     const [ygoLoading, setYgoLoading] = useState(false);
     const [ygoError, setYgoError] = useState('');
     const [ygoStage, setYgoStage] = useState<YgoStage | null>(null);
-    const [ygoPrintCode, setYgoPrintCode] = useState<Record<number, string>>({});
+    const [ygoPrintCode, setYgoPrintCode] = useState<Record<number, string>>(
+        {},
+    );
     const [ygoLanguageId, setYgoLanguageId] = useState<number | ''>(
-        props.languages.find((language) => language.code?.toLowerCase() === 'en')?.id ?? '',
+        props.languages.find(
+            (language) => language.code?.toLowerCase() === 'en',
+        )?.id ?? '',
     );
     const [ygoEdition, setYgoEdition] = useState('unlimited');
     const newArchetypeError = archetypeNameError(
@@ -191,18 +215,39 @@ export default function ProductFormPage(props: Props) {
         setIdentifierLoading(kind);
         setIdentifierError('');
         try {
-            const url = kind === 'sku'
-                ? '/admin/products/generate-sku'
-                : `/admin/products/generate-slug?${new URLSearchParams({ name: form.data.name })}`;
-            const response = await fetch(url, { headers: { Accept: 'application/json' } });
-            const payload = await response.json() as { sku?: string; slug?: string; message?: string; errors?: Record<string, string[]> };
+            const url =
+                kind === 'sku'
+                    ? '/admin/products/generate-sku'
+                    : `/admin/products/generate-slug?${new URLSearchParams({ name: form.data.name })}`;
+            const response = await fetch(url, {
+                headers: { Accept: 'application/json' },
+            });
+            const payload = (await response.json()) as {
+                sku?: string;
+                slug?: string;
+                message?: string;
+                errors?: Record<string, string[]>;
+            };
             if (!response.ok) {
-                const validationMessage = Object.values(payload.errors ?? {}).flat().join(' ');
-                throw new Error(payload.message ?? validationMessage ?? 'Could not generate this value.');
+                const validationMessage = Object.values(payload.errors ?? {})
+                    .flat()
+                    .join(' ');
+                throw new Error(
+                    payload.message ??
+                        validationMessage ??
+                        'Could not generate this value.',
+                );
             }
-            form.setData(kind, kind === 'sku' ? payload.sku ?? '' : payload.slug ?? '');
+            form.setData(
+                kind,
+                kind === 'sku' ? (payload.sku ?? '') : (payload.slug ?? ''),
+            );
         } catch (error) {
-            setIdentifierError(error instanceof Error ? error.message : 'Could not generate this value.');
+            setIdentifierError(
+                error instanceof Error
+                    ? error.message
+                    : 'Could not generate this value.',
+            );
         } finally {
             setIdentifierLoading(null);
         }
@@ -212,49 +257,93 @@ export default function ProductFormPage(props: Props) {
         setYgoError('');
         setYgoStage(null);
         setYgoResults([]);
-        form.setData('detail', { ...form.data.detail, ygoprodeck_token: null, card_printing_id: null });
+        form.setData('detail', {
+            ...form.data.detail,
+            ygoprodeck_token: null,
+            card_printing_id: null,
+        });
         try {
-            const params = new URLSearchParams({ mode: ygoMode, q: ygoQuery.trim() });
-            const response = await fetch(`/admin/products/ygoprodeck/search?${params}`, {
-                headers: { Accept: 'application/json' },
+            const params = new URLSearchParams({
+                mode: ygoMode,
+                q: ygoQuery.trim(),
             });
-            const payload = (await response.json()) as { data?: YgoResult[]; message?: string };
-            if (!response.ok) throw new Error(payload.message ?? 'Card search failed.');
+            const response = await fetch(
+                `/admin/products/ygoprodeck/search?${params}`,
+                {
+                    headers: { Accept: 'application/json' },
+                },
+            );
+            const payload = (await response.json()) as {
+                data?: YgoResult[];
+                message?: string;
+            };
+            if (!response.ok)
+                throw new Error(payload.message ?? 'Card search failed.');
             setYgoResults(payload.data ?? []);
-            setYgoPrintCode(Object.fromEntries((payload.data ?? []).map((item) => [item.id, item.printings[0]?.set_code ?? ''])));
-            if ((payload.data ?? []).length === 0) setYgoError('No matching cards found.');
+            setYgoPrintCode(
+                Object.fromEntries(
+                    (payload.data ?? []).map((item) => [
+                        item.id,
+                        item.printings[0]?.set_code ?? '',
+                    ]),
+                ),
+            );
+            if ((payload.data ?? []).length === 0)
+                setYgoError('No matching cards found.');
         } catch (error) {
-            setYgoError(error instanceof Error ? error.message : 'Card search failed.');
+            setYgoError(
+                error instanceof Error ? error.message : 'Card search failed.',
+            );
         } finally {
             setYgoLoading(false);
         }
     };
     const stageYgoCard = async (result: YgoResult) => {
         const providerSetCode = ygoPrintCode[result.id] ?? '';
-        const providerPrinting = result.printings.find((printing) => printing.set_code === providerSetCode);
+        const providerPrinting = result.printings.find(
+            (printing) => printing.set_code === providerSetCode,
+        );
         if (!providerPrinting || ygoLanguageId === '') {
-            setYgoError('Choose a printing and language before selecting this card.');
+            setYgoError(
+                'Choose a printing and language before selecting this card.',
+            );
             return;
         }
-        const inputLanguage = ygoMode === 'code'
-            ? ygoQuery.trim().toUpperCase().match(/^[A-Z0-9]+-(EN|FR|DE|IT|PT|ES|JA|KO)[A-Z0-9]+$/)?.[1]
-            : undefined;
-        const language = (inputLanguage
-            ? props.languages.find((item) => item.code?.toUpperCase() === inputLanguage)
-            : props.languages.find((item) => item.id === ygoLanguageId))
-            ?? props.languages.find((item) => item.id === ygoLanguageId);
+        const inputLanguage =
+            ygoMode === 'code'
+                ? ygoQuery
+                      .trim()
+                      .toUpperCase()
+                      .match(
+                          /^[A-Z0-9]+-(EN|FR|DE|IT|PT|ES|JA|KO)[A-Z0-9]+$/,
+                      )?.[1]
+                : undefined;
+        const language =
+            (inputLanguage
+                ? props.languages.find(
+                      (item) => item.code?.toUpperCase() === inputLanguage,
+                  )
+                : props.languages.find((item) => item.id === ygoLanguageId)) ??
+            props.languages.find((item) => item.id === ygoLanguageId);
         if (!language) {
-            setYgoError('The requested language is not configured in the store.');
+            setYgoError(
+                'The requested language is not configured in the store.',
+            );
             return;
         }
         setYgoLanguageId(language.id);
-        const parts = providerSetCode.toUpperCase().match(/^([A-Z0-9]+)-(?:(EN|FR|DE|IT|PT|ES|JA|KO))?([A-Z0-9]+)$/);
+        const parts = providerSetCode
+            .toUpperCase()
+            .match(/^([A-Z0-9]+)-(?:(EN|FR|DE|IT|PT|ES|JA|KO))?([A-Z0-9]+)$/);
         if (!parts) {
             setYgoError('This printing code cannot be mapped safely.');
             return;
         }
         const localSetCode = `${parts[1]}-${language.code?.toUpperCase() ?? 'EN'}${parts[3]}`;
-        const xsrf = document.cookie.split('; ').find((item) => item.startsWith('XSRF-TOKEN='))?.slice('XSRF-TOKEN='.length);
+        const xsrf = document.cookie
+            .split('; ')
+            .find((item) => item.startsWith('XSRF-TOKEN='))
+            ?.slice('XSRF-TOKEN='.length);
         setYgoLoading(true);
         setYgoError('');
         try {
@@ -264,7 +353,9 @@ export default function ProductFormPage(props: Props) {
                 headers: {
                     Accept: 'application/json',
                     'Content-Type': 'application/json',
-                    ...(xsrf ? { 'X-XSRF-TOKEN': decodeURIComponent(xsrf) } : {}),
+                    ...(xsrf
+                        ? { 'X-XSRF-TOKEN': decodeURIComponent(xsrf) }
+                        : {}),
                 },
                 body: JSON.stringify({
                     card_id: result.id,
@@ -274,9 +365,20 @@ export default function ProductFormPage(props: Props) {
                     edition: ygoEdition,
                 }),
             });
-            const payload = (await response.json()) as { data?: YgoStage; message?: string; errors?: Record<string, string[]> };
-            const validationMessage = Object.values(payload.errors ?? {}).flat().join(' ');
-            if (!response.ok || !payload.data) throw new Error(payload.message || validationMessage || 'Could not stage this card.');
+            const payload = (await response.json()) as {
+                data?: YgoStage;
+                message?: string;
+                errors?: Record<string, string[]>;
+            };
+            const validationMessage = Object.values(payload.errors ?? {})
+                .flat()
+                .join(' ');
+            if (!response.ok || !payload.data)
+                throw new Error(
+                    payload.message ||
+                        validationMessage ||
+                        'Could not stage this card.',
+                );
             setYgoStage(payload.data);
             form.setData('name', payload.data.name);
             form.setData('description', payload.data.description);
@@ -284,21 +386,32 @@ export default function ProductFormPage(props: Props) {
                 ...form.data.detail,
                 ygoprodeck_token: payload.data.token,
                 card_printing_id: null,
-                condition_id: form.data.detail.condition_id ?? props.conditions[0]?.id ?? null,
+                condition_id:
+                    form.data.detail.condition_id ??
+                    props.conditions[0]?.id ??
+                    null,
                 language_id: language.id,
                 edition: ygoEdition,
                 archetype_id: null,
                 new_archetype_name: '',
             });
         } catch (error) {
-            setYgoError(error instanceof Error ? error.message : 'Could not stage this card.');
+            setYgoError(
+                error instanceof Error
+                    ? error.message
+                    : 'Could not stage this card.',
+            );
         } finally {
             setYgoLoading(false);
         }
     };
     const submit = (event: FormEvent) => {
         event.preventDefault();
-        form.transform((data) => ({ ...data, images: files, card_image: cardImageFile }));
+        form.transform((data) => ({
+            ...data,
+            images: files,
+            card_image: cardImageFile,
+        }));
         if (props.mode === 'create')
             form.post('/admin/products', { forceFormData: true });
         else
@@ -318,7 +431,13 @@ export default function ProductFormPage(props: Props) {
             <input
                 required={required}
                 type={type}
-                step={name === 'weight_grams' ? '0.01' : type === 'number' ? 'any' : undefined}
+                step={
+                    name === 'weight_grams'
+                        ? '0.01'
+                        : type === 'number'
+                          ? 'any'
+                          : undefined
+                }
                 value={(() => {
                     const value = form.data[name];
                     return typeof value === 'string' ||
@@ -379,9 +498,18 @@ export default function ProductFormPage(props: Props) {
                                     onChange={(event) => {
                                         const nextType = event.target.value;
                                         form.setData('type', nextType);
-                                        if (nextType === 'single' && form.data.weight_grams === '') {
-                                            form.setData('weight_grams', '1.65');
-                                        } else if (form.data.type === 'single' && form.data.weight_grams === '1.65') {
+                                        if (
+                                            nextType === 'single' &&
+                                            form.data.weight_grams === ''
+                                        ) {
+                                            form.setData(
+                                                'weight_grams',
+                                                '1.65',
+                                            );
+                                        } else if (
+                                            form.data.type === 'single' &&
+                                            form.data.weight_grams === '1.65'
+                                        ) {
                                             form.setData('weight_grams', '');
                                         }
                                         setYgoStage(null);
@@ -408,30 +536,94 @@ export default function ProductFormPage(props: Props) {
                                     <label className="block text-sm font-medium">
                                         SKU <span aria-hidden="true">*</span>
                                         <span className="mt-1 flex gap-2 font-normal">
-                                            <input required value={form.data.sku} onChange={(event) => form.setData('sku', event.target.value)} className="min-w-0 flex-1 rounded-md border bg-background px-3 py-2" />
-                                            <button type="button" disabled={identifierLoading !== null} onClick={() => void generateIdentifier('sku')} className="rounded-md border px-3 py-2 text-sm disabled:opacity-50">
-                                                {identifierLoading === 'sku' ? 'Generating…' : 'Generate'}
+                                            <input
+                                                required
+                                                value={form.data.sku}
+                                                onChange={(event) =>
+                                                    form.setData(
+                                                        'sku',
+                                                        event.target.value,
+                                                    )
+                                                }
+                                                className="min-w-0 flex-1 rounded-md border bg-background px-3 py-2"
+                                            />
+                                            <button
+                                                type="button"
+                                                disabled={
+                                                    identifierLoading !== null
+                                                }
+                                                onClick={() =>
+                                                    void generateIdentifier(
+                                                        'sku',
+                                                    )
+                                                }
+                                                className="rounded-md border px-3 py-2 text-sm disabled:opacity-50"
+                                            >
+                                                {identifierLoading === 'sku'
+                                                    ? 'Generating…'
+                                                    : 'Generate'}
                                             </button>
                                         </span>
                                     </label>
-                                    {form.errors.sku && <span className="block text-xs text-destructive">{form.errors.sku}</span>}
+                                    {form.errors.sku && (
+                                        <span className="block text-xs text-destructive">
+                                            {form.errors.sku}
+                                        </span>
+                                    )}
                                 </div>
-                            ) : field('sku', 'SKU', 'text', true)}
+                            ) : (
+                                field('sku', 'SKU', 'text', true)
+                            )}
                             {props.mode === 'create' ? (
                                 <div className="space-y-1">
                                     <label className="block text-sm font-medium">
                                         Slug
                                         <span className="mt-1 flex gap-2 font-normal">
-                                            <input value={form.data.slug} onChange={(event) => form.setData('slug', event.target.value)} className="min-w-0 flex-1 rounded-md border bg-background px-3 py-2" />
-                                            <button type="button" disabled={identifierLoading !== null} onClick={() => void generateIdentifier('slug')} className="rounded-md border px-3 py-2 text-sm disabled:opacity-50">
-                                                {identifierLoading === 'slug' ? 'Generating…' : 'Generate from name'}
+                                            <input
+                                                value={form.data.slug}
+                                                onChange={(event) =>
+                                                    form.setData(
+                                                        'slug',
+                                                        event.target.value,
+                                                    )
+                                                }
+                                                className="min-w-0 flex-1 rounded-md border bg-background px-3 py-2"
+                                            />
+                                            <button
+                                                type="button"
+                                                disabled={
+                                                    identifierLoading !== null
+                                                }
+                                                onClick={() =>
+                                                    void generateIdentifier(
+                                                        'slug',
+                                                    )
+                                                }
+                                                className="rounded-md border px-3 py-2 text-sm disabled:opacity-50"
+                                            >
+                                                {identifierLoading === 'slug'
+                                                    ? 'Generating…'
+                                                    : 'Generate from name'}
                                             </button>
                                         </span>
                                     </label>
-                                    {form.errors.slug && <span className="block text-xs text-destructive">{form.errors.slug}</span>}
+                                    {form.errors.slug && (
+                                        <span className="block text-xs text-destructive">
+                                            {form.errors.slug}
+                                        </span>
+                                    )}
                                 </div>
-                            ) : field('slug', 'Slug')}
-                            {identifierError && <p role="alert" className="text-sm text-destructive sm:col-span-2">{identifierError}</p>}
+                            ) : (
+                                field('slug', 'Slug')
+                            )}
+                            {identifierError && (
+                                <p
+                                    role="alert"
+                                    className="text-sm text-destructive sm:col-span-2"
+                                >
+                                    {identifierError}
+                                </p>
+                            )}
                             <label className="text-sm font-medium">
                                 Category
                                 <select
@@ -538,74 +730,389 @@ export default function ProductFormPage(props: Props) {
                                 {props.mode === 'create' && (
                                     <section className="space-y-4 rounded-md border bg-muted/20 p-4 sm:col-span-2">
                                         <div>
-                                            <h3 className="font-medium">Find card data with YGOPRODeck</h3>
+                                            <h3 className="font-medium">
+                                                Find card data with YGOPRODeck
+                                            </h3>
                                             <p className="mt-1 text-xs text-muted-foreground">
-                                                Search by card name, printing code, or card ID. Product price, stock, condition, and edition remain store-managed.
+                                                Search by card name, printing
+                                                code, or card ID. Product price,
+                                                stock, condition, and edition
+                                                remain store-managed.
                                             </p>
                                         </div>
                                         <div className="flex flex-wrap items-end gap-2">
                                             <label className="text-sm">
                                                 Search by
-                                                <select value={ygoMode} onChange={(event) => setYgoMode(event.target.value as 'name' | 'code' | 'id')} className="mt-1 block rounded-md border bg-background px-3 py-2">
-                                                    <option value="name">Card name</option>
-                                                    <option value="code">Printing code</option>
-                                                    <option value="id">Card ID</option>
+                                                <select
+                                                    value={ygoMode}
+                                                    onChange={(event) =>
+                                                        setYgoMode(
+                                                            event.target
+                                                                .value as
+                                                                | 'name'
+                                                                | 'code'
+                                                                | 'id',
+                                                        )
+                                                    }
+                                                    className="mt-1 block rounded-md border bg-background px-3 py-2"
+                                                >
+                                                    <option value="name">
+                                                        Card name
+                                                    </option>
+                                                    <option value="code">
+                                                        Printing code
+                                                    </option>
+                                                    <option value="id">
+                                                        Card ID
+                                                    </option>
                                                 </select>
                                             </label>
                                             <label className="min-w-56 flex-1 text-sm">
                                                 Search term
-                                                <input value={ygoQuery} onChange={(event) => setYgoQuery(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); void searchYgoProDeck(); } }} maxLength={100} placeholder={ygoMode === 'code' ? 'LCKC-EN008 or LCKC-008' : ygoMode === 'id' ? '6983839' : 'Card name'} className="mt-1 block w-full rounded-md border bg-background px-3 py-2" />
+                                                <input
+                                                    value={ygoQuery}
+                                                    onChange={(event) =>
+                                                        setYgoQuery(
+                                                            event.target.value,
+                                                        )
+                                                    }
+                                                    onKeyDown={(event) => {
+                                                        if (
+                                                            event.key ===
+                                                            'Enter'
+                                                        ) {
+                                                            event.preventDefault();
+                                                            void searchYgoProDeck();
+                                                        }
+                                                    }}
+                                                    maxLength={100}
+                                                    placeholder={
+                                                        ygoMode === 'code'
+                                                            ? 'LCKC-EN008 or LCKC-008'
+                                                            : ygoMode === 'id'
+                                                              ? '6983839'
+                                                              : 'Card name'
+                                                    }
+                                                    className="mt-1 block w-full rounded-md border bg-background px-3 py-2"
+                                                />
                                             </label>
                                             <label className="text-sm">
                                                 Printing language
-                                                <select disabled={ygoStage !== null} value={ygoLanguageId} onChange={(event) => setYgoLanguageId(event.target.value ? Number(event.target.value) : '')} className="mt-1 block rounded-md border bg-background px-3 py-2 disabled:opacity-60">
-                                                    {props.languages.map((language) => <option key={language.id} value={language.id}>{language.name} ({language.code})</option>)}
+                                                <select
+                                                    disabled={ygoStage !== null}
+                                                    value={ygoLanguageId}
+                                                    onChange={(event) =>
+                                                        setYgoLanguageId(
+                                                            event.target.value
+                                                                ? Number(
+                                                                      event
+                                                                          .target
+                                                                          .value,
+                                                                  )
+                                                                : '',
+                                                        )
+                                                    }
+                                                    className="mt-1 block rounded-md border bg-background px-3 py-2 disabled:opacity-60"
+                                                >
+                                                    {props.languages.map(
+                                                        (language) => (
+                                                            <option
+                                                                key={
+                                                                    language.id
+                                                                }
+                                                                value={
+                                                                    language.id
+                                                                }
+                                                            >
+                                                                {language.name}{' '}
+                                                                ({language.code}
+                                                                )
+                                                            </option>
+                                                        ),
+                                                    )}
                                                 </select>
                                             </label>
                                             <label className="text-sm">
                                                 Edition
-                                                <select disabled={ygoStage !== null} value={ygoEdition} onChange={(event) => setYgoEdition(event.target.value)} className="mt-1 block rounded-md border bg-background px-3 py-2 disabled:opacity-60">
-                                                    {Object.entries(props.editions).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                                                <select
+                                                    disabled={ygoStage !== null}
+                                                    value={ygoEdition}
+                                                    onChange={(event) =>
+                                                        setYgoEdition(
+                                                            event.target.value,
+                                                        )
+                                                    }
+                                                    className="mt-1 block rounded-md border bg-background px-3 py-2 disabled:opacity-60"
+                                                >
+                                                    {Object.entries(
+                                                        props.editions,
+                                                    ).map(([value, label]) => (
+                                                        <option
+                                                            key={value}
+                                                            value={value}
+                                                        >
+                                                            {label}
+                                                        </option>
+                                                    ))}
                                                 </select>
                                             </label>
-                                            <button type="button" onClick={() => void searchYgoProDeck()} disabled={ygoLoading || ygoQuery.trim() === ''} className="rounded-md border px-3 py-2 text-sm disabled:opacity-50">{ygoLoading ? 'Searching…' : 'Search API'}</button>
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    void searchYgoProDeck()
+                                                }
+                                                disabled={
+                                                    ygoLoading ||
+                                                    ygoQuery.trim() === ''
+                                                }
+                                                className="rounded-md border px-3 py-2 text-sm disabled:opacity-50"
+                                            >
+                                                {ygoLoading
+                                                    ? 'Searching…'
+                                                    : 'Search API'}
+                                            </button>
                                         </div>
-                                        {ygoError && <p role="alert" className="text-sm text-destructive">{ygoError}</p>}
+                                        {ygoError && (
+                                            <p
+                                                role="alert"
+                                                className="text-sm text-destructive"
+                                            >
+                                                {ygoError}
+                                            </p>
+                                        )}
                                         {ygoStage && (
                                             <div className="flex flex-wrap items-start gap-4 rounded-md border bg-background p-3">
-                                                {ygoStage.image_path && <img src={`/storage/${ygoStage.image_thumb_path || ygoStage.image_path}`} alt={`${ygoStage.name} card artwork`} className="h-24 w-16 rounded border object-cover" />}
+                                                {ygoStage.image_path && (
+                                                    <img
+                                                        src={`/storage/${ygoStage.image_thumb_path || ygoStage.image_path}`}
+                                                        alt={`${ygoStage.name} card artwork`}
+                                                        className="h-24 w-16 rounded border object-cover"
+                                                    />
+                                                )}
                                                 <div className="min-w-48 flex-1 text-sm">
-                                                    <p className="font-medium">Selected: {ygoStage.name}</p>
-                                                    <p className="flex items-center gap-2 text-muted-foreground">{ygoStage.printing.set_name} · {ygoStage.printing.set_code} <RarityBadge rarity={ygoStage.printing.rarity} /> · {ygoStage.printing.language} · {ygoStage.printing.edition.replaceAll('_', ' ')}</p>
-                                                    {ygoStage.local_card_exists && <p className="mt-2 rounded bg-amber-100 p-2 text-amber-950">This card already exists in your catalog. You can still add a different condition, language, or edition.</p>}
-                                                    {ygoStage.local_listings.length > 0 && <ul className="mt-2 list-inside list-disc text-xs text-muted-foreground">{ygoStage.local_listings.map((item, index) => <li key={`${item.set_code}-${index}`}>{item.set_code} · {item.language} · {item.edition.replaceAll('_', ' ')} · {item.conditions.join(', ') || 'No listings'}</li>)}</ul>}
+                                                    <p className="font-medium">
+                                                        Selected:{' '}
+                                                        {ygoStage.name}
+                                                    </p>
+                                                    <p className="flex items-center gap-2 text-muted-foreground">
+                                                        {
+                                                            ygoStage.printing
+                                                                .set_name
+                                                        }{' '}
+                                                        ·{' '}
+                                                        {
+                                                            ygoStage.printing
+                                                                .set_code
+                                                        }{' '}
+                                                        <RarityBadge
+                                                            rarity={
+                                                                ygoStage
+                                                                    .printing
+                                                                    .rarity
+                                                            }
+                                                        />{' '}
+                                                        ·{' '}
+                                                        {
+                                                            ygoStage.printing
+                                                                .language
+                                                        }{' '}
+                                                        ·{' '}
+                                                        {ygoStage.printing.edition.replaceAll(
+                                                            '_',
+                                                            ' ',
+                                                        )}
+                                                    </p>
+                                                    {ygoStage.local_card_exists && (
+                                                        <p className="mt-2 rounded bg-amber-100 p-2 text-amber-950">
+                                                            This card already
+                                                            exists in your
+                                                            catalog. You can
+                                                            still add a
+                                                            different condition,
+                                                            language, or
+                                                            edition.
+                                                        </p>
+                                                    )}
+                                                    {ygoStage.local_listings
+                                                        .length > 0 && (
+                                                        <ul className="mt-2 list-inside list-disc text-xs text-muted-foreground">
+                                                            {ygoStage.local_listings.map(
+                                                                (
+                                                                    item,
+                                                                    index,
+                                                                ) => (
+                                                                    <li
+                                                                        key={`${item.set_code}-${index}`}
+                                                                    >
+                                                                        {
+                                                                            item.set_code
+                                                                        }{' '}
+                                                                        ·{' '}
+                                                                        {
+                                                                            item.language
+                                                                        }{' '}
+                                                                        ·{' '}
+                                                                        {item.edition.replaceAll(
+                                                                            '_',
+                                                                            ' ',
+                                                                        )}{' '}
+                                                                        ·{' '}
+                                                                        {item.conditions.join(
+                                                                            ', ',
+                                                                        ) ||
+                                                                            'No listings'}
+                                                                    </li>
+                                                                ),
+                                                            )}
+                                                        </ul>
+                                                    )}
                                                 </div>
-                                                <button type="button" onClick={() => { setYgoStage(null); form.setData('detail', { ...form.data.detail, ygoprodeck_token: null, card_printing_id: null }); }} className="text-sm underline">Clear API card</button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setYgoStage(null);
+                                                        form.setData('detail', {
+                                                            ...form.data.detail,
+                                                            ygoprodeck_token:
+                                                                null,
+                                                            card_printing_id:
+                                                                null,
+                                                        });
+                                                    }}
+                                                    className="text-sm underline"
+                                                >
+                                                    Clear API card
+                                                </button>
                                             </div>
                                         )}
                                         {ygoResults.length > 0 && (
                                             <div className="max-h-80 space-y-2 overflow-y-auto">
                                                 {ygoResults.map((result) => (
-                                                    <div key={result.id} className="rounded-md border bg-background p-3">
+                                                    <div
+                                                        key={result.id}
+                                                        className="rounded-md border bg-background p-3"
+                                                    >
                                                         <div className="flex flex-wrap items-center justify-between gap-2">
                                                             <div>
-                                                                <p className="font-medium">{result.name}</p>
-                                                                <p className="text-xs text-muted-foreground">ID {result.id} · {result.type}{result.archetype ? ` · ${result.archetype}` : ''}</p>
+                                                                <p className="font-medium">
+                                                                    {
+                                                                        result.name
+                                                                    }
+                                                                </p>
+                                                                <p className="text-xs text-muted-foreground">
+                                                                    ID{' '}
+                                                                    {result.id}{' '}
+                                                                    ·{' '}
+                                                                    {
+                                                                        result.type
+                                                                    }
+                                                                    {result.archetype
+                                                                        ? ` · ${result.archetype}`
+                                                                        : ''}
+                                                                </p>
                                                             </div>
-                                                            {result.local_card_exists && <span className="rounded bg-amber-100 px-2 py-1 text-xs text-amber-950">Already in catalog</span>}
+                                                            {result.local_card_exists && (
+                                                                <span className="rounded bg-amber-100 px-2 py-1 text-xs text-amber-950">
+                                                                    Already in
+                                                                    catalog
+                                                                </span>
+                                                            )}
                                                         </div>
-                                                        {result.printings.length > 0 ? (
+                                                        {result.printings
+                                                            .length > 0 ? (
                                                             <div className="mt-2 flex flex-wrap items-end gap-2">
                                                                 <label className="min-w-56 flex-1 text-xs">
                                                                     Printing
-                                                                    <select value={ygoPrintCode[result.id] ?? ''} onChange={(event) => setYgoPrintCode({ ...ygoPrintCode, [result.id]: event.target.value })} className="mt-1 block w-full rounded-md border bg-background px-2 py-2 text-sm">
-                                                                        {result.printings.map((printing, index) => <option key={`${printing.set_code}-${index}`} value={printing.set_code}>{printing.set_code} · {printing.set_name} · {printing.rarity || 'Rarity unavailable'}</option>)}
+                                                                    <select
+                                                                        value={
+                                                                            ygoPrintCode[
+                                                                                result
+                                                                                    .id
+                                                                            ] ??
+                                                                            ''
+                                                                        }
+                                                                        onChange={(
+                                                                            event,
+                                                                        ) =>
+                                                                            setYgoPrintCode(
+                                                                                {
+                                                                                    ...ygoPrintCode,
+                                                                                    [result.id]:
+                                                                                        event
+                                                                                            .target
+                                                                                            .value,
+                                                                                },
+                                                                            )
+                                                                        }
+                                                                        className="mt-1 block w-full rounded-md border bg-background px-2 py-2 text-sm"
+                                                                    >
+                                                                        {result.printings.map(
+                                                                            (
+                                                                                printing,
+                                                                                index,
+                                                                            ) => (
+                                                                                <option
+                                                                                    key={`${printing.set_code}-${index}`}
+                                                                                    value={
+                                                                                        printing.set_code
+                                                                                    }
+                                                                                >
+                                                                                    {
+                                                                                        printing.set_code
+                                                                                    }{' '}
+                                                                                    ·{' '}
+                                                                                    {
+                                                                                        printing.set_name
+                                                                                    }{' '}
+                                                                                    ·{' '}
+                                                                                    {printing.rarity ||
+                                                                                        'Rarity unavailable'}
+                                                                                </option>
+                                                                            ),
+                                                                        )}
                                                                     </select>
                                                                 </label>
-                                                                <button type="button" disabled={ygoLoading} onClick={() => void stageYgoCard(result)} className="rounded-md border px-3 py-2 text-sm disabled:opacity-50">Use this card</button>
+                                                                <button
+                                                                    type="button"
+                                                                    disabled={
+                                                                        ygoLoading
+                                                                    }
+                                                                    onClick={() =>
+                                                                        void stageYgoCard(
+                                                                            result,
+                                                                        )
+                                                                    }
+                                                                    className="rounded-md border px-3 py-2 text-sm disabled:opacity-50"
+                                                                >
+                                                                    Use this
+                                                                    card
+                                                                </button>
                                                             </div>
-                                                        ) : <p className="mt-2 text-xs text-muted-foreground">No printing data is available for this result.</p>}
-                                                        {result.local_card_exists && result.local_listings.length > 0 && <p className="mt-2 text-xs text-muted-foreground">Existing: {result.local_listings.map((item) => `${item.set_code} / ${item.language} / ${item.edition.replaceAll('_', ' ')}`).join('; ')}</p>}
+                                                        ) : (
+                                                            <p className="mt-2 text-xs text-muted-foreground">
+                                                                No printing data
+                                                                is available for
+                                                                this result.
+                                                            </p>
+                                                        )}
+                                                        {result.local_card_exists &&
+                                                            result
+                                                                .local_listings
+                                                                .length > 0 && (
+                                                                <p className="mt-2 text-xs text-muted-foreground">
+                                                                    Existing:{' '}
+                                                                    {result.local_listings
+                                                                        .map(
+                                                                            (
+                                                                                item,
+                                                                            ) =>
+                                                                                `${item.set_code} / ${item.language} / ${item.edition.replaceAll('_', ' ')}`,
+                                                                        )
+                                                                        .join(
+                                                                            '; ',
+                                                                        )}
+                                                                </p>
+                                                            )}
                                                     </div>
                                                 ))}
                                             </div>
@@ -613,13 +1120,53 @@ export default function ProductFormPage(props: Props) {
                                     </section>
                                 )}
                                 <label className="text-sm">
-                                    {ygoStage ? 'Card printing from API' : 'Card printing'}
+                                    {ygoStage
+                                        ? 'Card printing from API'
+                                        : 'Card printing'}
                                     {ygoStage ? (
-                                        <p className="mt-1 flex items-center gap-2 rounded-md border bg-muted/30 px-3 py-2">{ygoStage.printing.set_code} · {ygoStage.printing.set_name} <RarityBadge rarity={ygoStage.printing.rarity} /></p>
+                                        <p className="mt-1 flex items-center gap-2 rounded-md border bg-muted/30 px-3 py-2">
+                                            {ygoStage.printing.set_code} ·{' '}
+                                            {ygoStage.printing.set_name}{' '}
+                                            <RarityBadge
+                                                rarity={
+                                                    ygoStage.printing.rarity
+                                                }
+                                            />
+                                        </p>
                                     ) : (
-                                        <select required={!form.data.detail.ygoprodeck_token} value={String(form.data.detail.card_printing_id ?? '')} onChange={(event) => updateDetail('card_printing_id', event.target.value ? Number(event.target.value) : null)} className="mt-1 block w-full rounded-md border bg-background px-3 py-2">
-                                            <option value="">Choose printing</option>
-                                            {props.printings.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+                                        <select
+                                            required={
+                                                !form.data.detail
+                                                    .ygoprodeck_token
+                                            }
+                                            value={String(
+                                                form.data.detail
+                                                    .card_printing_id ?? '',
+                                            )}
+                                            onChange={(event) =>
+                                                updateDetail(
+                                                    'card_printing_id',
+                                                    event.target.value
+                                                        ? Number(
+                                                              event.target
+                                                                  .value,
+                                                          )
+                                                        : null,
+                                                )
+                                            }
+                                            className="mt-1 block w-full rounded-md border bg-background px-3 py-2"
+                                        >
+                                            <option value="">
+                                                Choose printing
+                                            </option>
+                                            {props.printings.map((item) => (
+                                                <option
+                                                    key={item.id}
+                                                    value={item.id}
+                                                >
+                                                    {item.label}
+                                                </option>
+                                            ))}
                                         </select>
                                     )}
                                 </label>
@@ -636,31 +1183,60 @@ export default function ProductFormPage(props: Props) {
                                         <label className="text-sm">
                                             Archetype
                                             <select
-                                                value={String(form.data.detail.archetype_id ?? '')}
+                                                value={String(
+                                                    form.data.detail
+                                                        .archetype_id ?? '',
+                                                )}
                                                 onChange={(event) => {
                                                     form.setData('detail', {
                                                         ...form.data.detail,
-                                                        archetype_id: event.target.value ? Number(event.target.value) : null,
+                                                        archetype_id: event
+                                                            .target.value
+                                                            ? Number(
+                                                                  event.target
+                                                                      .value,
+                                                              )
+                                                            : null,
                                                         new_archetype_name: '',
                                                     });
                                                 }}
                                                 className="mt-1 block w-full rounded-md border bg-background px-3 py-2"
                                             >
-                                                <option value="">Keep the card's current archetype</option>
-                                                {props.archetypes.map((archetype) => (
-                                                    <option key={archetype.id} value={archetype.id}>{archetype.name}</option>
-                                                ))}
+                                                <option value="">
+                                                    Keep the card's current
+                                                    archetype
+                                                </option>
+                                                {props.archetypes.map(
+                                                    (archetype) => (
+                                                        <option
+                                                            key={archetype.id}
+                                                            value={archetype.id}
+                                                        >
+                                                            {archetype.name}
+                                                        </option>
+                                                    ),
+                                                )}
                                             </select>
                                         </label>
                                         <label className="text-sm">
                                             Or add a new archetype
                                             <input
-                                                value={String(form.data.detail.new_archetype_name ?? '')}
+                                                value={String(
+                                                    form.data.detail
+                                                        .new_archetype_name ??
+                                                        '',
+                                                )}
                                                 onChange={(event) => {
                                                     form.setData('detail', {
                                                         ...form.data.detail,
-                                                        new_archetype_name: event.target.value,
-                                                        ...(event.target.value ? { archetype_id: null } : {}),
+                                                        new_archetype_name:
+                                                            event.target.value,
+                                                        ...(event.target.value
+                                                            ? {
+                                                                  archetype_id:
+                                                                      null,
+                                                              }
+                                                            : {}),
                                                     });
                                                 }}
                                                 maxLength={255}
@@ -673,7 +1249,9 @@ export default function ProductFormPage(props: Props) {
                                                 </span>
                                             )}
                                             <span className="mt-1 block text-xs text-muted-foreground">
-                                                The selected card will be linked to this archetype. Matching names reuse the existing record.
+                                                The selected card will be linked
+                                                to this archetype. Matching
+                                                names reuse the existing record.
                                             </span>
                                         </label>
                                     </>
@@ -886,7 +1464,18 @@ export default function ProductFormPage(props: Props) {
                         <h2 className="font-semibold">Images</h2>
                         <label className="block text-sm">
                             Product image URL
-                            <input type="url" value={form.data.product_image_url} onChange={(event) => form.setData('product_image_url', event.target.value)} placeholder="https://…" className="mt-2 block w-full rounded-md border bg-background px-3 py-2" />
+                            <input
+                                type="url"
+                                value={form.data.product_image_url}
+                                onChange={(event) =>
+                                    form.setData(
+                                        'product_image_url',
+                                        event.target.value,
+                                    )
+                                }
+                                placeholder="https://…"
+                                className="mt-2 block w-full rounded-md border bg-background px-3 py-2"
+                            />
                         </label>
                         <label className="block text-sm">
                             Upload product images
@@ -904,14 +1493,39 @@ export default function ProductFormPage(props: Props) {
                         </label>
                         {form.data.type === 'single' && (
                             <div className="space-y-3 rounded-md border p-3">
-                                <h3 className="text-sm font-medium">Card image</h3>
+                                <h3 className="text-sm font-medium">
+                                    Card image
+                                </h3>
                                 <label className="block text-sm">
                                     Card image URL
-                                    <input type="url" value={String(form.data.detail.card_image_url ?? '')} onChange={(event) => updateDetail('card_image_url', event.target.value)} placeholder="https://…" className="mt-2 block w-full rounded-md border bg-background px-3 py-2" />
+                                    <input
+                                        type="url"
+                                        value={String(
+                                            form.data.detail.card_image_url ??
+                                                '',
+                                        )}
+                                        onChange={(event) =>
+                                            updateDetail(
+                                                'card_image_url',
+                                                event.target.value,
+                                            )
+                                        }
+                                        placeholder="https://…"
+                                        className="mt-2 block w-full rounded-md border bg-background px-3 py-2"
+                                    />
                                 </label>
                                 <label className="block text-sm">
                                     Or upload a card image
-                                    <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => setCardImageFile(event.target.files?.[0] ?? null)} className="mt-2 block w-full text-sm" />
+                                    <input
+                                        type="file"
+                                        accept="image/jpeg,image/png,image/webp"
+                                        onChange={(event) =>
+                                            setCardImageFile(
+                                                event.target.files?.[0] ?? null,
+                                            )
+                                        }
+                                        className="mt-2 block w-full text-sm"
+                                    />
                                 </label>
                             </div>
                         )}
@@ -973,7 +1587,9 @@ export default function ProductFormPage(props: Props) {
                                         )}
                                         <button
                                             type="button"
-                                            onClick={() => setDeleteImage(image)}
+                                            onClick={() =>
+                                                setDeleteImage(image)
+                                            }
                                             className="mt-1 text-xs underline"
                                         >
                                             Delete image
@@ -1018,7 +1634,10 @@ export default function ProductFormPage(props: Props) {
                         destructive
                         onConfirm={() => {
                             if (!deleteImage || !product) return;
-                            router.delete(`/admin/products/${product.ulid}/images/${deleteImage.id}`, { onSuccess: () => setDeleteImage(null) });
+                            router.delete(
+                                `/admin/products/${product.ulid}/images/${deleteImage.id}`,
+                                { onSuccess: () => setDeleteImage(null) },
+                            );
                         }}
                     />
                 </form>

@@ -23,3 +23,8 @@ The provider contract was taken from [ZR Express API reference](https://docs.zre
 - Provider secrets belong in encrypted server-side storage and must not be included in shared Inertia props or forms after save.
 - Activity logging may record that credentials/configuration changed, but must not record secret values or raw provider payloads containing personal data.
 - Provider requests have a ten-second timeout. No shipment creation operation is called, so no provider booking idempotency behavior is claimed.
+# Currency follow-up (2026-12-31)
+
+- The application default currency and initial store setting are DZD, with `DA` as the display
+  symbol. Existing order/cart currency snapshots remain explicit; review existing catalog prices
+  and verify checkout/shipping amounts in the target environment as part of acceptance.

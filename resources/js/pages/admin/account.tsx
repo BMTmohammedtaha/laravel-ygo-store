@@ -19,7 +19,8 @@ export default function AdminAccount({ user }: Props) {
                 <div>
                     <h1 className="text-2xl font-semibold">Admin account</h1>
                     <p className="mt-1 text-sm text-muted-foreground">
-                        Your staff account details and access to store configuration.
+                        Your staff account details and access to store
+                        configuration.
                     </p>
                 </div>
                 <Button asChild variant="outline">
@@ -29,14 +30,25 @@ export default function AdminAccount({ user }: Props) {
             <section className="max-w-2xl divide-y rounded-lg border">
                 <AccountDetail label="Name" value={user.name} />
                 <AccountDetail label="Email" value={user.email} />
-                <AccountDetail label="Phone" value={user.phone || 'Not provided'} />
+                <AccountDetail
+                    label="Phone"
+                    value={user.phone || 'Not provided'}
+                />
                 <AccountDetail
                     label="Account created"
-                    value={user.created_at ? new Date(user.created_at).toLocaleString() : 'Unavailable'}
+                    value={
+                        user.created_at
+                            ? new Date(user.created_at).toLocaleString()
+                            : 'Unavailable'
+                    }
                 />
                 <AccountDetail
                     label="Last login"
-                    value={user.last_login_at ? new Date(user.last_login_at).toLocaleString() : 'Not recorded'}
+                    value={
+                        user.last_login_at
+                            ? new Date(user.last_login_at).toLocaleString()
+                            : 'Not recorded'
+                    }
                 />
             </section>
         </main>

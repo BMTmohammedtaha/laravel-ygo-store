@@ -1,7 +1,7 @@
 # Progress Tracker
 
-> Last updated: 2026-12-31 (Phase 17 implementation)
-> Current phase: **Phase 17 — implementation in place; verification pending. Phase 14 deployment and live provider setup also remain.**
+> Last updated: 2026-12-31 (Phase 10 frontend test foundation)
+> Current phase: **Phase 10 — initial frontend test setup is in place; coverage and manual QA remain. Earlier implementation phases also need consolidated verification.**
 > Earlier phases retain their remaining manual/acceptance follow-ups.
 
 ## 1. Status Snapshot
@@ -14,8 +14,8 @@
 | Application code changes | Phase 00 baseline remediation, ad-hoc pending-purchase lifecycle slice (ADR-024), Phases 01–08, Phase 09 advanced admin features, Phase 13 UI shell/admin account fixes, Phase 14 DZD/ZR Express implementation, Phase 15 admin product workflow improvements, Phase 16 YGOPRODeck catalog import, and Phase 17 product identifiers/defaults |
 | Ad-hoc feature | **Implemented** — purchase holds card/product as `pending_purchase` and hides them publicly until admin approve/cancel; approve decrements stock, cancel restores |
 | Roadmap approval | **Approved** (2026-12-30) |
-| Test suite | **Pass** — 208 tests, 1,855 assertions |
-| Static checks | **Pass** — Pint, Larastan level 7 (0 errors), `tsc --noEmit`, `vp check` |
+| Test suite | **Pass** — 211 tests, 1,871 assertions |
+| Static checks | Pint, `tsc --noEmit`, and `vp check` pass; current Larastan run reports 13 errors (see Phase 10 notes) |
 | Frontend deps installed | Yes — 236 packages; `package-lock.json` created |
 | Frontend build | **Pass** — Phase 09 production bundle generated; optional fontaine and large chunk warnings remain non-blocking |
 | Storage link | Present (`public/storage -> storage/app/public`) |
@@ -36,7 +36,7 @@
 | 07 | Checkout and Orders | Not started | |
 | 08 | Customer Dashboard | Not started | |
 | 09 | Advanced Admin Features | Not started | |
-| 10 | Testing and Quality Assurance | Not started | |
+| 10 | Testing and Quality Assurance | In progress | Vitest/Testing Library configured; 4 component tests and 211 PHP tests pass. Full Composer gate blocked by 13 Larastan errors. Coverage audit, concurrency, responsive, accessibility, and sign-off remain open |
 | 11 | Performance and Security | Not started | |
 | 12 | Production Readiness | Not started | |
 | 13 | UI Shell and Admin Account | Implemented | Duplicate storefront shell removed; admin account destination/menu links added; manual browser review pending |
@@ -94,15 +94,19 @@ Status vocabulary: `Not started`, `In progress`, `Blocked`, `Awaiting approval`,
 
 ## 7. Next Action
 
-1. Run Phase 17 automated tests, required checks, and manual acceptance review.
-2. Run Phase 16 automated tests and required checks.
-3. Complete Phase 15 automated tests and required checks.
-4. Continue Phase 14 target-environment setup and acceptance checks.
+1. Continue Phase 10 with a requirement-to-test map and missing regression tests, starting with recent Phase 15–17 changes.
+2. Run the full Composer and frontend quality gates after test additions.
+3. Complete MySQL concurrency, responsive, and accessibility verification or record environment limitations accurately.
+4. Reconcile implementation and verification status for Phases 14–17 and complete their acceptance checks.
 
 ## 8. Change Log
 
 | Date | Change |
 |---|---|
+| 2026-12-31 | Phase 10 start: added Vitest 5, jsdom, React Testing Library, four PriceDisplay/QuantitySelector tests, and wired `test:frontend` into `composer ci:check`. Phase 10 remains in progress; full audit and manual QA are outstanding. |
+| 2026-12-31 | Phase 10 regression coverage: added bulk card deletion success, protected-reference atomicity, and authorization tests (3 tests / 14 assertions). |
+| 2026-12-31 | Phase 10 test audit: refreshed DZD/ZR Express/admin navigation expectations and fixed a duplicate settings fixture; full PHPUnit suite passes (211 tests / 1,871 assertions). |
+| 2026-12-31 | Follow-up documentation: recorded admin bulk card deletion/confirmation dialogs, storefront singles/rarity/currency updates, remote image import, and DZD/product-default verification notes in their affected phase docs. |
 | 2026-12-31 | Phase 17 implementation: added authorized server-generated unique SKU and name-based slug suggestions, editable create-form buttons, 50 DZD and single-card 1.65 g defaults, and decimal weight storage/import/export support. Tests and checks remain pending. |
 | 2026-12-31 | Phase 17 plan: documented product identifier generation, defaults, and fractional gram persistence requirements. |
 | 2026-12-31 | Phase 16 implementation: added YGOPRODeck v7 name/card-ID/set-code lookup, English-normalized code search with requested local language preservation, staged form selection, existing-card/listing alerts, local image processing, provider identity/schema fields, and transactional Card/CardSet/CardPrinting/reference creation during single-card product submission. Tests and phase checks remain pending. |

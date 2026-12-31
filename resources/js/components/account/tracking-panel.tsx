@@ -70,7 +70,9 @@ export function TrackingPanel({
                         <div className="flex-1">
                             <p className="font-medium">
                                 {shipment.carrier ?? 'Carrier'}
-                                {shipment.service ? ` (${shipment.service})` : ''}
+                                {shipment.service
+                                    ? ` (${shipment.service})`
+                                    : ''}
                             </p>
                             {shipment.tracking_number && (
                                 <p className="mt-1 text-sm text-muted-foreground">
@@ -89,7 +91,8 @@ export function TrackingPanel({
                             )}
                             {liveTracking && (
                                 <p className="mt-2 text-sm font-medium">
-                                    ZR Express status: {liveTracking.state ?? 'Unknown'}
+                                    ZR Express status:{' '}
+                                    {liveTracking.state ?? 'Unknown'}
                                     {liveTracking.situation
                                         ? ` — ${liveTracking.situation}`
                                         : ''}

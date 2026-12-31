@@ -68,7 +68,7 @@ class YgoProDeckClient
     }
 
     /** @param array<string, int|string> $parameters
-     *  @return list<array<string, mixed>>
+     * @return list<array<string, mixed>>
      */
     private function getList(string $endpoint, array $parameters): array
     {

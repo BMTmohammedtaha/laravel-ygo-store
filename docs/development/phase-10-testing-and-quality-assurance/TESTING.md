@@ -1,5 +1,18 @@
 # Phase 10 — Testing & Acceptance
 
+## Current run (2026-12-31)
+
+- `npm run test:frontend`: **Pass**, 2 files / 4 tests (PriceDisplay and QuantitySelector).
+- `php artisan test --filter=BulkCardDeletionTest`: **Pass**, 3 tests / 14 assertions.
+- `php artisan test`: **Pass**, 211 tests / 1,871 assertions.
+- `vendor/bin/pint --test`, `npm run check`, and `npm run types:check`: **Pass**.
+- `composer test`: **Blocked** at Larastan (13 errors in product, catalog, address, and shipping
+  code). The PHPUnit suite was run separately and passed.
+- Frontend test command is wired into `composer ci:check` and therefore `.github/workflows/tests.yml`.
+- Full automated gate, broad backend coverage audit, MySQL concurrency, responsive matrix,
+  accessibility audit, defect triage, and QA sign-off have **not yet been completed**. No manual
+  browser or MySQL result is claimed here.
+
 ## Test Suites & Commands
 
 - Backend: `composer test` (PHPUnit 12, SQLite `:memory:`, `withoutVite()`), `composer lint:check`,

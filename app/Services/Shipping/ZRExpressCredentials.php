@@ -29,7 +29,7 @@ class ZRExpressCredentials
     }
 
     /** @param array{api_key?: string|null, tenant_id?: string|null} $credentials
-     *  @return array<string, string>
+     * @return array<string, string>
      */
     public function updates(array $credentials, bool $clear = false): array
     {

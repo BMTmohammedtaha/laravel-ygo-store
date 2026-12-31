@@ -29,8 +29,7 @@ class ZRExpressShippingQuotes
         }
 
         $rate = $this->client->rate($baladiya->zr_territory_id);
-        $home = collect($rate['deliveryPrices'])->first(fn (array $price): bool =>
-            strtolower((string) ($price['deliveryType'] ?? '')) === 'home'
+        $home = collect($rate['deliveryPrices'])->first(fn (array $price): bool => strtolower((string) ($price['deliveryType'] ?? '')) === 'home'
         );
 
         if (! is_array($home) || ! is_numeric($home['price'] ?? null) || (float) $home['price'] < 0) {

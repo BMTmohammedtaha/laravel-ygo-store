@@ -360,7 +360,7 @@ export default function OrderConfirmation({
                                         <dt>Tax</dt>
                                         <dd>
                                             {order.tax_total_formatted ??
-                                            `${formatAmount(order.tax_total_cents / 100)} DA`}
+                                                `${formatAmount(order.tax_total_cents / 100)} DA`}
                                         </dd>
                                     </div>
                                 )}

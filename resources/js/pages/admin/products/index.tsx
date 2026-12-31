@@ -238,7 +238,10 @@ export default function ProductsIndex({
                                 step="1"
                                 value={bulk.data.quantity}
                                 onChange={(event) =>
-                                    bulk.setData('quantity', Number(event.target.value))
+                                    bulk.setData(
+                                        'quantity',
+                                        Number(event.target.value),
+                                    )
                                 }
                                 className="ml-2 w-28 rounded-md border bg-background px-3 py-2"
                             />
@@ -248,12 +251,16 @@ export default function ProductsIndex({
                         <select
                             aria-label="Bulk product status"
                             value={bulk.data.status}
-                            onChange={(event) => bulk.setData('status', event.target.value)}
+                            onChange={(event) =>
+                                bulk.setData('status', event.target.value)
+                            }
                             className="rounded-md border bg-background px-3 py-2 text-sm"
                         >
                             <option value="draft">Draft</option>
                             <option value="active">Active</option>
-                            <option value="pending_purchase">Pending purchase</option>
+                            <option value="pending_purchase">
+                                Pending purchase
+                            </option>
                         </select>
                     )}
                     {bulk.data.action === 'change_category' && (
@@ -444,7 +451,9 @@ export default function ProductsIndex({
                                     </td>
                                     <td className="p-3">
                                         DA{' '}
-                                        {formatAmount(product.price_cents / 100)}
+                                        {formatAmount(
+                                            product.price_cents / 100,
+                                        )}
                                     </td>
                                     <td className="p-3">
                                         {product.stock_quantity}{' '}
@@ -477,7 +486,11 @@ export default function ProductsIndex({
                                                 </Link>
                                                 <button
                                                     className="underline"
-                                                    onClick={() => setArchiveTarget(product)}
+                                                    onClick={() =>
+                                                        setArchiveTarget(
+                                                            product,
+                                                        )
+                                                    }
                                                 >
                                                     Archive
                                                 </button>
@@ -520,7 +533,9 @@ export default function ProductsIndex({
                     destructive
                     onConfirm={() => {
                         if (!archiveTarget) return;
-                        router.delete(`/admin/products/${archiveTarget.ulid}`, { onSuccess: () => setArchiveTarget(null) });
+                        router.delete(`/admin/products/${archiveTarget.ulid}`, {
+                            onSuccess: () => setArchiveTarget(null),
+                        });
                     }}
                 />
             </main>

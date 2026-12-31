@@ -247,3 +247,9 @@ tagline). Store name from `StoreSetting` (Phase 01 service) with `config('app.na
 - Inertia assertions: `assertInertia(fn (Assert $page) => $page->component('storefront/catalog')->where('...', ...))`;
   `assertRedirect`, `assertNotFound`.
 - No test requires built assets if `withoutVite()` in base TestCase (Phase 00).
+# Storefront follow-up notes (2026-12-31)
+
+- The singles catalog has a card-specific presentation with printing condition details and
+  add-to-cart behavior. Rarity badges use the shared rarity component across card and product
+  views; storefront prices use the configured DZD currency/DA display by default.
+- Automated rendering/regression coverage for these updates is part of the Phase 10 audit.

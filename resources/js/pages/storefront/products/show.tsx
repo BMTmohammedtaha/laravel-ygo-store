@@ -170,7 +170,9 @@ export default function ProductShow({
                                         </p>
                                         <p className="mt-2 text-sm font-semibold">
                                             DA{' '}
-                                            {formatAmount(item.price_cents / 100)}
+                                            {formatAmount(
+                                                item.price_cents / 100,
+                                            )}
                                         </p>
                                     </div>
                                 </Link>
@@ -219,7 +221,11 @@ function DetailView({ type, detail }: { type: string; detail: Detail }) {
                                 {String(label)}
                             </p>
                             <p className="mt-1 font-medium">
-                                {label === 'Rarity' ? <RarityBadge rarity={String(value)} /> : String(value)}
+                                {label === 'Rarity' ? (
+                                    <RarityBadge rarity={String(value)} />
+                                ) : (
+                                    String(value)
+                                )}
                             </p>
                         </div>
                     ))}

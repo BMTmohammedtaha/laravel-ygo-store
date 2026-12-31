@@ -94,7 +94,7 @@ export default function Search({
                                                 {product.name}
                                             </p>
                                             <p className="mt-2 text-sm font-semibold">
-                                            DA{' '}
+                                                DA{' '}
                                                 {formatAmount(
                                                     product.price_cents / 100,
                                                 )}

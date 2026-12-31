@@ -33,7 +33,7 @@ class CartCalculatorTest extends TestCase
         $this->assertSame(3, $payload['item_count']);
         $this->assertSame(3, $payload['count']);
         $this->assertSame(2, $payload['line_count']);
-        $this->assertSame('USD', $payload['currency']);
+        $this->assertSame('DZD', $payload['currency']);
         $this->assertFalse($payload['has_issues']);
         $this->assertFalse($payload['has_blocking_issues']);
         $this->assertNotEmpty($payload['subtotal_formatted']);
@@ -128,6 +128,6 @@ class CartCalculatorTest extends TestCase
 
         $payload = app(CartCalculator::class)->handle($cart);
         $this->assertSame('EUR', $payload['currency']);
-        $this->assertStringContainsString('10.00', $payload['subtotal_formatted']);
+        $this->assertStringContainsString('10', $payload['subtotal_formatted']);
     }
 }

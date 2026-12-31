@@ -124,12 +124,17 @@ export default function CardSetsIndex({
                     open={deleteTarget !== null}
                     onOpenChange={(open) => !open && setDeleteTarget(null)}
                     title={`Delete ${deleteTarget?.name ?? 'card set'}?`}
-                    description={errors?.set ?? 'This will also delete printings that are not used by products or decks.'}
+                    description={
+                        errors?.set ??
+                        'This will also delete printings that are not used by products or decks.'
+                    }
                     confirmLabel="Delete set"
                     destructive
                     onConfirm={() => {
                         if (!deleteTarget) return;
-                        router.delete(`/admin/card-sets/${deleteTarget.slug}`, { onSuccess: () => setDeleteTarget(null) });
+                        router.delete(`/admin/card-sets/${deleteTarget.slug}`, {
+                            onSuccess: () => setDeleteTarget(null),
+                        });
                     }}
                 />
             </main>

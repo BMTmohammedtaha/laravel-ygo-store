@@ -455,10 +455,8 @@ export default function AdminOrderShow({ order, can }: Props) {
                                 </ul>
                             )}
                             <p className="mt-3 text-xs text-muted-foreground">
-                                Paid {formatAmount(paidTotal / 100)}{' '}
-                                DA · Refunded{' '}
-                                {formatAmount(refundedTotal / 100)}{' '}
-                                DA
+                                Paid {formatAmount(paidTotal / 100)} DA ·
+                                Refunded {formatAmount(refundedTotal / 100)} DA
                             </p>
                         </section>
 

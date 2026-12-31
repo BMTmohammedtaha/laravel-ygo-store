@@ -278,6 +278,7 @@ class YgoProDeckCatalogService
     private function cardType(string $providerType, string $frame): CardType
     {
         $type = strtolower($providerType);
+
         return match (true) {
             str_contains($type, 'spell') => CardType::Spell,
             str_contains($type, 'trap') => CardType::Trap,

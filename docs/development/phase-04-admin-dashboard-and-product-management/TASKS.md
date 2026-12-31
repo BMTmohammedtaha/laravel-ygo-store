@@ -92,3 +92,10 @@ upload/delete, inventory adjustment and ledger, archive/restore, bulk actions, C
 card/printing/set/reference management; card CSV/JSON imports; import tracking and activity logs.
 The remaining `[ ]` / `[~]` items above need additional UI coverage or automated acceptance tests
 before this phase can be marked complete.
+# Follow-up admin UX work (2026-12-31)
+
+- [x] Add authorized bulk card deletion with per-card dependency checks.
+- [x] Replace native browser confirmations on destructive admin actions with the shared
+  accessible `ConfirmDialog`.
+- [ ] Add regression coverage for bulk-delete selection, authorization, and protected cards in
+  Phase 10's coverage audit.

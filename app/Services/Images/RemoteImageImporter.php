@@ -37,6 +37,7 @@ class RemoteImageImporter
             if (! in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true)) {
                 throw ValidationException::withMessages([$errorKey => 'Use a JPEG, PNG, or WebP image URL.']);
             }
+
             return $this->images->storeUploadedImage(new UploadedFile($temporary, 'remote-image', $mime, null, true), $directory, ['max_bytes' => 5_000_000]);
         } finally {
             @unlink($temporary);
