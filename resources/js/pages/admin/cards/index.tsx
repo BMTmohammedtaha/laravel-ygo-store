@@ -1,5 +1,6 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
+import InputError from '@/components/input-error';
 
 type Card = {
     ulid: string;
@@ -23,7 +24,9 @@ export default function CardsIndex({
     types: Record<string, string>;
     filters: Record<string, string>;
 }) {
+    const { errors } = usePage().props as { errors?: Record<string, string> };
     const [search, setSearch] = useState(filters.search ?? '');
+    const [selected, setSelected] = useState<string[]>([]);
     const submit = (event: FormEvent) => {
         event.preventDefault();
         router.get(
@@ -89,10 +92,35 @@ export default function CardsIndex({
                         Search
                     </button>
                 </form>
+                <InputError message={errors?.ids} />
                 <div className="overflow-x-auto rounded-lg border">
+                    {selected.length > 0 && (
+                        <div className="flex items-center justify-between gap-3 border-b bg-muted/30 px-3 py-2 text-sm">
+                            <span>{selected.length} card{selected.length === 1 ? '' : 's'} selected</span>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    if (window.confirm(`Delete ${selected.length} selected card${selected.length === 1 ? '' : 's'} and their unused printings? Cards linked to products, decks, or lots will block the entire action.`)) {
+                                        router.post('/admin/cards/bulk-delete', { ids: selected }, { onSuccess: () => setSelected([]) });
+                                    }
+                                }}
+                                className="rounded-md bg-destructive px-3 py-1.5 font-medium text-destructive-foreground"
+                            >
+                                Delete selected
+                            </button>
+                        </div>
+                    )}
                     <table className="w-full min-w-[600px] text-left text-sm">
                         <thead className="bg-muted/50">
                             <tr>
+                                <th className="w-10 p-3">
+                                    <input
+                                        type="checkbox"
+                                        aria-label="Select all cards on this page"
+                                        checked={cards.data.length > 0 && cards.data.every((card) => selected.includes(card.ulid))}
+                                        onChange={(event) => setSelected(event.target.checked ? Array.from(new Set([...selected, ...cards.data.map((card) => card.ulid)])) : selected.filter((id) => !cards.data.some((card) => card.ulid === id)))}
+                                    />
+                                </th>
                                 <th className="p-3">Card</th>
                                 <th className="p-3">Type</th>
                                 <th className="p-3">Attribute</th>
@@ -103,6 +131,14 @@ export default function CardsIndex({
                         <tbody className="divide-y">
                             {cards.data.map((card) => (
                                 <tr key={card.ulid}>
+                                    <td className="p-3">
+                                        <input
+                                            type="checkbox"
+                                            aria-label={`Select ${card.name}`}
+                                            checked={selected.includes(card.ulid)}
+                                            onChange={(event) => setSelected(event.target.checked ? [...selected, card.ulid] : selected.filter((id) => id !== card.ulid))}
+                                        />
+                                    </td>
                                     <td className="p-3">
                                         <div className="flex items-center gap-3">
                                             {card.image_path ? (

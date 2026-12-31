@@ -89,6 +89,7 @@ Route::middleware(['auth', 'verified', 'admin'])
         Route::resource('products', ProductController::class)->middlewareFor(['index', 'show'], 'can:products.view')->middlewareFor(['create', 'store', 'edit', 'update', 'destroy'], 'can:products.manage');
 
         Route::middleware('can:cards.manage')->group(function (): void {
+            Route::post('/cards/bulk-delete', [CardController::class, 'bulkDelete'])->name('cards.bulk-delete');
             Route::resource('cards', CardController::class);
             Route::get('/card-imports', [CardImportController::class, 'index'])->name('card-imports.index');
             Route::post('/card-imports', [CardImportController::class, 'store'])->name('card-imports.store');

@@ -85,6 +85,42 @@ class CardController extends Controller
         return to_route('admin.cards.index')->with('success', 'Card deleted.');
     }
 
+    public function bulkDelete(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1', 'max:200'],
+            'ids.*' => ['required', 'distinct', 'string', 'exists:cards,ulid'],
+        ]);
+        $deleted = DB::transaction(function () use ($data): array {
+            $cards = Card::query()->whereIn('ulid', $data['ids'])->orderBy('id')->lockForUpdate()->get();
+            if ($cards->count() !== count($data['ids'])) {
+                throw ValidationException::withMessages(['ids' => 'Some selected cards are no longer available. Refresh the list and try again.']);
+            }
+            $cardIds = $cards->modelKeys();
+            $printingIds = CardPrinting::query()->whereIn('card_id', $cardIds)->orderBy('id')->lockForUpdate()->pluck('id');
+            $hasProductListings = DB::table('product_single_details')->whereIn('card_printing_id', $printingIds)->exists();
+            $hasDeckReferences = DB::table('deck_cards')->where(function ($query) use ($cardIds, $printingIds): void {
+                $query->whereIn('card_id', $cardIds)->orWhereIn('card_printing_id', $printingIds);
+            })->exists();
+            $hasLotReferences = DB::table('lot_items')->whereIn('card_id', $cardIds)->exists();
+            if ($hasProductListings || $hasDeckReferences || $hasLotReferences) {
+                throw ValidationException::withMessages(['ids' => 'One or more selected cards are used by a product, deck, or lot. Remove those references before deleting the selected cards. No cards were deleted.']);
+            }
+
+            CardPrinting::query()->whereIn('id', $printingIds)->delete();
+            Card::query()->whereIn('id', $cardIds)->delete();
+
+            return $cards->all();
+        });
+
+        foreach ($deleted as $card) {
+            app(ActivityLogger::class)->log('card.deleted', 'Card deleted in bulk', $card);
+        }
+        app(ActivityLogger::class)->log('card.bulk_deleted', 'Cards deleted in bulk', null, ['count' => count($deleted)]);
+
+        return to_route('admin.cards.index')->with('success', count($deleted).' cards and their unused printings deleted.');
+    }
+
     public function storePrinting(Request $request, Card $card): RedirectResponse
     {
         $data = $request->validate($this->printingRules());
