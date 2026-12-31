@@ -1,6 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import { Menu, ShieldCheck, ShoppingBag, Sparkles } from 'lucide-react';
 import AppLogoIcon from '@/components/app-logo-icon';
+import CartHeaderLink from '@/components/store/cart-header-link';
 import { StoreBreadcrumbs } from '@/components/store/breadcrumbs';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -18,6 +19,7 @@ import {
     SheetTrigger,
 } from '@/components/ui/sheet';
 import { UserMenuContent } from '@/components/user-menu-content';
+import { useCart } from '@/hooks/use-cart';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { useInitials } from '@/hooks/use-initials';
 import { cn, toUrl } from '@/lib/utils';
@@ -64,6 +66,7 @@ export default function StoreLayout({
     navItems = defaultNavItems,
 }: StoreLayoutProps) {
     const { auth, store } = usePage().props;
+    const { count: cartCount } = useCart();
     const getInitials = useInitials();
     const { isCurrentUrl } = useCurrentUrl();
 
@@ -124,6 +127,24 @@ export default function StoreLayout({
                                             </Link>
                                         </SheetClose>
                                     ))}
+                                    <SheetClose asChild>
+                                        <Link
+                                            href="/cart"
+                                            className="flex items-center justify-between gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground"
+                                        >
+                                            <span className="flex items-center gap-2">
+                                                <ShoppingBag className="size-4" />
+                                                Cart
+                                            </span>
+                                            {cartCount > 0 && (
+                                                <span className="rounded-full bg-primary px-2 py-0.5 text-xs text-primary-foreground">
+                                                    {cartCount > 99
+                                                        ? '99+'
+                                                        : cartCount}
+                                                </span>
+                                            )}
+                                        </Link>
+                                    </SheetClose>
                                 </nav>
                                 <div className="mt-auto flex flex-col gap-2 border-t border-border px-2 pt-4">
                                     {auth.user ? (
@@ -200,7 +221,7 @@ export default function StoreLayout({
 
                     <div className="ml-auto flex items-center gap-2 md:ml-2">
                         {headerActions}
-                        {cartSlot}
+                        {cartSlot ?? <CartHeaderLink />}
                         {auth.user ? (
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild>

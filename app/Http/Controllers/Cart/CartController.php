@@ -2,115 +2,132 @@
 
 namespace App\Http\Controllers\Cart;
 
+use App\Actions\Cart\AddToCart;
+use App\Actions\Cart\ClearCart;
+use App\Actions\Cart\RemoveCartItem;
+use App\Actions\Cart\UpdateCartItem;
+use App\Enums\ProductStatus;
 use App\Http\Controllers\Controller;
-use App\Models\Cart;
+use App\Http\Requests\Cart\AddToCartRequest;
+use App\Http\Requests\Cart\UpdateCartItemRequest;
 use App\Models\CartItem;
 use App\Models\Product;
+use App\Services\Cart\CartCalculator;
+use App\Services\Cart\CartManager;
+use App\Support\Money;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class CartController extends Controller
 {
-    public function index(Request $request): Response
-    {
-        $user = $request->user();
-        $cart = Cart::forUser($user);
-        $cart->load(['items.product.singleDetail.cardPrinting.card']);
+    public function __construct(
+        private readonly CartManager $carts,
+        private readonly CartCalculator $calculator,
+        private readonly AddToCart $addToCart,
+        private readonly UpdateCartItem $updateCartItem,
+        private readonly RemoveCartItem $removeCartItem,
+        private readonly ClearCart $clearCart,
+    ) {}
 
-        $items = $cart->items->map(fn (CartItem $item): array => [
-            'id' => $item->id,
-            'product_id' => $item->product_id,
-            'name' => $item->product->name,
-            'slug' => $item->product->slug,
-            'quantity' => $item->quantity,
-            'price_cents' => $item->product->price_cents,
-            'line_total_cents' => $item->product->price_cents * $item->quantity,
-            'stock_quantity' => $item->product->stock_quantity,
-        ]);
+    public function show(Request $request): Response
+    {
+        $cart = $this->carts->current($request, create: false);
+        $payload = $cart === null ? $this->emptyPayload() : $this->calculator->handle($cart);
 
         return Inertia::render('cart/show', [
-            'items' => $items,
-            'subtotal_cents' => $items->sum('line_total_cents'),
+            'cart' => $payload,
+            'items' => $payload['items'],
+            'subtotal_cents' => $payload['subtotal_cents'],
+            'meta' => [
+                'title' => 'Your cart',
+                'description' => 'Review the items in your cart before checkout.',
+            ],
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function storeItem(AddToCartRequest $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'product_id' => ['required', 'integer', 'exists:products,id'],
-            'quantity' => ['nullable', 'integer', 'min:1'],
-        ]);
+        /** @var array{product_id: int, quantity: int} $validated */
+        $validated = $request->validated();
+        $product = Product::withTrashed()->findOrFail((int) $validated['product_id']);
 
-        $user = $request->user();
-        $product = Product::query()->visible()->whereKey($validated['product_id'])->firstOrFail();
-        $quantity = (int) ($validated['quantity'] ?? 1);
+        abort_if($product->status === ProductStatus::PendingPurchase, 404);
 
-        if ($quantity > $product->stock_quantity) {
-            throw ValidationException::withMessages([
-                'quantity' => 'Requested quantity exceeds available stock.',
-            ]);
+        $quantity = (int) $validated['quantity'];
+        $cart = $this->carts->current($request, create: false);
+
+        if ($cart === null) {
+            $this->addToCart->validateProduct($product, $quantity);
+            $cart = $this->carts->current($request);
         }
 
-        $cart = Cart::forUser($user);
-        $item = $cart->items()->where('product_id', $product->id)->first();
-        $newQuantity = $quantity + ($item->quantity ?? 0);
+        $this->addToCart->handle($cart, $product, $quantity);
 
-        if ($newQuantity > $product->stock_quantity) {
-            throw ValidationException::withMessages([
-                'quantity' => 'Requested quantity exceeds available stock.',
-            ]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Added to cart.']);
+
+        return back();
+    }
+
+    public function updateItem(UpdateCartItemRequest $request, CartItem $cartItem): RedirectResponse
+    {
+        $cart = $this->carts->current($request, create: false);
+
+        abort_if($cart === null, 404);
+
+        /** @var array{quantity: int} $validated */
+        $validated = $request->validated();
+        $this->updateCartItem->handle($cart, $cartItem, (int) $validated['quantity']);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Cart updated.']);
+
+        return back();
+    }
+
+    public function destroyItem(Request $request, CartItem $cartItem): RedirectResponse
+    {
+        $cart = $this->carts->current($request, create: false);
+
+        abort_if($cart === null, 404);
+
+        $this->removeCartItem->handle($cart, $cartItem);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Item removed from cart.']);
+
+        return back();
+    }
+
+    public function destroy(Request $request): RedirectResponse
+    {
+        $cart = $this->carts->current($request, create: false);
+
+        if ($cart !== null) {
+            $this->clearCart->handle($cart);
         }
 
-        $cart->items()->updateOrCreate(
-            ['product_id' => $product->id],
-            ['quantity' => $newQuantity, 'unit_price_cents' => $product->price_cents],
-        );
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Cart cleared.']);
 
-        return back()->with('success', 'Added to cart.');
+        return back();
     }
 
-    public function update(Request $request, CartItem $cartItem): RedirectResponse
+    /**
+     * @return array<string, mixed>
+     */
+    private function emptyPayload(): array
     {
-        $this->authorizeItem($request, $cartItem);
+        $currency = $this->carts->currency();
 
-        $validated = $request->validate([
-            'quantity' => ['required', 'integer', 'min:1'],
-        ]);
-
-        $product = $cartItem->product;
-
-        if ((int) $validated['quantity'] > $product->stock_quantity) {
-            throw ValidationException::withMessages([
-                'quantity' => 'Requested quantity exceeds available stock.',
-            ]);
-        }
-
-        $cartItem->update(['quantity' => (int) $validated['quantity']]);
-
-        return back()->with('success', 'Cart updated.');
-    }
-
-    public function destroy(Request $request, CartItem $cartItem): RedirectResponse
-    {
-        $this->authorizeItem($request, $cartItem);
-        $cartItem->delete();
-
-        return back()->with('success', 'Item removed from cart.');
-    }
-
-    public function clear(Request $request): RedirectResponse
-    {
-        Cart::forUser($request->user())->items()->delete();
-
-        return back()->with('success', 'Cart cleared.');
-    }
-
-    private function authorizeItem(Request $request, CartItem $cartItem): void
-    {
-        $cart = $cartItem->cart;
-        abort_unless($cart !== null && $cart->user_id === $request->user()->id, 403);
+        return [
+            'items' => [],
+            'subtotal_cents' => 0,
+            'subtotal_formatted' => Money::format(0, $currency),
+            'item_count' => 0,
+            'count' => 0,
+            'line_count' => 0,
+            'currency' => $currency,
+            'has_issues' => false,
+            'has_blocking_issues' => false,
+        ];
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Concerns\HasUlid;
+use App\Services\Content\StoreSettingService;
 use Database\Factories\CartFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Collection;
@@ -43,6 +44,9 @@ class Cart extends Model
 
     public static function forUser(User $user): self
     {
-        return static::query()->firstOrCreate(['user_id' => $user->id], ['currency' => 'USD']);
+        $code = app(StoreSettingService::class)->get('currency.code', 'USD');
+        $currency = is_string($code) && strlen(trim($code)) === 3 ? strtoupper(trim($code)) : 'USD';
+
+        return static::query()->firstOrCreate(['user_id' => $user->id], ['currency' => $currency]);
     }
 }

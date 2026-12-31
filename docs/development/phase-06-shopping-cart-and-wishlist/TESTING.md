@@ -110,3 +110,16 @@
 - Keyboard/accessibility pass on quantity selector, cart table, wishlist button (aria-pressed),
   header count (aria-label).
 - Responsive check 375/768/1280 for cart/wishlist pages.
+
+
+## Verification (2026-12-31)
+
+- `php artisan test --compact`: 184 tests, 1263 assertions passed (full suite; includes all
+  Phase 06 feature and calculator tests).
+- `composer test`: passed (Pint, Larastan level 7 with 0 errors, full PHPUnit suite).
+- `npm run types:check`: passed (`tsc --noEmit`).
+- `npm run check`: passed (130 files formatted; 124 files linted with no warnings/errors).
+- `npm run build`: passed (Vite production build; only the pre-existing main-chunk size warning).
+- SQLite migration smoke check: fresh migrate, rollback and re-migrate succeeded (wishlist
+  migration added; carts migration already existed in baseline).
+- Not yet performed: manual browser/responsive/accessibility smoke review and completion approval.

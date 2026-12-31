@@ -1,8 +1,8 @@
 # Progress Tracker
 
-> Last updated: 2026-12-31 (Phase 05 core storefront implementation and automated checks pass)
-> Current phase: **Phase 05 — public storefront in progress; manual and detailed acceptance gaps pending**
-> Store feature phases remain unstarted; see §1 for the ad-hoc slice.
+> Last updated: 2026-12-31 (Phase 06 shopping cart and wishlist implemented and automated checks pass)
+> Current phase: **Phase 06 — complete, awaiting owner approval; manual browser review pending**
+> Earlier phases retain their remaining manual/acceptance follow-ups.
 
 ## 1. Status Snapshot
 
@@ -11,10 +11,10 @@
 | Discovery completed | Yes — full project inspection, baseline checks, risk list |
 | Architecture / DB / roadmap / ADRs | Approved by owner 2026-12-30; O-01…O-07 resolved (`docs/DECISIONS.md`) |
 | Phase docs | All 13 folders × 4 docs complete (52 files) |
-| Application code changes | Phase 00 baseline remediation, ad-hoc pending-purchase lifecycle slice (ADR-024), Phase 01/02 foundations, Phase 03 catalog/inventory foundation, Phase 04 core admin management, and Phase 05 core storefront |
+| Application code changes | Phase 00 baseline remediation, ad-hoc pending-purchase lifecycle slice (ADR-024), Phase 01/02 foundations, Phase 03 catalog/inventory foundation, Phase 04 core admin management, Phase 05 core storefront, and Phase 06 shopping cart/wishlist |
 | Ad-hoc feature | **Implemented** — purchase holds card/product as `pending_purchase` and hides them publicly until admin approve/cancel; approve decrements stock, cancel restores |
 | Roadmap approval | **Approved** (2026-12-30) |
-| Test suite | **Pass** — 153 tests, 882 assertions |
+| Test suite | **Pass** — 184 tests, 1,263 assertions |
 | Static checks | **Pass** — Pint, Larastan level 7 (0 errors), `tsc --noEmit`, `vp check` |
 | Frontend deps installed | Yes — 236 packages; `package-lock.json` created |
 | Frontend build | **Pass** — `public/build/manifest.json` present (needs network to `fonts.bunny.net` on fresh builds) |
@@ -32,7 +32,7 @@
 | 03 | Database and Product Catalog | Complete | Reference models, product detail schema, inventory ledger/service, WebP processor and seeders; automated checks pass; MySQL portability check not run |
 | 04 | Admin Dashboard and Product Management | In progress | Dashboard, catalog/card/reference CRUD, imports, inventory and bulk workflows implemented; deeper acceptance and browser checks remain |
 | 05 | Public Storefront | In progress | Real-data homepage, catalogs, product/card details, search, static pages, and contact implemented; responsive/browser review and broader acceptance coverage remain |
-| 06 | Shopping Cart and Wishlist | Not started | |
+| 06 | Shopping Cart and Wishlist | Complete | Guest/auth carts, merge-on-login, `carts:prune`, wishlist, header count, cart/wishlist UI and tests; awaiting owner approval/manual browser review |
 | 07 | Checkout and Orders | Not started | |
 | 08 | Customer Dashboard | Not started | |
 | 09 | Advanced Admin Features | Not started | |
@@ -89,13 +89,14 @@ Status vocabulary: `Not started`, `In progress`, `Blocked`, `Awaiting approval`,
 
 ## 7. Next Action
 
-1. Complete Phase 05 search/filter matrix and browser accessibility/responsive review.
-2. Complete remaining Phase 04 acceptance gaps, then validate Phase 03–05 migrations against MySQL when a local service is available.
+1. Await owner review/approval of Phase 06; perform manual browser/responsive/accessibility review of cart/product/wishlist flows.
+2. Complete remaining Phase 04–05 acceptance gaps, then validate Phase 03–06 migrations against MySQL when a local service is available.
 
 ## 8. Change Log
 
 | Date | Change |
 |---|---|
+| 2026-12-31 | Phase 06 implementation: guest/auth carts with hashed cookie tokens, cart calculator, add/update/remove/clear actions, ownership guards, merge-on-login with warning flash, `carts:prune` command/schedule, shared header count middleware, cart/product/wishlist React UI, wishlist account page, and 31 new feature/calculator tests. Full checks pass (184 tests, 1,263 assertions; Pint, PHPStan, tsc, vp check, Vite build). Awaiting owner approval and manual browser review. |
 | 2026-12-31 | Phase 05 core implementation: content tables/seeds, public home and shared shell, product/card/set browse and detail, faceted product search, search suggestions, static pages, and contact workflow. 153 tests + 882 assertions; PHP and frontend checks/build pass. Manual and deeper acceptance checks remain open. |
 | 2026-12-31 | Phase 04 core implementation: admin dashboard and RBAC shell, product/card/reference management, inventory ledger actions, bulk actions, CSV product import/export, CSV/JSON card import, import tracking, and activity logs. 147 tests + 803 assertions; PHP and frontend checks pass. Browser and detailed edge-case acceptance coverage remain open. |
 | 2026-12-31 | Phase 03 implementation: additive detail-table migration, product detail models/factory states, unique slugs and enum options, inventory locking/ledger protections, image processing, reference/demo seeders and tests. 143 tests + 756 assertions; PHP and frontend checks pass. MySQL portability check remains outstanding. |

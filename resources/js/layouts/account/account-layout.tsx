@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react';
+import { Heart } from 'lucide-react';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { cn } from '@/lib/utils';
 import type { NavItem } from '@/types';
@@ -10,10 +11,18 @@ export type AccountLayoutProps = {
     children: React.ReactNode;
 };
 
+const defaultNavItems: NavItem[] = [
+    {
+        title: 'Wishlist',
+        href: '/account/wishlist',
+        icon: Heart,
+    },
+];
+
 export default function AccountLayout({
     title,
     description,
-    navItems = [],
+    navItems = defaultNavItems,
     children,
 }: AccountLayoutProps) {
     const { isCurrentOrParentUrl } = useCurrentUrl();

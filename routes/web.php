@@ -22,5 +22,6 @@ Route::middleware(['auth'])->group(function () {
 require __DIR__.'/settings.php';
 require __DIR__.'/storefront.php';
 require __DIR__.'/cart.php';
+require __DIR__.'/account.php';
 require __DIR__.'/checkout.php';
 require __DIR__.'/admin.php';

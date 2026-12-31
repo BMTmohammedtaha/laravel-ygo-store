@@ -1,4 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
+import AddToCartButton from '@/components/store/add-to-cart-button';
+import WishlistButton from '@/components/store/wishlist-button';
 import StorefrontLayout from '@/layouts/storefront-layout';
 
 type Product = {
@@ -10,6 +12,7 @@ type Product = {
     original_price_cents: number | null;
     stock_quantity: number;
     availability: string;
+    is_purchasable?: boolean;
     image_path: string | null;
     images: {
         path: string;
@@ -25,11 +28,13 @@ export default function ProductShow({
     product,
     detail,
     related,
+    wishlisted = false,
     meta,
 }: {
     product: Product;
     detail: Detail;
     related: Product[];
+    wishlisted?: boolean;
     meta: { title: string; description: string };
 }) {
     const primary =
@@ -115,20 +120,13 @@ export default function ProductShow({
                                     </>
                                 )}
                         </div>
-                        <p
-                            className={`mt-3 inline-flex rounded-full px-3 py-1 text-sm ${product.stock_quantity > 0 ? 'bg-emerald-100 text-emerald-900' : 'bg-muted text-muted-foreground'}`}
-                        >
-                            {product.stock_quantity > 0
-                                ? `${product.stock_quantity} in stock`
-                                : 'Out of stock'}
-                        </p>
-                        {product.stock_quantity > 0 &&
-                            product.stock_quantity <= 3 && (
-                                <p className="mt-2 text-sm text-amber-700">
-                                    Low stock — only {product.stock_quantity}{' '}
-                                    left.
-                                </p>
-                            )}
+                        <div className="mt-6 space-y-3">
+                            <AddToCartButton product={product} />
+                            <WishlistButton
+                                product={product}
+                                wishlisted={wishlisted}
+                            />
+                        </div>
                         <div className="mt-8 rounded-2xl border p-5">
                             <h2 className="font-semibold">Product details</h2>
                             <DetailView type={product.type} detail={detail} />

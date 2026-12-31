@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $product_id
  * @property int $quantity
  * @property int|null $unit_price_cents
- * @property-read Product $product
+ * @property-read Product|null $product
  */
 #[Fillable(['cart_id', 'product_id', 'quantity', 'unit_price_cents'])]
 class CartItem extends Model

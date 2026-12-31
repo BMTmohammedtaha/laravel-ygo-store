@@ -1,5 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
+import { ShoppingCart } from 'lucide-react';
 import { FormEvent, ReactNode, useEffect, useRef, useState } from 'react';
+import { useCart } from '@/hooks/use-cart';
 
 type Suggestion = { type: string; name: string; subtitle: string; url: string };
 
@@ -15,6 +17,7 @@ export default function StorefrontLayout({
         };
         store: { name?: string };
     };
+    const { count: cartCount } = useCart();
     const [query, setQuery] = useState('');
     const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
     const [open, setOpen] = useState(false);
@@ -139,6 +142,24 @@ export default function StorefrontLayout({
                         )}
                     </form>
                     <div className="ml-auto flex items-center gap-3 text-sm sm:ml-0">
+                        <Link
+                            href="/cart"
+                            aria-label={`Cart, ${cartCount} ${cartCount === 1 ? 'item' : 'items'}`}
+                            className="relative inline-flex size-9 items-center justify-center rounded-md hover:bg-accent"
+                        >
+                            <ShoppingCart
+                                className="size-5"
+                                aria-hidden="true"
+                            />
+                            {cartCount > 0 && (
+                                <span
+                                    aria-live="polite"
+                                    className="absolute -top-1 -right-1 flex min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] leading-5 font-semibold text-primary-foreground"
+                                >
+                                    {cartCount > 99 ? '99+' : cartCount}
+                                </span>
+                            )}
+                        </Link>
                         {auth.user ? (
                             <>
                                 <Link

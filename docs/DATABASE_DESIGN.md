@@ -241,8 +241,9 @@ No updates/deletes in application code; corrections are compensating movements.
 ### 4.5 Cart & wishlist (Phase 06)
 
 **carts** — id; `ulid` char(26) unique; `user_id` nullable FK users cascade, unique (one active
-cart per user); `token` nullable string(64) unique (guest cart identifier stored hashed/encrypted
-via httpOnly cookie `cart_token`); `currency` char(3); timestamps. Index: `user_id`, `token`.
+cart per user); `token` nullable string(64) unique (SHA-256 hash of the random guest token;
+raw token lives only in the encrypted httpOnly `cart_token` cookie for 30 days); `currency`
+char(3); timestamps. Index: `user_id`, `token`.
 
 **cart_items** — id; `cart_id` FK carts cascade; `product_id` FK products restrictOnDelete;
 `quantity` unsignedInteger; `unit_price_cents` nullable unsignedBigInteger (price when added, for

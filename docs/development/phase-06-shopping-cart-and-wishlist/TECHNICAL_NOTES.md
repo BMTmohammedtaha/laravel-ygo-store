@@ -224,3 +224,32 @@ exists (Laravel 11+ `routes/console.php`), tests assert command deletes right ro
 - Cross-cart: create two guest carts; use cart A to PATCH item of cart B → 404.
 - Inactive product in cart: archive/draft after add → cart page availability unavailable; update
   rejected; remove works.
+
+
+## Implementation Notes (2026-12-31)
+
+- Baseline already contained `2026_12_30_000004_create_carts_tables.php`; Phase 06 added
+  `2026_12_31_000005_create_wishlists_tables.php`. Both were verified with migrate, rollback and
+  re-migrate on SQLite.
+- `CartManager` stores `hash('sha256', $raw)` in `carts.token`; the raw 48-character token is
+  queued only in the httpOnly, sameSite=lax, secure-in-production `cart_token` cookie (30 days,
+  path `/`). `hashToken()` is public for tests. `CartCalculator` exposes both `calculate(Cart)` and
+  `handle(Cart)` (alias) and eager loads product presentation relations.
+- Login merge uses uniform merge: `MergeGuestCartOnLogin` locks/merges the guest cart into the
+  user's `firstOrCreate` cart, creates a user cart when none existed, deletes the guest row in
+  every merge branch, and clears the cookie whenever a raw token was present (including stale
+  tokens). Any clamped or dropped guest line queues a warning toast; existing user lines are
+  preserved.
+- `AddToCart` validates product availability/stock before the controller lazily creates a guest
+  cart, so rejected guest adds do not leave an empty cart row. `AddToCartRequest` and
+  `UpdateCartItemRequest` require integer `quantity` in `1..999`.
+- Wishlist POST is idempotent add (`firstOrCreate`), DELETE removes; the UI button reflects and
+  toggles `wishlisted` state via separate POST/DELETE requests. `WishlistManager` provides
+  `forUser()`/`getOrCreate()`, `add()`, `remove()`, `has()`, `toggle()` and `count()`; index order
+  is stable ascending id.
+- `ShareCart` is appended to the `web` middleware group and skips `admin`/`admin/*`.
+  `CartController@show` renders the existing `cart/show` component path (not `storefront/cart`)
+  and includes compatibility top-level `items`, `subtotal_cents` and `meta` props alongside the
+  full `cart` payload.
+- `carts:prune` clamps option values to at least 1 day; it prunes stale guest carts first, then
+  empty carts (including empty user carts), and uses `chunkById` deletes with DB cascades.

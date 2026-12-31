@@ -19,6 +19,8 @@ use App\Models\HomepageSection;
 use App\Models\Language;
 use App\Models\Product;
 use App\Models\ProductCategory;
+use App\Models\User;
+use App\Services\Wishlist\WishlistManager;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -121,7 +123,7 @@ class StorefrontController extends Controller
         ]);
     }
 
-    public function product(Product $product): Response
+    public function product(Request $request, Product $product): Response
     {
         $product->load($this->productRelations());
         abort_unless($product->isPurchasable() || ($product->status->value === 'active' && $product->stock_quantity === 0), 404);
@@ -131,11 +133,13 @@ class StorefrontController extends Controller
         $related = Product::query()->visible()->whereKeyNot($product->getKey())
             ->where(fn (Builder $query) => $query->where('type', $product->type)->orWhere('category_id', $product->category_id))
             ->with($this->productRelations())->orderByDesc('stock_quantity')->limit(8)->get();
+        $user = $request->user();
 
         return Inertia::render('storefront/products/show', [
             'product' => $this->presentProduct($product, true),
             'detail' => $detail?->toArray() ?? [],
             'related' => $this->productRows($related),
+            'wishlisted' => $user instanceof User ? app(WishlistManager::class)->has($user, $product) : false,
             'meta' => ['title' => $product->name, 'description' => $product->meta_description ?: $product->short_description ?: $product->name],
         ]);
     }
@@ -373,7 +377,7 @@ class StorefrontController extends Controller
         $image = $product->images->first(fn ($item) => $item->is_primary) ?? $product->images->first();
         $imagePath = $image === null ? $card?->image_path : $image->path;
         $imageAlt = $image === null ? $product->name : ($image->alt ?: $product->name);
-        $result = ['id' => $product->id, 'ulid' => $product->ulid, 'name' => $product->name, 'slug' => $product->slug, 'type' => $product->type->value, 'price_cents' => $product->price_cents, 'original_price_cents' => $product->original_price_cents, 'stock_quantity' => $product->stock_quantity, 'availability' => $product->availability()->value, 'image_path' => $imagePath, 'image_alt' => $imageAlt, 'url' => '/products/'.$product->ulid, 'card' => $card === null ? null : ['name' => $card->name, 'slug' => $card->slug], 'category' => $product->category?->name, 'rarity' => $printing?->rarity?->name, 'condition' => $detail?->condition?->name, 'set_name' => $printing?->set?->name, 'set_code' => $printing?->set_code, 'language' => $printing?->language?->name, 'edition' => $printing?->edition?->value];
+        $result = ['id' => $product->id, 'ulid' => $product->ulid, 'name' => $product->name, 'slug' => $product->slug, 'type' => $product->type->value, 'price_cents' => $product->price_cents, 'original_price_cents' => $product->original_price_cents, 'stock_quantity' => $product->stock_quantity, 'availability' => $product->availability()->value, 'is_purchasable' => $product->isPurchasable(), 'image_path' => $imagePath, 'image_alt' => $imageAlt, 'url' => '/products/'.$product->ulid, 'card' => $card === null ? null : ['name' => $card->name, 'slug' => $card->slug], 'category' => $product->category?->name, 'rarity' => $printing?->rarity?->name, 'condition' => $detail?->condition?->name, 'set_name' => $printing?->set?->name, 'set_code' => $printing?->set_code, 'language' => $printing?->language?->name, 'edition' => $printing?->edition?->value];
         if (! $full) {
             return $result;
         }

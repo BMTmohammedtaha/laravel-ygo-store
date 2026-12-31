@@ -1,4 +1,5 @@
 import type { Auth } from '@/types/auth';
+import type { CartSummary } from '@/types/cart';
 import type { StoreSettings } from '@/types/common';
 import type { Team } from '@/types/teams';
 
@@ -17,6 +18,7 @@ declare module '@inertiajs/core' {
             currentTeam: Team | null;
             teams: Team[];
             store: StoreSettings;
+            cart: CartSummary;
             [key: string]: unknown;
         };
     }

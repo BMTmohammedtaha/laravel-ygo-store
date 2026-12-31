@@ -3,6 +3,8 @@
 use App\Models\TeamInvitation;
 use Illuminate\Support\Facades\Schedule;
 
+Schedule::command('carts:prune')->daily();
+
 Schedule::call(function () {
     TeamInvitation::query()
         ->whereNotNull('expires_at')
