@@ -227,7 +227,10 @@ export default function OrderShow({ order, meta }: OrderShowProps) {
                     )}
 
                     <div className="mt-6">
-                        <TrackingPanel shipments={order.shipments} />
+                        <TrackingPanel
+                            orderUlid={order.ulid}
+                            shipments={order.shipments}
+                        />
                     </div>
                 </div>
             </div>

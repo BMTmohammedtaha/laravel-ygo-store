@@ -83,8 +83,8 @@ final class Money
 
     public static function format(int $cents, ?string $currency = null, ?string $locale = null): string
     {
-        $currency = $currency ?? (string) self::setting('currency.code', 'USD');
-        $locale = $locale ?? (string) self::setting('currency.locale', 'en_US');
+        $currency = $currency ?? (string) self::setting('currency.code', 'DZD');
+        $locale = $locale ?? (string) self::setting('currency.locale', 'fr_DZ');
 
         if (class_exists(NumberFormatter::class)) {
             $formatter = new NumberFormatter($locale, NumberFormatter::CURRENCY);

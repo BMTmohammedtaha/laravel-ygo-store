@@ -5,6 +5,9 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Services\ActivityLogger;
 use App\Services\Content\StoreSettingService;
+use App\Services\Shipping\ZRExpressClient;
+use App\Services\Shipping\ZRExpressCredentials;
+use App\Services\Shipping\ZRExpressTerritorySync;
 use App\Support\Money;
 use Closure;
 use Illuminate\Http\RedirectResponse;
@@ -18,9 +21,9 @@ use InvalidArgumentException;
 class SettingsController extends Controller
 {
     /** @var list<string> */
-    private const GROUPS = ['general', 'currency', 'tax', 'checkout', 'notifications', 'payments'];
+    private const GROUPS = ['general', 'currency', 'tax', 'checkout', 'notifications', 'payments', 'zr_express'];
 
-    public function edit(Request $request, StoreSettingService $settings): Response
+    public function edit(Request $request, StoreSettingService $settings, ZRExpressCredentials $zrCredentials): Response
     {
         $allowedGroups = $this->allowedGroups();
         abort_if($allowedGroups === [], 403);
@@ -45,9 +48,9 @@ class SettingsController extends Controller
         }
         if (in_array('currency', $allowedGroups, true)) {
             $values['currency'] = [
-                'currency_code' => (string) ($all['currency.code'] ?? 'USD'),
+                'currency_code' => (string) ($all['currency.code'] ?? 'DZD'),
                 'currency_symbol' => (string) ($all['currency.symbol'] ?? '$'),
-                'currency_locale' => (string) ($all['currency.locale'] ?? 'en_US'),
+                'currency_locale' => (string) ($all['currency.locale'] ?? 'fr_DZ'),
             ];
         }
         if (in_array('tax', $allowedGroups, true)) {
@@ -74,6 +77,9 @@ class SettingsController extends Controller
                 'payments_manual_instructions' => (string) ($all['payments.manual.instructions'] ?? ''),
             ];
         }
+        if (in_array('zr_express', $allowedGroups, true)) {
+            $values['zr_express'] = ['configured' => $zrCredentials->configured()];
+        }
 
         return Inertia::render('admin/settings/edit', [
             'allowed_groups' => $allowedGroups,
@@ -99,6 +105,7 @@ class SettingsController extends Controller
             'checkout' => $this->validateCheckout($request),
             'notifications' => $this->validateNotifications($request),
             'payments' => $this->validatePayments($request),
+            'zr_express' => $this->validateZRExpress($request),
             default => abort(422),
         };
 
@@ -130,6 +137,33 @@ class SettingsController extends Controller
         return to_route('admin.settings.edit', ['group' => $group]);
     }
 
+    public function verifyZRExpress(ZRExpressClient $client): RedirectResponse
+    {
+        abort_unless(Gate::allows('settings.manage'), 403);
+
+        if (! $client->verifyCredentials()) {
+            Inertia::flash('toast', ['type' => 'error', 'message' => 'ZR Express rejected the configured credentials.']);
+
+            return to_route('admin.settings.edit', ['group' => 'zr_express']);
+        }
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'ZR Express credentials verified.']);
+
+        return to_route('admin.settings.edit', ['group' => 'zr_express']);
+    }
+
+    public function syncZRExpressTerritories(ZRExpressTerritorySync $sync): RedirectResponse
+    {
+        abort_unless(Gate::allows('settings.manage'), 403);
+        $result = $sync->sync();
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => "ZR Express destinations synced: {$result['matched']} matched; {$result['unavailable']} unavailable.",
+        ]);
+
+        return to_route('admin.settings.edit', ['group' => 'zr_express']);
+    }
+
     /** @return list<string> */
     private function allowedGroups(): array
     {
@@ -144,7 +178,7 @@ class SettingsController extends Controller
         }
 
         if (Gate::allows('settings.manage')) {
-            array_push($groups, 'checkout', 'notifications', 'payments');
+            array_push($groups, 'checkout', 'notifications', 'payments', 'zr_express');
         }
 
         return $groups;
@@ -267,5 +301,21 @@ class SettingsController extends Controller
         return [
             'payments.manual.instructions' => trim((string) ($data['payments_manual_instructions'] ?? '')),
         ];
+    }
+
+    /** @return array<string, mixed> */
+    private function validateZRExpress(Request $request): array
+    {
+        $data = $request->validate([
+            'zr_express_api_key' => ['nullable', 'string', 'max:500'],
+            'zr_express_tenant_id' => ['nullable', 'uuid'],
+            'zr_express_clear_credentials' => ['sometimes', 'boolean'],
+        ]);
+
+        $clear = (bool) ($data['zr_express_clear_credentials'] ?? false);
+        return app(ZRExpressCredentials::class)->updates([
+            'api_key' => $data['zr_express_api_key'] ?? null,
+            'tenant_id' => $data['zr_express_tenant_id'] ?? null,
+        ], $clear);
     }
 }

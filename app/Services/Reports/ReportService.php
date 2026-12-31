@@ -38,7 +38,7 @@ class ReportService
     public function dashboardKpis(): array
     {
         $threshold = (int) $this->settings->get('inventory.low_stock_threshold', 3);
-        $currency = (string) $this->settings->get('currency.code', 'USD');
+        $currency = (string) $this->settings->get('currency.code', 'DZD');
 
         $netRevenueAllTime = $this->netRevenueBetween();
         $netRevenueThisMonth = $this->netRevenueBetween(
@@ -131,7 +131,7 @@ class ReportService
     public function salesReport(int $days): array
     {
         $days = in_array($days, [7, 30, 90], true) ? $days : 30;
-        $currency = (string) $this->settings->get('currency.code', 'USD');
+        $currency = (string) $this->settings->get('currency.code', 'DZD');
         $start = CarbonImmutable::now()->subDays($days - 1)->startOfDay();
         $end = CarbonImmutable::now()->endOfDay();
 
@@ -204,7 +204,7 @@ class ReportService
      */
     public function productsReport(): array
     {
-        $currency = (string) $this->settings->get('currency.code', 'USD');
+        $currency = (string) $this->settings->get('currency.code', 'DZD');
         $excludedStatuses = [OrderStatus::Cancelled->value, OrderStatus::Refunded->value];
 
         $bestSellerRows = OrderItem::query()

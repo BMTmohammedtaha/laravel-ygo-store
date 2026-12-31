@@ -6,6 +6,7 @@ use App\Actions\Checkout\PlaceOrder;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Checkout\PlaceOrderRequest;
 use App\Models\Address;
+use App\Models\Baladiya;
 use App\Models\Cart;
 use App\Models\Order;
 use App\Models\ShippingMethod;
@@ -13,6 +14,8 @@ use App\Services\Cart\CartCalculator;
 use App\Services\Checkout\CheckoutCalculator;
 use App\Services\Checkout\CouponService;
 use App\Services\Payments\PaymentGatewayManager;
+use App\Services\Shipping\ZRExpressCredentials;
+use App\Services\Shipping\ZRExpressShippingQuotes;
 use App\Support\Money;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -28,6 +31,8 @@ class CheckoutController extends Controller
         private readonly CouponService $coupons,
         private readonly CartCalculator $cartCalculator,
         private readonly PaymentGatewayManager $gateways,
+        private readonly ZRExpressCredentials $zrCredentials,
+        private readonly ZRExpressShippingQuotes $zrQuotes,
     ) {}
 
     public function show(Request $request): Response|RedirectResponse
@@ -49,6 +54,7 @@ class CheckoutController extends Controller
 
         $addresses = Address::query()
             ->where('user_id', $user->id)
+            ->with('baladiya.wilaya')
             ->orderByDesc('is_default_shipping')
             ->orderByDesc('is_default_billing')
             ->orderByDesc('id')
@@ -56,6 +62,7 @@ class CheckoutController extends Controller
 
         $shippingMethods = ShippingMethod::query()
             ->where('is_active', true)
+            ->when(! $this->zrCredentials->configured(), fn ($query) => $query->where('code', '!=', 'zr-express'))
             ->orderBy('sort_order')
             ->orderBy('id')
             ->get();
@@ -86,7 +93,10 @@ class CheckoutController extends Controller
             }
         }
 
-        $quote = $this->calculator->quote($cart, $selectedMethod, $coupon);
+        $shippingOverride = $selectedMethod?->code === 'zr-express'
+            ? $this->zrQuotes->activeForCheckout($user, $cart, $selectedMethod)
+            : null;
+        $quote = $this->calculator->quote($cart, $selectedMethod, $coupon, $shippingOverride);
         $currency = $cart->currency;
         $placeholderOrder = new Order(['currency' => $currency, 'grand_total_cents' => 0]);
 
@@ -117,6 +127,8 @@ class CheckoutController extends Controller
                 'phone' => $address->phone,
                 'line_1' => $address->line_1,
                 'line_2' => $address->line_2,
+                'baladiya_id' => $address->baladiya_id,
+                'wilaya_code' => $address->baladiya?->wilaya?->code,
                 'city' => $address->city,
                 'state' => $address->state,
                 'postal_code' => $address->postal_code,
@@ -146,11 +158,51 @@ class CheckoutController extends Controller
                 'email' => $user->email,
             ],
             'selectedShippingMethodId' => $selectedMethod?->id,
+            'zrExpressConfigured' => $this->zrCredentials->configured(),
+            'zrExpressQuoteActive' => $shippingOverride !== null,
             'meta' => [
                 'title' => 'Checkout',
                 'description' => 'Complete your order securely.',
             ],
         ]);
+    }
+
+    public function quoteZRExpress(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'shipping_method_id' => ['required', 'integer', 'exists:shipping_methods,id'],
+            'shipping_address_id' => ['nullable', 'integer'],
+            'baladiya_id' => ['nullable', 'integer', 'exists:baladiyas,id'],
+        ]);
+        $method = ShippingMethod::query()
+            ->whereKey($data['shipping_method_id'])
+            ->where('is_active', true)
+            ->where('code', 'zr-express')
+            ->firstOrFail();
+
+        if (! empty($data['shipping_address_id'])) {
+            $address = $request->user()->addresses()->findOrFail((int) $data['shipping_address_id']);
+            $baladiya = $address->baladiya()->first();
+        } else {
+            $baladiya = isset($data['baladiya_id'])
+                ? Baladiya::query()->find((int) $data['baladiya_id'])
+                : null;
+        }
+
+        if (! $baladiya instanceof Baladiya) {
+            throw ValidationException::withMessages([
+                'shipping.baladiya_id' => 'Choose a wilaya and baladiya before calculating ZR Express shipping.',
+            ]);
+        }
+
+        $this->zrQuotes->create(
+            $request->user(),
+            Cart::forUser($request->user()),
+            $method,
+            $baladiya,
+        );
+
+        return to_route('checkout.show', ['shipping_method_id' => $method->id]);
     }
 
     public function applyCoupon(Request $request): RedirectResponse

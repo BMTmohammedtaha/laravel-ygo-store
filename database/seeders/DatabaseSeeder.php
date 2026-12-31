@@ -18,6 +18,7 @@ class DatabaseSeeder extends Seeder
             RolePermissionSeeder::class,
             StoreSettingSeeder::class,
             ReferenceDataSeeder::class,
+            AlgerianLocationSeeder::class,
             ContentSeeder::class,
             ShippingMethodSeeder::class,
         ]);

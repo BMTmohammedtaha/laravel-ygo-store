@@ -28,6 +28,15 @@ class ShippingMethodSeeder extends Seeder
                 'is_active' => true,
                 'sort_order' => 2,
             ],
+            [
+                'name' => 'ZR Express Home Delivery',
+                'code' => 'zr-express',
+                'description' => 'Live DZD shipping rate from ZR Express.',
+                'rate_cents' => 0,
+                'free_over_cents' => null,
+                'is_active' => true,
+                'sort_order' => 3,
+            ],
         ];
 
         foreach ($methods as $method) {

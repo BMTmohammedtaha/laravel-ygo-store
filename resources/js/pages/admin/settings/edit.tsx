@@ -38,6 +38,7 @@ type Props = {
         payments?: {
             payments_manual_instructions: string;
         };
+        zr_express?: { configured: boolean };
     };
     can_manage_payment_methods: boolean;
 };
@@ -49,6 +50,7 @@ const groupLabels: Record<string, string> = {
     checkout: 'Checkout & orders',
     notifications: 'Notifications',
     payments: 'Payment instructions',
+    zr_express: 'ZR Express API',
 };
 
 function GeneralTab({
@@ -190,7 +192,7 @@ function CurrencyTab({
                                 e.target.value.toUpperCase(),
                             )
                         }
-                        placeholder="USD"
+                        placeholder="DZD"
                     />
                     <InputError message={form.errors.currency_code} />
                 </div>
@@ -214,7 +216,7 @@ function CurrencyTab({
                         onChange={(e) =>
                             form.setData('currency_locale', e.target.value)
                         }
-                        placeholder="en_US"
+                        placeholder="fr_DZ"
                     />
                     <InputError message={form.errors.currency_locale} />
                 </div>
@@ -458,6 +460,61 @@ function PaymentsTab({
     );
 }
 
+function ZRExpressTab({ configured }: { configured: boolean }) {
+    const form = useForm({
+        group: 'zr_express',
+        zr_express_api_key: '',
+        zr_express_tenant_id: '',
+        zr_express_clear_credentials: false,
+    });
+
+    return (
+        <div className="space-y-5">
+            <div>
+                <h2 className="font-medium">ZR Express API credentials</h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                    Credentials are encrypted before storage and are never shown again after saving.
+                    Paste the secretKey and tenantId values from the JSON file provided by ZR Express.
+                </p>
+                <p className="mt-2 text-sm">
+                    Status: {configured ? 'Credentials saved' : 'Not configured'}
+                </p>
+            </div>
+            <form
+                onSubmit={(event) => {
+                    event.preventDefault();
+                    form.patch('/admin/settings', { onSuccess: () => form.reset() });
+                }}
+                className="space-y-4"
+            >
+                <div className="space-y-1.5">
+                    <Label htmlFor="zr_express_api_key">Secret key (API key)</Label>
+                    <Input id="zr_express_api_key" type="password" autoComplete="new-password" value={form.data.zr_express_api_key} onChange={(event) => form.setData('zr_express_api_key', event.target.value)} />
+                    <InputError message={form.errors.zr_express_api_key} />
+                </div>
+                <div className="space-y-1.5">
+                    <Label htmlFor="zr_express_tenant_id">Tenant ID</Label>
+                    <Input id="zr_express_tenant_id" value={form.data.zr_express_tenant_id} onChange={(event) => form.setData('zr_express_tenant_id', event.target.value)} />
+                    <InputError message={form.errors.zr_express_tenant_id} />
+                </div>
+                <label className="flex items-center gap-2 text-sm">
+                    <Checkbox checked={form.data.zr_express_clear_credentials} onCheckedChange={(checked) => form.setData('zr_express_clear_credentials', checked === true)} />
+                    Clear all saved credentials
+                </label>
+                <div className="flex flex-wrap gap-2">
+                    <Button type="submit" disabled={form.processing}>Save credentials</Button>
+                    <Button type="button" variant="outline" disabled={!configured} onClick={() => router.post('/admin/settings/zr-express/verify')}>
+                        Verify credentials
+                    </Button>
+                    <Button type="button" variant="outline" disabled={!configured} onClick={() => router.post('/admin/settings/zr-express/sync-territories')}>
+                        Sync destinations
+                    </Button>
+                </div>
+            </form>
+        </div>
+    );
+}
+
 export default function AdminSettingsEdit({
     allowed_groups,
     active_group,
@@ -537,6 +594,9 @@ export default function AdminSettingsEdit({
                             initial={values.payments}
                             canManagePaymentMethods={can_manage_payment_methods}
                         />
+                    )}
+                    {active_group === 'zr_express' && values.zr_express && (
+                        <ZRExpressTab configured={values.zr_express.configured} />
                     )}
                 </section>
             </main>

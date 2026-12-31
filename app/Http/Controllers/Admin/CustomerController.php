@@ -72,7 +72,7 @@ class CustomerController extends Controller
         abort_if($user->isStaff(), 404);
 
         $user->load(['roles:id,name,label', 'addresses']);
-        $currency = (string) $settings->get('currency.code', 'USD');
+        $currency = (string) $settings->get('currency.code', 'DZD');
 
         $ordersCount = $user->orders()->count();
         $ordersValueCents = (int) $user->orders()

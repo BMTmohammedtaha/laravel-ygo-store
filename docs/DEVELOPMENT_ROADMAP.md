@@ -1,8 +1,8 @@
 # Development Roadmap
 
-> Status: Approved by owner 2026-12-30. Phase 00 complete — awaiting approval to begin Phase 01.
+> Status: Roadmap approved by owner 2026-12-30. Phase 14 core implementation is in place; deployment and live provider setup remain.
 > Each phase is implemented only after the previous phase's completion report is approved.
-> Last updated: 2026-12-30
+> Last updated: 2026-12-31
 
 ## 1. Working Agreement
 
@@ -40,6 +40,7 @@
 | 11 | `phase-11-performance-and-security` | Query tuning, caching, image optimization, security audit, perf tests | 10 | L |
 | 12 | `phase-12-production-readiness` | Env/build/MySQL/queue/storage/backups/deployment docs, final acceptance | 11 | M |
 | 13 | `phase-13-ui-shell-and-admin-account` | Remove duplicate storefront chrome and isolate admin account/settings navigation | 09 | S |
+| 14 | `phase-14-zr-express-shipping` | Make DZD primary, add 69-wilaya/baladiya data, and integrate ZR Express quotes and tracking | 07, 09 | Implemented; operational setup pending |
 
 Sizes are relative (S/M/L/XL) for planning, not calendar estimates. "XL" phases are expected to be
 split into multiple delivery checkpoints internally; approval is still per phase unless the owner

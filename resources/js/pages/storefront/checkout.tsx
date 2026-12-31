@@ -1,6 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { Loader2, ShieldCheck, Tag, Truck } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -25,6 +25,8 @@ type Address = {
     line_2: string | null;
     city: string;
     state: string | null;
+    baladiya_id: number | null;
+    wilaya_code: string | null;
     postal_code: string;
     country: string;
     is_default_shipping: boolean;
@@ -86,6 +88,7 @@ type Props = {
     cart: CartPayload;
     user: { name: string; email: string };
     selectedShippingMethodId: number | null;
+    zrExpressQuoteActive: boolean;
 };
 
 const emptyAddress = (): AddressForm => emptyAddressForm();
@@ -138,7 +141,11 @@ export default function CheckoutShow({
     cart,
     user,
     selectedShippingMethodId,
+    zrExpressQuoteActive,
 }: Props) {
+    const [quoteReady, setQuoteReady] = useState(zrExpressQuoteActive);
+    const [quoteError, setQuoteError] = useState<string | null>(null);
+    useEffect(() => setQuoteReady(zrExpressQuoteActive), [zrExpressQuoteActive]);
     const [shippingMode, setShippingMode] = useState<'saved' | 'new'>(
         addresses.length > 0 ? 'saved' : 'new',
     );
@@ -173,6 +180,9 @@ export default function CheckoutShow({
     const selectedPayment = paymentMethods.find(
         (method) => method.key === form.data.payment_method,
     );
+    const selectedShippingMethod = shippingMethods.find(
+        (method) => method.id === form.data.shipping_method_id,
+    );
 
     const changeShippingMethod = (id: number) => {
         form.setData('shipping_method_id', id);
@@ -195,6 +205,7 @@ export default function CheckoutShow({
     };
 
     const selectShippingAddress = (id: number) => {
+        setQuoteReady(false);
         form.setData((data) => ({
             ...data,
             shipping_address_id: id,
@@ -203,6 +214,7 @@ export default function CheckoutShow({
     };
 
     const selectNewShipping = () => {
+        setQuoteReady(false);
         setShippingMode('new');
         form.setData((data) => ({
             ...data,
@@ -212,6 +224,7 @@ export default function CheckoutShow({
     };
 
     const selectSavedShipping = () => {
+        setQuoteReady(false);
         setShippingMode('saved');
         form.setData((data) => ({
             ...data,
@@ -333,9 +346,10 @@ export default function CheckoutShow({
                                     <AddressFields
                                         prefix="shipping"
                                         value={form.data.shipping}
-                                        onChange={(value) =>
-                                            form.setData('shipping', value)
-                                        }
+                                        onChange={(value) => {
+                                            setQuoteReady(false);
+                                            form.setData('shipping', value);
+                                        }}
                                         errors={errors}
                                         showSave
                                     />
@@ -480,6 +494,44 @@ export default function CheckoutShow({
                                     <p className="text-xs text-destructive">
                                         {errors.shipping_method_id}
                                     </p>
+                                )}
+                                {selectedShippingMethod?.code === 'zr-express' && (
+                                    <div className="rounded-lg border border-border p-3 text-sm">
+                                        <p className="text-muted-foreground">
+                                            ZR Express calculates delivery from your selected baladiya. The quote is valid for five minutes.
+                                        </p>
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            className="mt-3"
+                                            onClick={() => {
+                                                setQuoteError(null);
+                                                router.post('/checkout/zr-express-quote', {
+                                                    shipping_method_id: selectedShippingMethod.id,
+                                                    shipping_address_id: shippingMode === 'saved' ? form.data.shipping_address_id : null,
+                                                    baladiya_id: shippingMode === 'new' ? form.data.shipping.baladiya_id : null,
+                                                }, {
+                                                    preserveScroll: true,
+                                                    onError: (validationErrors) => setQuoteError(
+                                                        validationErrors.shipping_method_id ??
+                                                        validationErrors['shipping.baladiya_id'] ??
+                                                        'Could not calculate ZR Express shipping. Try again.',
+                                                    ),
+                                                });
+                                            }}
+                                        >
+                                            Calculate ZR Express shipping
+                                        </Button>
+                                        {!quoteReady && (
+                                            <p className="mt-2 text-xs text-muted-foreground">Calculate shipping before placing your order.</p>
+                                        )}
+                                        {errors['shipping.baladiya_id'] && (
+                                            <p className="mt-2 text-xs text-destructive">{errors['shipping.baladiya_id']}</p>
+                                        )}
+                                        {quoteError && (
+                                            <p className="mt-2 text-xs text-destructive">{quoteError}</p>
+                                        )}
+                                    </div>
                                 )}
                             </div>
                         </section>
@@ -653,6 +705,8 @@ export default function CheckoutShow({
                                     <dd>
                                         {shippingMethods.length === 0
                                             ? 'Select shipping'
+                                            : selectedShippingMethod?.code === 'zr-express' && !quoteReady
+                                              ? 'Calculate shipping'
                                             : quote.shipping_is_free
                                               ? 'Free'
                                               : quote.shipping_total_formatted}
@@ -682,7 +736,8 @@ export default function CheckoutShow({
                                 disabled={
                                     form.processing ||
                                     shippingMethods.length === 0 ||
-                                    paymentMethods.length === 0
+                                    paymentMethods.length === 0 ||
+                                    (selectedShippingMethod?.code === 'zr-express' && !quoteReady)
                                 }
                             >
                                 {form.processing && (

@@ -16,7 +16,7 @@ class ShippingMethodController extends Controller
 {
     public function index(StoreSettingService $settings): Response
     {
-        $currency = (string) $settings->get('currency.code', 'USD');
+        $currency = (string) $settings->get('currency.code', 'DZD');
 
         $methods = ShippingMethod::query()
             ->withCount('orders')
@@ -50,7 +50,7 @@ class ShippingMethodController extends Controller
         return Inertia::render('admin/shipping-methods/form', [
             'mode' => 'create',
             'method' => null,
-            'currency' => (string) $settings->get('currency.code', 'USD'),
+            'currency' => (string) $settings->get('currency.code', 'DZD'),
         ]);
     }
 
@@ -83,7 +83,7 @@ class ShippingMethodController extends Controller
                 'is_active' => $shippingMethod->is_active,
                 'sort_order' => $shippingMethod->sort_order,
             ],
-            'currency' => (string) $settings->get('currency.code', 'USD'),
+            'currency' => (string) $settings->get('currency.code', 'DZD'),
         ]);
     }
 

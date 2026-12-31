@@ -1,7 +1,7 @@
 # Progress Tracker
 
-> Last updated: 2026-12-31 (Phase 13 UI shell and admin account fix)
-> Current phase: **Phase 13 — implementation complete; manual browser acceptance pending**
+> Last updated: 2026-12-31 (Phase 14 core implementation)
+> Current phase: **Phase 14 — implemented; deployment and live provider setup pending**
 > Earlier phases retain their remaining manual/acceptance follow-ups.
 
 ## 1. Status Snapshot
@@ -10,8 +10,8 @@
 |---|---|
 | Discovery completed | Yes — full project inspection, baseline checks, risk list |
 | Architecture / DB / roadmap / ADRs | Approved by owner 2026-12-30; O-01…O-07 resolved (`docs/DECISIONS.md`) |
-| Phase docs | All 13 folders × 4 docs complete (52 files) |
-| Application code changes | Phase 00 baseline remediation, ad-hoc pending-purchase lifecycle slice (ADR-024), Phases 01–08, and Phase 09 advanced admin features |
+| Phase docs | All 15 folders × 4 docs present (60 files), including Phase 14 implementation notes |
+| Application code changes | Phase 00 baseline remediation, ad-hoc pending-purchase lifecycle slice (ADR-024), Phases 01–08, Phase 09 advanced admin features, Phase 13 UI shell/admin account fixes, and Phase 14 DZD/ZR Express implementation |
 | Ad-hoc feature | **Implemented** — purchase holds card/product as `pending_purchase` and hides them publicly until admin approve/cancel; approve decrements stock, cancel restores |
 | Roadmap approval | **Approved** (2026-12-30) |
 | Test suite | **Pass** — 208 tests, 1,855 assertions |
@@ -20,7 +20,7 @@
 | Frontend build | **Pass** — Phase 09 production bundle generated; optional fontaine and large chunk warnings remain non-blocking |
 | Storage link | Present (`public/storage -> storage/app/public`) |
 | Git repository | Initialized (`main`, baseline commit `e49cce1`) |
-| Local DB | SQLite; run `php artisan migrate` to apply the pending-purchase migrations locally |
+| Local DB | SQLite; Phase 14 migrations are pending and must be applied before using the new location tables and address fields |
 
 ## 2. Phase Status
 
@@ -39,6 +39,8 @@
 | 10 | Testing and Quality Assurance | Not started | |
 | 11 | Performance and Security | Not started | |
 | 12 | Production Readiness | Not started | |
+| 13 | UI Shell and Admin Account | Implemented | Duplicate storefront shell removed; admin account destination/menu links added; manual browser review pending |
+| 14 | ZR Express Shipping Integration | Implemented | DZD defaults, 69 wilayas/1541 baladiyas, address selectors, encrypted provider settings, territory sync, live quotes, and customer tracking implemented. Migration/seed, merchant credentials, catalog DZD price review, and acceptance checks remain |
 
 Status vocabulary: `Not started`, `In progress`, `Blocked`, `Awaiting approval`, `Complete`.
 
@@ -89,8 +91,9 @@ Status vocabulary: `Not started`, `In progress`, `Blocked`, `Awaiting approval`,
 
 ## 7. Next Action
 
-1. Perform Phase 09 manual browser/responsive/accessibility checks and owner review.
-2. Continue earlier phase acceptance follow-ups and validate migrations against MySQL when a local service is available.
+1. Apply Phase 14 migrations and seed the location reference data in the target environment.
+2. Configure/verify ZR credentials, sync supported destinations, review active catalog prices in DZD, and run the documented acceptance checks.
+3. Continue earlier phase acceptance follow-ups and validate migrations against MySQL when a local service is available.
 
 ## 8. Change Log
 
@@ -98,6 +101,8 @@ Status vocabulary: `Not started`, `In progress`, `Blocked`, `Awaiting approval`,
 |---|---|
 | 2026-12-31 | Phase 09 advanced admin implementation: customer management and inactive-account enforcement; coupon/banner/homepage section/page/contact administration; settings, gateways, shipping methods, users and roles; activity logs, reports, dashboard KPIs, navigation, and queued notifications. Fixed revenue query joins and coupon category pivot mapping. Automated checks pass (208 tests, 1,855 assertions; Pint, PHPStan, TypeScript, frontend check, and build); manual browser acceptance remains pending. |
 | 2026-12-31 | Phase 13 UI shell and admin account fix: stopped wrapping legacy storefront pages in the second starter shell; added `/admin/account` in the admin layout, linked the sidebar and admin user menu to admin account/store settings, and documented scope/acceptance. Automated checks and manual browser review have not been run. |
+| 2026-12-31 | Phase 14 plan: recorded DZD currency, 69-wilaya/baladiya data, protected ZR Express settings, quotes, and tracking scope. |
+| 2026-12-31 | Phase 14 implementation: DZD defaults and active cart codes; 69-wilaya/1541-baladiya tables, seed data, and selectors; encrypted ZR credentials and admin verification/territory sync; server-validated live home quotes and customer parcel tracking. Migration/seed, merchant setup, catalog DZD price review, sandbox checks, and provider booking remain outstanding. |
 | 2026-12-31 | Phase 07 implementation: checkout pricing/tax/coupon engine, payment gateways, transactional order placement with snapshots and stock ledger, confirmation page, admin order listing/detail/workflow/payment/refund/shipments, invoice and packing slip views, queued notifications, unpaid-order expiry command + schedule, best-sellers resolver, and checkout/confirmation/admin React pages. Full automated checks pass (188 tests, 1,382 assertions; Pint, PHPStan, tsc, vp check, Vite build). Awaiting owner approval and manual browser review. |
 | 2026-12-31 | Phase 06 implementation: guest/auth carts with hashed cookie tokens, cart calculator, add/update/remove/clear actions, ownership guards, merge-on-login with warning flash, `carts:prune` command/schedule, shared header count middleware, cart/product/wishlist React UI, wishlist account page, and 31 new feature/calculator tests. Full checks pass (184 tests, 1,263 assertions; Pint, PHPStan, tsc, vp check, Vite build). Awaiting owner approval and manual browser review. |
 | 2026-12-31 | Phase 05 core implementation: content tables/seeds, public home and shared shell, product/card/set browse and detail, faceted product search, search suggestions, static pages, and contact workflow. 153 tests + 882 assertions; PHP and frontend checks/build pass. Manual and deeper acceptance checks remain open. |

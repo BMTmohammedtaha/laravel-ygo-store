@@ -28,7 +28,7 @@ class CouponController extends Controller
     {
         $status = $this->queryString($request, 'status');
         $search = $this->queryString($request, 'search');
-        $currency = (string) $settings->get('currency.code', 'USD');
+        $currency = (string) $settings->get('currency.code', 'DZD');
         $now = now();
 
         $query = Coupon::query()
@@ -115,7 +115,7 @@ class CouponController extends Controller
     public function show(Coupon $coupon, StoreSettingService $settings): Response
     {
         $coupon->load(['products:id,ulid,name,sku,status', 'categories:id,name,parent_id']);
-        $currency = (string) $settings->get('currency.code', 'USD');
+        $currency = (string) $settings->get('currency.code', 'DZD');
 
         return Inertia::render('admin/coupons/show', [
             'coupon' => $this->serializeCoupon($coupon, $currency),
@@ -126,7 +126,7 @@ class CouponController extends Controller
     public function edit(Coupon $coupon, StoreSettingService $settings): Response
     {
         $coupon->load(['products:id,ulid,name,sku,status', 'categories:id,name,parent_id']);
-        $currency = (string) $settings->get('currency.code', 'USD');
+        $currency = (string) $settings->get('currency.code', 'DZD');
 
         return Inertia::render('admin/coupons/edit', [
             'coupon' => $this->serializeCoupon($coupon, $currency),

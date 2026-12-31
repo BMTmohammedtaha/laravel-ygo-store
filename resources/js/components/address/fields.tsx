@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -14,9 +15,23 @@ export type AddressForm = {
     postal_code: string;
     country: string;
     label: string;
+    baladiya_id: string;
+    wilaya_code: string;
     save_address: boolean;
     is_default_shipping?: boolean;
     is_default_billing?: boolean;
+};
+
+type WilayaOption = {
+    id: number;
+    code: string;
+    name_fr: string;
+};
+
+type BaladiyaOption = {
+    id: number;
+    name_fr: string;
+    name_ar: string | null;
 };
 
 export const emptyAddressForm = (): AddressForm => ({
@@ -29,8 +44,10 @@ export const emptyAddressForm = (): AddressForm => ({
     city: '',
     state: '',
     postal_code: '',
-    country: 'US',
+    country: 'DZ',
     label: '',
+    baladiya_id: '',
+    wilaya_code: '',
     save_address: false,
     is_default_shipping: false,
     is_default_billing: false,
@@ -53,43 +70,73 @@ export function AddressFields({
     showSave = false,
     showDefaults = false,
 }: AddressFieldsProps) {
+    const [wilayas, setWilayas] = useState<WilayaOption[]>([]);
+    const [baladiyas, setBaladiyas] = useState<BaladiyaOption[]>([]);
+    const [loadingBaladiyas, setLoadingBaladiyas] = useState(false);
+
+    useEffect(() => {
+        fetch('/locations/wilayas', {
+            headers: { Accept: 'application/json' },
+        })
+            .then((response) => response.json())
+            .then((result) => setWilayas(result.data ?? []))
+            .catch(() => setWilayas([]));
+    }, []);
+
+    useEffect(() => {
+        const wilaya = wilayas.find((item) => item.code === value.wilaya_code);
+        if (!wilaya) {
+            setBaladiyas([]);
+            return;
+        }
+
+        const controller = new AbortController();
+        setLoadingBaladiyas(true);
+        fetch(`/locations/wilayas/${wilaya.id}/baladiyas`, {
+            signal: controller.signal,
+            headers: { Accept: 'application/json' },
+        })
+            .then((response) => response.json())
+            .then((result) => setBaladiyas(result.data ?? []))
+            .catch(() => undefined)
+            .finally(() => setLoadingBaladiyas(false));
+
+        return () => controller.abort();
+    }, [value.wilaya_code, wilayas]);
+
     const set = (key: keyof AddressForm, next: string | boolean) =>
         onChange({ ...value, [key]: next });
-
     const errorKey = (key: keyof AddressForm) =>
         prefix ? `${prefix}.${key}` : key;
-
-    const fieldPrefix = (key: keyof AddressForm) =>
+    const fieldId = (key: keyof AddressForm) =>
         prefix ? `${prefix}[${key}]` : key;
+
+    const textFields: [keyof AddressForm, string, boolean][] = [
+        ['first_name', 'First name', true],
+        ['last_name', 'Last name', true],
+        ['company', 'Company', false],
+        ['phone', 'Phone', false],
+        ['line_1', 'Address line 1', true],
+        ['line_2', 'Address line 2', false],
+        ['postal_code', 'Postal code', true],
+        ['country', 'Country code (2 letters)', true],
+    ];
 
     return (
         <div className="grid gap-3 sm:grid-cols-2">
-            {(
-                [
-                    ['first_name', 'First name', true],
-                    ['last_name', 'Last name', true],
-                    ['company', 'Company', false],
-                    ['phone', 'Phone', false],
-                    ['line_1', 'Address line 1', true],
-                    ['line_2', 'Address line 2', false],
-                    ['city', 'City', true],
-                    ['state', 'State / prefecture', false],
-                    ['postal_code', 'Postal code', true],
-                    ['country', 'Country code (2 letters)', true],
-                ] as const
-            ).map(([key, label, required]) => (
+            {textFields.map(([key, label, required]) => (
                 <div
                     key={key}
                     className={key === 'line_1' ? 'sm:col-span-2' : ''}
                 >
-                    <Label htmlFor={fieldPrefix(key)}>
+                    <Label htmlFor={fieldId(key)}>
                         {label}
                         {required && (
                             <span className="ml-0.5 text-destructive">*</span>
                         )}
                     </Label>
                     <Input
-                        id={fieldPrefix(key)}
+                        id={fieldId(key)}
                         value={String(value[key])}
                         maxLength={key === 'country' ? 2 : undefined}
                         aria-invalid={Boolean(errors[errorKey(key)])}
@@ -109,6 +156,95 @@ export function AddressFields({
                     )}
                 </div>
             ))}
+
+            {value.country === 'DZ' ? (
+                <>
+                    <div>
+                        <Label htmlFor={fieldId('wilaya_code')}>Wilaya *</Label>
+                        <select
+                            id={fieldId('wilaya_code')}
+                            value={value.wilaya_code}
+                            onChange={(event) =>
+                                onChange({
+                                    ...value,
+                                    wilaya_code: event.target.value,
+                                    baladiya_id: '',
+                                })
+                            }
+                            className="mt-1 h-9 w-full rounded-md border bg-background px-3 text-sm"
+                        >
+                            <option value="">Select wilaya</option>
+                            {wilayas.map((wilaya) => (
+                                <option key={wilaya.code} value={wilaya.code}>
+                                    {wilaya.code} — {wilaya.name_fr}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+                    <div>
+                        <Label htmlFor={fieldId('baladiya_id')}>
+                            Baladiya / commune *
+                        </Label>
+                        <select
+                            id={fieldId('baladiya_id')}
+                            value={value.baladiya_id}
+                            onChange={(event) =>
+                                set('baladiya_id', event.target.value)
+                            }
+                            disabled={!value.wilaya_code || loadingBaladiyas}
+                            className="mt-1 h-9 w-full rounded-md border bg-background px-3 text-sm disabled:opacity-60"
+                            aria-invalid={Boolean(
+                                errors[errorKey('baladiya_id')],
+                            )}
+                        >
+                            <option value="">
+                                {loadingBaladiyas
+                                    ? 'Loading…'
+                                    : 'Select baladiya'}
+                            </option>
+                            {baladiyas.map((baladiya) => (
+                                <option key={baladiya.id} value={baladiya.id}>
+                                    {baladiya.name_fr}
+                                    {baladiya.name_ar
+                                        ? ` — ${baladiya.name_ar}`
+                                        : ''}
+                                </option>
+                            ))}
+                        </select>
+                        {errors[errorKey('baladiya_id')] && (
+                            <p className="mt-1 text-xs text-destructive">
+                                {errors[errorKey('baladiya_id')]}
+                            </p>
+                        )}
+                    </div>
+                </>
+            ) : (
+                <>
+                    <div>
+                        <Label htmlFor={fieldId('city')}>City *</Label>
+                        <Input
+                            id={fieldId('city')}
+                            value={value.city}
+                            onChange={(event) => set('city', event.target.value)}
+                            aria-invalid={Boolean(errors[errorKey('city')])}
+                        />
+                        {errors[errorKey('city')] && (
+                            <p className="mt-1 text-xs text-destructive">
+                                {errors[errorKey('city')]}
+                            </p>
+                        )}
+                    </div>
+                    <div>
+                        <Label htmlFor={fieldId('state')}>State / prefecture</Label>
+                        <Input
+                            id={fieldId('state')}
+                            value={value.state}
+                            onChange={(event) => set('state', event.target.value)}
+                        />
+                    </div>
+                </>
+            )}
+
             {showSave && (
                 <div className="sm:col-span-2">
                     <label className="flex items-center gap-2 text-sm">

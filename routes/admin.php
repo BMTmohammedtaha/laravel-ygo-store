@@ -112,6 +112,8 @@ Route::middleware(['auth', 'verified', 'admin'])
         Route::middleware('can:settings.view_any')->group(function (): void {
             Route::get('/settings', [SettingsController::class, 'edit'])->name('settings.edit');
             Route::patch('/settings', [SettingsController::class, 'update'])->name('settings.update');
+            Route::post('/settings/zr-express/verify', [SettingsController::class, 'verifyZRExpress'])->middleware('can:settings.manage')->name('settings.zr-express.verify');
+            Route::post('/settings/zr-express/sync-territories', [SettingsController::class, 'syncZRExpressTerritories'])->middleware('can:settings.manage')->name('settings.zr-express.sync-territories');
         });
 
         Route::middleware('can:settings.manage')->group(function (): void {

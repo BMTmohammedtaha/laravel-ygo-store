@@ -5,6 +5,7 @@ use App\Http\Controllers\Account\DashboardController;
 use App\Http\Controllers\Account\OrderController;
 use App\Http\Controllers\Account\PasswordController;
 use App\Http\Controllers\Account\ProfileController;
+use App\Http\Controllers\Account\ShipmentTrackingController;
 use App\Http\Controllers\Account\WishlistController;
 use Illuminate\Support\Facades\Route;
 
@@ -16,6 +17,7 @@ Route::middleware(['auth', 'verified'])
 
         Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
         Route::get('/orders/{order:ulid}', [OrderController::class, 'show'])->name('orders.show');
+        Route::get('/orders/{order:ulid}/shipments/{shipment}/tracking', ShipmentTrackingController::class)->middleware('throttle:30,1')->name('orders.shipments.tracking');
 
         Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
         Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');

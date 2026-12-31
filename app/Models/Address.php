@@ -20,13 +20,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $phone
  * @property string $line_1
  * @property string|null $line_2
+ * @property int|null $baladiya_id
  * @property string $city
  * @property string|null $state
  * @property string $postal_code
  * @property string $country
  */
 #[Fillable([
-    'user_id', 'label', 'first_name', 'last_name', 'company', 'phone', 'line_1', 'line_2',
+    'user_id', 'label', 'first_name', 'last_name', 'company', 'phone', 'line_1', 'line_2', 'baladiya_id',
     'city', 'state', 'postal_code', 'country', 'is_default_shipping', 'is_default_billing',
 ])]
 class Address extends Model
@@ -40,6 +41,14 @@ class Address extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * @return BelongsTo<Baladiya, $this>
+     */
+    public function baladiya(): BelongsTo
+    {
+        return $this->belongsTo(Baladiya::class);
     }
 
     protected function casts(): array

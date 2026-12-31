@@ -26,7 +26,7 @@ class CheckoutCalculator
     /**
      * @return array<string, mixed>
      */
-    public function quote(Cart $cart, ?ShippingMethod $method = null, ?Coupon $coupon = null): array
+    public function quote(Cart $cart, ?ShippingMethod $method = null, ?Coupon $coupon = null, ?int $shippingAmountOverride = null): array
     {
         $lines = $this->coupons->cartLines($cart);
         $subtotal = $this->coupons->subtotal($lines);
@@ -46,9 +46,12 @@ class CheckoutCalculator
         $shipping = 0;
 
         if ($method !== null) {
-            $shippingIsFree = $method->free_over_cents !== null
+            $shippingIsFree = $shippingAmountOverride === null
+                && $method->free_over_cents !== null
                 && $discountedMerchandise >= $method->free_over_cents;
-            $shipping = $shippingIsFree ? 0 : max(0, (int) $method->rate_cents);
+            $shipping = $shippingAmountOverride !== null
+                ? max(0, $shippingAmountOverride)
+                : ($shippingIsFree ? 0 : max(0, (int) $method->rate_cents));
         }
 
         $taxEnabled = (bool) $this->settings->get('tax.enabled', false);

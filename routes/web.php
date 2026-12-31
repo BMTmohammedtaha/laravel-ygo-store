@@ -1,12 +1,15 @@
 <?php
 
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\LocationsController;
 use App\Http\Controllers\Storefront\StorefrontController;
 use App\Http\Controllers\Teams\TeamInvitationController;
 use App\Http\Middleware\EnsureTeamMembership;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [StorefrontController::class, 'home'])->name('home');
+Route::get('/locations/wilayas', [LocationsController::class, 'wilayas'])->middleware('throttle:60,1')->name('locations.wilayas');
+Route::get('/locations/wilayas/{wilaya}/baladiyas', [LocationsController::class, 'baladiyas'])->middleware('throttle:60,1')->name('locations.baladiyas');
 
 Route::prefix('{current_team}')
     ->middleware(['auth', 'verified', EnsureTeamMembership::class])

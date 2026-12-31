@@ -5,6 +5,7 @@ namespace App\Http\Requests\Account;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class AddressRequest extends FormRequest
 {
@@ -45,7 +46,8 @@ class AddressRequest extends FormRequest
             'phone' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+()\-.\s]{6,30}$/'],
             'line_1' => ['required', 'string', 'max:255'],
             'line_2' => ['nullable', 'string', 'max:255'],
-            'city' => ['required', 'string', 'max:120'],
+            'baladiya_id' => [Rule::requiredIf($this->input('country') === 'DZ'), 'nullable', 'integer', 'exists:baladiyas,id'],
+            'city' => [Rule::requiredIf($this->input('country') !== 'DZ'), 'nullable', 'string', 'max:120'],
             'state' => ['nullable', 'string', 'max:120'],
             'postal_code' => ['required', 'string', 'max:20'],
             'country' => ['required', 'string', 'size:2'],

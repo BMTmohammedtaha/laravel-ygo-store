@@ -44,8 +44,8 @@ class Cart extends Model
 
     public static function forUser(User $user): self
     {
-        $code = app(StoreSettingService::class)->get('currency.code', 'USD');
-        $currency = is_string($code) && strlen(trim($code)) === 3 ? strtoupper(trim($code)) : 'USD';
+        $code = app(StoreSettingService::class)->get('currency.code', 'DZD');
+        $currency = is_string($code) && strlen(trim($code)) === 3 ? strtoupper(trim($code)) : 'DZD';
 
         return static::query()->firstOrCreate(['user_id' => $user->id], ['currency' => $currency]);
     }

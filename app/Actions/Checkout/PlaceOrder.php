@@ -10,6 +10,7 @@ use App\Enums\PaymentStatus;
 use App\Enums\ProductStatus;
 use App\Models\Card;
 use App\Models\Cart;
+use App\Models\Address;
 use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\OrderAddress;
@@ -25,6 +26,7 @@ use App\Services\Checkout\CouponService;
 use App\Services\Inventory\InventoryService;
 use App\Services\Orders\OrderItemSnapshotBuilder;
 use App\Services\Payments\PaymentGatewayManager;
+use App\Services\Shipping\ZRExpressShippingQuotes;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -40,6 +42,7 @@ class PlaceOrder
         private readonly PaymentGatewayManager $gateways,
         private readonly OrderItemSnapshotBuilder $snapshots,
         private readonly ActivityLogger $activityLog,
+        private readonly ZRExpressShippingQuotes $zrQuotes,
     ) {}
 
     /**
@@ -130,6 +133,15 @@ class PlaceOrder
             $shipping = $resolved['shipping'];
             $billing = $resolved['billing'];
 
+            $shippingOverride = null;
+            if ($method->code === 'zr-express') {
+                $baladiyaId = $payload->shippingAddressId !== null
+                    ? (int) Address::query()->where('user_id', $user->id)->whereKey($payload->shippingAddressId)->value('baladiya_id')
+                    : (int) ($payload->shipping['baladiya_id'] ?? 0);
+
+                $shippingOverride = $this->zrQuotes->activeForOrder($user, $lockedCart, $method, $baladiyaId);
+            }
+
             $coupon = null;
             $couponCode = $this->coupons->appliedCode();
 
@@ -151,7 +163,7 @@ class PlaceOrder
                 }
             }
 
-            $quote = $this->calculator->quote($lockedCart, $method, $coupon);
+            $quote = $this->calculator->quote($lockedCart, $method, $coupon, $shippingOverride);
 
             if ((int) $quote['subtotal_cents'] !== $subtotal) {
                 throw ValidationException::withMessages([

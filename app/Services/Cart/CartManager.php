@@ -22,9 +22,9 @@ class CartManager
 
     public function currency(): string
     {
-        $code = $this->settings->get('currency.code', 'USD');
+        $code = $this->settings->get('currency.code', 'DZD');
 
-        return is_string($code) && strlen(trim($code)) === 3 ? strtoupper(trim($code)) : 'USD';
+        return is_string($code) && strlen(trim($code)) === 3 ? strtoupper(trim($code)) : 'DZD';
     }
 
     public function current(Request $request, bool $create = true): ?Cart

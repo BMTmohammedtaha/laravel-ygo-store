@@ -3,6 +3,7 @@
 namespace App\Services\Checkout;
 
 use App\Models\Address;
+use App\Models\Baladiya;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -50,7 +51,7 @@ class AddressService
             return $this->snapshot($address);
         }
 
-        return $normalized;
+        return $this->snapshot($normalized);
     }
 
     /**
@@ -69,7 +70,7 @@ class AddressService
 
         $input = is_array($data['billing'] ?? null) ? $data['billing'] : [];
 
-        return $this->normalize($input);
+        return $this->snapshot($this->normalize($input));
     }
 
     /**
@@ -174,6 +175,7 @@ class AddressService
      */
     public function present(Address $address): array
     {
+        $address->loadMissing('baladiya.wilaya');
         $fullName = trim($address->first_name.' '.$address->last_name);
         $locality = $address->city
             .($address->state ? ', '.$address->state : '')
@@ -197,6 +199,8 @@ class AddressService
             'phone' => $address->phone,
             'line_1' => $address->line_1,
             'line_2' => $address->line_2,
+            'baladiya_id' => $address->baladiya_id,
+            'wilaya_code' => $address->baladiya?->wilaya?->code,
             'city' => $address->city,
             'state' => $address->state,
             'postal_code' => $address->postal_code,
@@ -242,6 +246,10 @@ class AddressService
      */
     public function normalize(array $input): array
     {
+        $baladiya = filled($input['baladiya_id'] ?? null)
+            ? Baladiya::query()->with('wilaya')->find((int) $input['baladiya_id'])
+            : null;
+
         return [
             'first_name' => trim((string) ($input['first_name'] ?? '')),
             'last_name' => trim((string) ($input['last_name'] ?? '')),
@@ -249,10 +257,11 @@ class AddressService
             'phone' => $this->nullableString($input['phone'] ?? null),
             'line_1' => trim((string) ($input['line_1'] ?? '')),
             'line_2' => $this->nullableString($input['line_2'] ?? null),
-            'city' => trim((string) ($input['city'] ?? '')),
-            'state' => $this->nullableString($input['state'] ?? null),
+            'city' => $baladiya?->name_fr ?? trim((string) ($input['city'] ?? '')),
+            'state' => $baladiya?->wilaya?->name_fr ?? $this->nullableString($input['state'] ?? null),
             'postal_code' => trim((string) ($input['postal_code'] ?? '')),
             'country' => strtoupper(trim((string) ($input['country'] ?? 'US'))),
+            'baladiya_id' => $baladiya?->id,
         ];
     }
 

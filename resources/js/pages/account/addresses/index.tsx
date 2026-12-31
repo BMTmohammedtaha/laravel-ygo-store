@@ -17,6 +17,8 @@ interface AddressView {
     phone?: string | null;
     line_1: string;
     line_2?: string | null;
+    baladiya_id?: number | null;
+    wilaya_code?: string | null;
     city: string;
     state?: string | null;
     postal_code: string;
@@ -45,6 +47,8 @@ export default function AddressesIndex({
         phone: '',
         line_1: '',
         line_2: '',
+        baladiya_id: '',
+        wilaya_code: '',
         city: '',
         state: '',
         postal_code: '',
