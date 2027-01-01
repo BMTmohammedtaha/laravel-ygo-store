@@ -226,7 +226,9 @@ export default function Home({
                                                     <img
                                                         src={`/storage/${item.image_path}`}
                                                         alt={item.name}
-                                                        className={`w-full bg-muted ${['popular_cards', 'new_arrivals'].includes(section.type) ? 'aspect-[3/4] object-contain' : 'aspect-square object-cover'}`}
+                                                        loading="lazy"
+                                                        decoding="async"
+                                                        className={`w-full bg-muted ${['popular_cards', 'new_arrivals'].includes(section.type) ? 'aspect-[3/4] object-contain' : section.type === 'featured_sets' ? 'aspect-[4/3] bg-gradient-to-br from-muted/70 to-muted/20 p-4 object-contain sm:p-5' : 'aspect-square object-cover'}`}
                                                     />
                                                 ) : (
                                                     <div className="flex aspect-square items-center justify-center bg-gradient-to-br from-muted to-muted/30 text-xs text-muted-foreground">

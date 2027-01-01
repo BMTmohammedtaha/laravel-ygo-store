@@ -13,6 +13,7 @@ type Set = {
 };
 export default function CardSetsIndex({
     sets,
+    availableOnly,
     meta,
 }: {
     sets: {
@@ -24,6 +25,7 @@ export default function CardSetsIndex({
         to: number | null;
         total: number;
     };
+    availableOnly: boolean;
     meta: { title: string; description: string };
 }) {
     const t = useT();
@@ -39,7 +41,23 @@ export default function CardSetsIndex({
                 <p className="mt-2 text-muted-foreground">
                     {t('public.release_info')}
                 </p>
-                <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
+                <div className="mt-5 inline-flex rounded-lg border bg-muted/40 p-1" aria-label={t('public.card_sets')}>
+                    <Link
+                        href="/card-sets"
+                        aria-current={!availableOnly ? 'page' : undefined}
+                        className={`rounded-md px-4 py-2 text-sm font-medium transition ${!availableOnly ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+                    >
+                        {t('public.all')}
+                    </Link>
+                    <Link
+                        href="/card-sets?available=1"
+                        aria-current={availableOnly ? 'page' : undefined}
+                        className={`rounded-md px-4 py-2 text-sm font-medium transition ${availableOnly ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+                    >
+                        {t('public.available')}
+                    </Link>
+                </div>
+                <div className="mt-7 grid gap-5 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6">
                     {sets.data.map((set) => (
                         <Link
                             key={set.id}
@@ -50,7 +68,9 @@ export default function CardSetsIndex({
                                 <img
                                     src={`/storage/${set.image_path}`}
                                     alt={set.name}
-                                    className="block h-[150px] w-full object-contain p-3"
+                                    loading="lazy"
+                                    decoding="async"
+                                    className="block aspect-[4/3] w-full bg-gradient-to-br from-muted/70 to-muted/20 p-5 object-contain sm:p-6"
                                 />
                             ) : (
                                 <div className="flex aspect-[16/8] items-center justify-center bg-gradient-to-br from-muted to-muted/20 text-lg font-semibold">

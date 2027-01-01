@@ -172,11 +172,14 @@ class StorefrontController extends Controller
         ]);
     }
 
-    public function cardSets(): Response
+    public function cardSets(Request $request): Response
     {
-        $sets = CardSet::query()->where('is_active', true)->withCount('cards')->orderByDesc('release_date')->paginate(24)->withQueryString();
+        $availableOnly = $request->boolean('available');
+        $sets = CardSet::query()->where('is_active', true)
+            ->when($availableOnly, fn (Builder $query) => $query->whereHas('printings.singleDetails.product', fn (Builder $products) => $products->visible()))
+            ->withCount('cards')->orderByDesc('release_date')->paginate(24)->withQueryString();
 
-        return Inertia::render('storefront/card-sets/index', ['sets' => $sets, 'meta' => ['title' => 'Card Sets', 'description' => 'Browse Yu-Gi-Oh! card sets and releases.']]);
+        return Inertia::render('storefront/card-sets/index', ['sets' => $sets, 'availableOnly' => $availableOnly, 'meta' => ['title' => 'Card Sets', 'description' => 'Browse Yu-Gi-Oh! card sets and releases.']]);
     }
 
     public function cards(Request $request): Response

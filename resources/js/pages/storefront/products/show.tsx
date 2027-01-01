@@ -212,7 +212,9 @@ function DetailView({ type, detail }: { type: string; detail: Detail }) {
                                                 ? card.name
                                                 : ''
                                         }
-                                        className="h-32 w-full bg-muted object-contain p-2"
+                                        loading="lazy"
+                                        decoding="async"
+                                        className="aspect-[4/3] w-full bg-gradient-to-br from-muted/70 to-muted/20 p-4 object-contain"
                                     />
                                 )}
                                 <div className="p-3">
