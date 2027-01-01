@@ -47,10 +47,13 @@
 | 18 | Admin Product Ownership and Owner Notifications | In progress | Owner assignment, scoped admin product surfaces, product-owner dashboard, post-commit email/database notifications, and immutable order-item attribution implemented. Automated tests and phase checks remain pending |
 | 19 | Multilingual UI Translations (English, French, Arabic) | Not started | Plan documented; language switcher, locale persistence, backend/frontend translation catalogs, and Arabic RTL pending |
 | 20 | Cart Checkout Button and Customer Panel Fixes | Not started | Plan documented; cart checkout CTA, customer login 403/intended-redirect fixes, account address edit/security pages, and starter UI removal pending |
+| 21 | Shipping Regions, Delivery Type, and Pre‑Release Products | Planned | No application code yet; docs and acceptance criteria drafted; awaiting approval before implementation |
 
 ## Recent updates
 
 - 2027-01-01 — Phase 14 checkout calculation fix: added `baladiyas.zr_parent_territory_id`, direct-commune→provider-parent→local-wilaya rate fallback, destination-matched session quote activation/order validation, stale-quote clearing, paginated alias/Arabic-aware territory sync (live local result 1541 matched / 0 unavailable), and automatic checkout quote calculation with manual retry. Added 11 ZR feature tests (97 assertions) and 2 frontend auto-quote tests; full suite passes (233 tests / 2,052 assertions), Pint/TypeScript/vp check/Vitest/Vite build pass, and 3 pre-existing Larastan errors remain outside Phase 14. Phase 14 docs, database design, roadmap, and ADR-028 updated.
+
+- 2027-01-01 — Phase 21 plan: documented admin-configurable free-shipping wilayas, a store origin wilaya for ZR quotes, required checkout `delivery_type` with ZR stop-desk selection and snapshot, and a `pre-release` product status with `release_date`, scheduled promotion to `Active`, and an idempotent admin notification for orders containing pre-release items. No application code changed.
 
 - 2027-01-01 — Phase 20 plan: documented the cart `Proceed to checkout` CTA, safe post-login intended-URL handling to prevent customer 403s, unverified-account redirect verification, the missing account address edit page, the `/account/security` page, and removal of starter UI links/pages from customer-facing flows while preserving Teams/admin compatibility. No application code changed.
 

@@ -420,6 +420,20 @@ rate fallback; multiple baladiyas may share a parent, added 2027-01-01); timesta
 Indexes: `[wilaya_id, name_fr]`, `[wilaya_id, name_ar]`. Seeded with 1541 baladiyas from the same
 source.
 
+### 4.9 Phase 21 planned additions
+
+**store_settings** — add settings row/columns for Phase 21:
+- `free_wilaya_ids` (JSON array of wilaya IDs) for free‑shipping wilayas.
+- `store_wilaya_id` (integer, nullable) for the store origin wilaya.
+
+**products** — add column `release_date` (date, nullable) with index `idx_products_on_release_date` for the new `pre-release` status.
+
+**orders** — add columns:
+- `delivery_type` (enum `home_delivery`, `stopdesk`; nullable for legacy rows, required for new orders).
+- `zr_stopdesk_snapshot` (JSON) storing the immutable stop‑desk snapshot for `stopdesk` orders.
+
+**zr_desks** (new table) — id; `zr_hub_id`; `pickup_point_name`; `wilaya_id` FK; `baladiya_id` nullable FK; `active` boolean; `synced_at` timestamp. Used to resolve stop‑desk options for checkout; the selected desk is snapshotted on `orders.zr_stopdesk_snapshot`.
+
 ## 5. Key Relationships
 
 - `Card` 1─* `CardPrinting` *─1 `CardSet`, `CardRarity`, `Language`; `Card` *─1 `Archetype`.

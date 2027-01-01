@@ -410,6 +410,32 @@
 - **Consequences**: Mapped destinations can use the provider parent or wilaya fallback instead of
   failing when a commune lacks its own rate. Provider coverage changes require a territory resync;
   if a provider parent is removed, quotes fall back to the local wilaya mapping when present.
-  Checkout must pass destination context through quote redirects and props, and stale or mismatched
-  quotes are rejected at order placement. Covered by `tests/Feature/ZRExpressCheckoutTest.php` and
-  `tests/frontend/checkout-zr-express.test.tsx`.
+Checkout must pass destination context through quote redirects and props, and stale or mismatched
+quotes are rejected at order placement. Covered by `tests/Feature/ZRExpressCheckoutTest.php` and
+`tests/frontend/checkout-zr-express.test.tsx`.
+
+## ADR-029 — Shipping regions, delivery type, stop-desk selection, and pre-release products
+
+- **Status**: Proposed (Phase 21 plan, 2027-01-01)
+- **Context**: The store lacks admin-configurable free-shipping regions and an origin wilaya for
+  ZR rate quotes. Checkout does not expose a `delivery_type` or stop-desk selection, and products
+  have no pre-release status with scheduled activation or owner notification.
+- **Decision**:
+  - Free shipping: add `shipping.free_wilaya_ids` JSON setting; reserve a `free-shipping` method
+    (`rate_cents=0`) shown only when the selected destination wilaya is in that list; auto-select
+    it only when no method is selected or the current method becomes unavailable.
+  - Origin wilaya: add `shipping.store_wilaya_id`; use it locally in ZR quote fingerprinting
+    (not sent to the provider) and invalidate the session quote when it changes. The public ZR
+    rate API accepts destination only; origin support remains a verification gate.
+  - Delivery type: add `orders.delivery_type` (`home_delivery`/`stopdesk`) and
+    `orders.zr_stopdesk_snapshot` JSON; map `home_delivery`→ZR `home`, `stopdesk`→ZR
+    `pickup-point`; resolve desks per baladiya/wilaya and persist an immutable snapshot.
+  - Pre-release: add `ProductStatus::PreRelease` and `products.release_date`; make pre-release
+    products publicly visible/purchasable; run an idempotent scheduled command
+    `products:promote-pre-release` (`PreRelease → Active` when `release_date <= now()`); queue
+    one idempotent `SendProductOwnerOrderNotifications` job per order containing pre-release items.
+- **Consequences**: Adds settings group `shipping`, new order/delivery columns, new product
+  column/index, new ZR desks table, scheduled command, new quote fingerprint logic, and new
+  notification path. Active-only integration points (cart add/update, checkout, wishlist,
+  storefront) must accept `PreRelease` as purchasable. Free-shipping auto-selection vs manual
+  selection, desk sync strategy, and origin API support remain open checks.
