@@ -29,6 +29,7 @@ type OrderItem = {
     product_slug: string | null;
     sku: string;
     product_type: string;
+    image_path: string | null;
     quantity: number;
     unit_price_cents: number;
     line_total_cents: number;
@@ -378,8 +379,24 @@ export default function AdminOrderShow({ order, can }: Props) {
                                 {order.items.map((item) => (
                                     <div
                                         key={item.id}
-                                        className="flex justify-between gap-4 py-3 text-sm"
+                                        className="flex items-center gap-3 py-3 text-sm"
                                     >
+                                        {item.image_path ? (
+                                            <img
+                                                src={`/storage/${item.image_path}`}
+                                                alt={item.name}
+                                                className="h-12 w-12 shrink-0 rounded border object-cover"
+                                                loading="lazy"
+                                            />
+                                        ) : (
+                                            <div
+                                                role="img"
+                                                aria-label={`No image for ${item.name}`}
+                                                className="flex h-12 w-12 shrink-0 items-center justify-center rounded border bg-muted text-[10px] text-muted-foreground"
+                                            >
+                                                No image
+                                            </div>
+                                        )}
                                         <div>
                                             <p className="font-medium">
                                                 {item.name}
@@ -404,7 +421,7 @@ export default function AdminOrderShow({ order, can }: Props) {
                                                 </p>
                                             )}
                                         </div>
-                                        <span className="font-medium whitespace-nowrap">
+                                        <span className="font-medium whitespace-nowrap ml-auto">
                                             {item.line_total_formatted}
                                         </span>
                                     </div>

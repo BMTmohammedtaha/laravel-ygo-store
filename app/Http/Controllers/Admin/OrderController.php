@@ -242,7 +242,7 @@ class OrderController extends Controller
 
     public function show(Order $order): Response
     {
-        $order->load(['user', 'items.product', 'items.card', 'addresses', 'payments', 'shipments', 'coupon', 'shippingMethod']);
+        $order->load(['user', 'items.product.primaryImage', 'items.card', 'addresses', 'payments', 'shipments', 'coupon', 'shippingMethod']);
         $currency = $order->currency;
         $platformOwnerEmail = (string) app(StoreSettingService::class)->get('notifications.admin_email', config('mail.from.address'));
         $availableTransitions = array_values(array_map(
@@ -306,6 +306,8 @@ class OrderController extends Controller
                     'product_name' => $item->product_name,
                     'product_slug' => $item->product_slug,
                     'sku' => $item->sku,
+                    'image_path' => $item->product?->primaryImage?->thumb_path
+                        ?? $item->product?->primaryImage?->path,
                     'product_type' => $item->product_type->value,
                     'quantity' => $item->quantity,
                     'unit_price_cents' => $item->unit_price_cents,
