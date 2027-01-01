@@ -97,6 +97,7 @@ Route::middleware(['auth', 'verified', 'admin'])
             Route::patch('/cards/{card}/printings/{printing}', [CardController::class, 'updatePrinting'])->name('cards.printings.update');
             Route::delete('/cards/{card}/printings/{printing}', [CardController::class, 'destroyPrinting'])->name('cards.printings.destroy');
             Route::resource('card-sets', CardSetController::class)->only(['index', 'store', 'update', 'destroy']);
+            Route::post('/card-sets/sync', [CardSetController::class, 'sync'])->name('card-sets.sync');
             Route::get('/archetypes', [ReferenceDataController::class, 'index'])->defaults('kind', 'archetypes')->name('archetypes.index');
             Route::get('/rarities', [ReferenceDataController::class, 'index'])->defaults('kind', 'rarities')->name('rarities.index');
             Route::get('/conditions', [ReferenceDataController::class, 'index'])->defaults('kind', 'conditions')->name('conditions.index');

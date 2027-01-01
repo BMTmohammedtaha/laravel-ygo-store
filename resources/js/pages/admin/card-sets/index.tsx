@@ -41,6 +41,8 @@ export default function CardSetsIndex({
     };
 }) {
     const [deleteTarget, setDeleteTarget] = useState<SetRow | null>(null);
+    const [syncing, setSyncing] = useState(false);
+    const [syncMessage, setSyncMessage] = useState('');
     const { errors } = usePage().props as { errors?: Record<string, string> };
     return (
         <>
@@ -52,6 +54,64 @@ export default function CardSetsIndex({
                         Manage set identities and release information.
                     </p>
                 </header>
+                <section className="flex flex-wrap items-center gap-3">
+                    <button
+                        type="button"
+                        disabled={syncing}
+                        onClick={async () => {
+                            setSyncing(true);
+                            setSyncMessage('');
+                            try {
+                                const token =
+                                    document.querySelector<HTMLMetaElement>(
+                                        'meta[name="csrf-token"]',
+                                    )?.content;
+                                const response = await fetch(
+                                    '/admin/card-sets/sync',
+                                    {
+                                        method: 'POST',
+                                        headers: {
+                                            Accept: 'application/json',
+                                            ...(token
+                                                ? { 'X-CSRF-TOKEN': token }
+                                                : {}),
+                                        },
+                                    },
+                                );
+                                const result = await response.json();
+                                if (!response.ok)
+                                    throw new Error(
+                                        result.message ?? 'Set sync failed.',
+                                    );
+                                setSyncMessage(
+                                    `Synced ${result.synced} sets.${result.errors?.length ? ` ${result.errors.slice(0, 3).join(' ')}` : ''}`,
+                                );
+                                router.reload({ only: ['sets'] });
+                            } catch (error) {
+                                setSyncMessage(
+                                    error instanceof Error
+                                        ? error.message
+                                        : 'Set sync failed.',
+                                );
+                            } finally {
+                                setSyncing(false);
+                            }
+                        }}
+                        className="rounded bg-primary px-3 py-2 text-sm text-primary-foreground disabled:opacity-60"
+                    >
+                        {syncing
+                            ? 'Syncing official set catalog…'
+                            : 'Sync official set catalog'}
+                    </button>
+                    {syncMessage && (
+                        <p
+                            role="status"
+                            className="text-sm text-muted-foreground"
+                        >
+                            {syncMessage}
+                        </p>
+                    )}
+                </section>
                 <SetForm initial={blank} />
                 <div className="overflow-x-auto rounded-lg border">
                     <table className="w-full min-w-[760px] text-left text-sm">

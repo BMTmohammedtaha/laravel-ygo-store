@@ -1,7 +1,7 @@
 # Progress Tracker
 
 > Last updated: 2027-01-01 (Phase 18 ownership implementation; Phase 19 and 20 plans added)
-> Current phase: **Phase 19 — multilingual UI is in progress.** Locale selection/persistence and the public storefront/cart/checkout translation slice are implemented in English, French, and Arabic; admin/account page coverage and RTL review remain.
+> Current phase: **Phase 22 — Yu-Gi-Oh official sets sync implemented; verification remains.**
 > Earlier phases retain their remaining manual/acceptance follow-ups.
 
 - 2027-01-01 — On `refactor/account-customer-routes`, customer profile and security screens were consolidated under `/account/*`; legacy starter settings GET routes now redirect into the customer account panel, customer links were updated, and the old React settings pages were removed. Teams routes remain available. Verification has not been run.
@@ -12,7 +12,7 @@
 |---|---|
 | Discovery completed | Yes — full project inspection, baseline checks, risk list |
 | Architecture / DB / roadmap / ADRs | Approved by owner 2026-12-30; O-01…O-07 resolved (`docs/DECISIONS.md`) |
-| Phase docs | 21 folders × 4 docs present (84 files), including Phase 19 multilingual UI translations (English, French, Arabic) and Phase 20 cart checkout/customer panel fixes |
+| Phase docs | 22 folders × 4 docs present (88 files), including Phase 22 Yu-Gi-Oh official sets sync |
 | Application code changes | Phase 00 baseline remediation, ad-hoc pending-purchase lifecycle slice (ADR-024), Phases 01–08, Phase 09 advanced admin features, Phase 13 UI shell/admin account fixes, Phase 14 DZD/ZR Express implementation, Phase 15 admin product workflow improvements, Phase 16 YGOPRODeck catalog import, Phase 17 product identifiers/defaults, and Phase 18 product ownership/notifications |
 | Ad-hoc feature | **Implemented** — purchase holds card/product as `pending_purchase` and hides them publicly until admin approve/cancel; approve decrements stock, cancel restores |
 | Roadmap approval | **Approved** (2026-12-30) |
@@ -50,8 +50,11 @@
 | 19 | Multilingual UI Translations (English, French, Arabic) | In progress | Locale configuration, persistence/switching, default setting, public storefront/cart/checkout translations, shared navigation, locale formatting, and order email localization implemented; admin/account page coverage, all notifications/print views, and visual RTL audit remain |
 | 20 | Cart Checkout Button and Customer Panel Fixes | Not started | Plan documented; cart checkout CTA, customer login 403/intended-redirect fixes, account address edit/security pages, and starter UI removal pending |
 | 21 | Shipping Regions, Delivery Type, and Pre‑Release Products | In progress | Regional free shipping, ZR origin/delivery-type quote context, order delivery snapshots, pre-release product lifecycle and scheduling implemented. ZR desk sync and automated verification remain open |
+| 22 | Yu-Gi-Oh Official Sets Sync | In progress | Idempotent Artisan sync, protected admin endpoint/button, local processed artwork, and 4 mocked HTTP feature tests implemented. Focused tests pass; full suite and quality checks remain |
 
 ## Recent updates
+
+- 2027-01-01 — Phase 22 implementation: added `sets:sync-yugioh-official`, cached/retried YGOPRODeck set metadata retrieval, locally processed set artwork, protected `/admin/card-sets/sync` endpoint and admin button, and mocked HTTP tests for idempotency, curated data, image failures, local storage, and authorization. Focused tests pass (4 tests / 15 assertions); full suite and required quality gates remain pending. No database schema changes.
 
 - 2027-01-01 — Phase 14 checkout calculation fix: added `baladiyas.zr_parent_territory_id`, direct-commune→provider-parent→local-wilaya rate fallback, destination-matched session quote activation/order validation, stale-quote clearing, paginated alias/Arabic-aware territory sync (live local result 1541 matched / 0 unavailable), and automatic checkout quote calculation with manual retry. Added 11 ZR feature tests (97 assertions) and 2 frontend auto-quote tests; full suite passes (233 tests / 2,052 assertions), Pint/TypeScript/vp check/Vitest/Vite build pass, and 3 pre-existing Larastan errors remain outside Phase 14. Phase 14 docs, database design, roadmap, and ADR-028 updated.
 

@@ -79,6 +79,7 @@ class YgoProDeckClient
             $response = Http::acceptJson()
                 ->connectTimeout(3)
                 ->timeout(8)
+                ->retry(3, 250, throw: false)
                 ->get(self::BASE_URL.$endpoint, $parameters);
 
             if ($response->status() === 400) {
@@ -86,6 +87,9 @@ class YgoProDeckClient
             }
             if (! $response->successful()) {
                 throw new RuntimeException('YGOPRODeck is temporarily unavailable. Try again in a moment.');
+            }
+            if (strlen($response->body()) > 10_000_000) {
+                throw new RuntimeException('YGOPRODeck returned a response larger than the accepted limit.');
             }
 
             $payload = $response->json();

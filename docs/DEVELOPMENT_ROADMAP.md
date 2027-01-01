@@ -47,6 +47,8 @@
 | 18 | `phase-18-admin-product-ownership-and-owner-notifications` | Assign products to admin owners, enforce owner-scoped admin access, notify owners on purchase, and show owner attribution on order items | 04, 07, 09 | In progress |
 | 19 | `phase-19-multilingual-ui-translations` | Add English, French, and Arabic UI translations with RTL support across public storefront, admin panel, and customer account | 01, 05, 08, 09, 13 | M |
 | 20 | `phase-20-customer-panel-and-cart-checkout-fixes` | Add cart-to-checkout CTA, fix customer post-login 403/intended redirects, and remove starter UI leakage from customer panel pages/links | 02, 06, 07, 08, 13 | S |
+| 21 | `phase-21-shipping-pre-release-and-delivery` | Configure regional free shipping, ZR delivery context, and pre-release products | 07, 09, 14 | In progress |
+| 22 | `phase-22-yugioh-official-sets-sync` | Sync YGOPRODeck set metadata and locally processed set artwork through an admin action and Artisan command | 03, 04, 16 | In progress |
 
 Sizes are relative (S/M/L/XL) for planning, not calendar estimates. "XL" phases are expected to be
 split into multiple delivery checkpoints internally; approval is still per phase unless the owner
@@ -296,6 +298,10 @@ the recipient/request locale; catalogs have parity; tests and required checks pa
 **Deliverables**: admin‑configurable free‑shipping wilayas (new `shipping` settings group and reserved `free-shipping` method), a store origin wilaya for ZR quotes, required checkout `delivery_type` (`home_delivery`/`stopdesk`) with ZR stop‑desk selection and snapshot, and a `pre-release` product status with `release_date`, scheduled promotion to `Active`, and an admin order notification.
 **Exit**: free‑shipping appears only for eligible wilayas and evaluates to a zero rate; origin changes invalidate cached ZR quotes; orders store delivery type/desk snapshot; pre‑release products are purchasable and promoted by a scheduled idempotent command; notification fires once per order containing pre‑release items; tests and required checks pass.
 **Status**: Core paths implemented 2027-01-01. ZR desk sync and automated verification remain open; stop-desk stays unavailable until provider desk data is populated through a verified contract.
+
+### Phase 22 — Yu-Gi-Oh Official Sets Sync (M)
+**Deliverables**: idempotent `sets:sync-yugioh-official` command and monthly schedule; cached and bounded YGOPRODeck catalog requests; set metadata matching that preserves staff-entered values; validated set artwork processed into local WebP files; protected `/admin/card-sets/sync` endpoint and admin UI feedback.
+**Exit**: mocked provider tests cover metadata, image storage/failure, repeat runs, and authorization; focused tests pass. Full suite, PHP/frontend checks, and build remain to be run.
 
 ### Phase 20 — Cart Checkout Button and Customer Panel Fixes (S)
 **Deliverables**: primary `Proceed to checkout` CTA on the cart page (enabled for eligible carts,

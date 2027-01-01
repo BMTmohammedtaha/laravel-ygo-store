@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\CardSet;
 use App\Services\ActivityLogger;
+use App\Services\Cards\YgoProDeckSetSyncService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -15,6 +17,11 @@ use Inertia\Response;
 
 class CardSetController extends Controller
 {
+    public function sync(YgoProDeckSetSyncService $sync): JsonResponse
+    {
+        return response()->json($sync->sync());
+    }
+
     public function index(): Response
     {
         return Inertia::render('admin/card-sets/index', ['sets' => CardSet::query()->withCount('printings')->orderByDesc('release_date')->paginate(25)]);

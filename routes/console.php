@@ -1,7 +1,10 @@
 <?php
 
+use App\Console\Commands\SyncYugiohOfficialSets;
 use App\Models\TeamInvitation;
 use Illuminate\Support\Facades\Schedule;
+
+Schedule::command(SyncYugiohOfficialSets::class)->monthly()->withoutOverlapping();
 
 Schedule::command('carts:prune')->daily();
 Schedule::command('orders:expire-unpaid')->everyFifteenMinutes()->withoutOverlapping();
