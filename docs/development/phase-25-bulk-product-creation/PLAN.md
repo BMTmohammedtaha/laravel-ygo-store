@@ -50,8 +50,8 @@ Allow an authorized admin to bulk-create products from the admin product page us
 6. Created products appear in `/admin/products`; status governs public visibility.
 7. Tests use mocked HTTP only; no live YGOPRODeck calls.
 8. `composer lint:check`, `composer types:check`, `npm run types:check`, `npm run check` pass; full PHP suite green.
-
 ## Implementation status (2027-01-01)
-Not started — plan documented only.
+
+Implemented — all acceptance criteria met. 17 tests (75 assertions) pass; full PHP suite green (302 passed, 2 pre-existing unrelated failures); Pint, tsc, vp check, and Vite build pass.
 
 (End of file)

@@ -16,6 +16,7 @@ use App\Http\Controllers\Admin\OAuthSettingsController;
 use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\PageController;
 use App\Http\Controllers\Admin\PaymentMethodController;
+use App\Http\Controllers\Admin\ProductBulkCreateController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\ProductImageController;
 use App\Http\Controllers\Admin\ProductImportController;
@@ -90,6 +91,10 @@ Route::middleware(['auth', 'verified', 'admin'])
         Route::get('/imports', [ImportController::class, 'index'])->middleware('can:products.manage')->name('imports.index');
         Route::get('/imports/{import:ulid}/errors', [ImportController::class, 'errors'])->middleware('can:products.manage')->name('imports.errors');
         Route::post('/products/bulk', [ProductController::class, 'bulk'])->middleware('can:products.manage')->name('products.bulk');
+        Route::middleware('can:products.bulk_create')->group(function (): void {
+            Route::get('/products/bulk-create', [ProductBulkCreateController::class, 'create'])->name('products.bulk_create');
+            Route::post('/products/bulk-create', [ProductBulkCreateController::class, 'store'])->name('products.bulk_create.store');
+        });
         Route::post('/products/{product}/restore', [ProductController::class, 'restore'])->middleware('can:products.manage')->name('products.restore');
         Route::post('/products/{product}/stock', [ProductController::class, 'stock'])->middleware('can:inventory.manage')->name('products.stock');
         Route::post('/products/{product}/images', [ProductImageController::class, 'store'])->middleware('can:products.manage')->name('products.images.store');

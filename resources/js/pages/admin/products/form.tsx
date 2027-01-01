@@ -502,6 +502,14 @@ export default function ProductFormPage(props: Props) {
                             ? 'Add product'
                             : 'Edit product'}
                     </h1>
+                    {props.mode === 'create' && (
+                        <Link
+                            href="/admin/products/bulk-create"
+                            className="inline-flex items-center gap-2 rounded-md border bg-background px-3 py-1.5 text-sm font-medium transition-colors hover:bg-muted"
+                        >
+                            Bulk create
+                        </Link>
+                    )}
                 </div>
                 <form onSubmit={submit} className="space-y-6">
                     <section className="space-y-4 rounded-lg border p-5">

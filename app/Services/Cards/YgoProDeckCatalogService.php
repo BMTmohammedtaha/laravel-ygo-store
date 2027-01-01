@@ -14,6 +14,7 @@ use App\Models\Language;
 use App\Models\ProductSingleDetail;
 use App\Models\User;
 use App\Services\Images\ImageProcessor;
+use App\Services\PrintingCodeParser;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -27,6 +28,7 @@ class YgoProDeckCatalogService
     public function __construct(
         private readonly YgoProDeckClient $client,
         private readonly ImageProcessor $images,
+        private readonly PrintingCodeParser $parser,
     ) {}
 
     /** @return list<array<string, mixed>> */
@@ -60,6 +62,41 @@ class YgoProDeckCatalogService
                         ])->values()->all(),
                 ];
             })->values()->all());
+    }
+
+    /**
+     * Resolve a flexible printing code (SDK-EN009, SDK-009, SDK-FR009) to YGOPRODeck
+     * card and printing data. Returns card data, matched printing, and parsed parts.
+     *
+     * @return array{card: array<string, mixed>, printing: array<string, mixed>, parsed: array{prefix: string, language: string, number: string}}
+     */
+    public function resolvePrintingCode(string $code): array
+    {
+        $parsed = $this->parser->parse($code);
+        $apiCode = $parsed['prefix'].'-EN'.$parsed['number'];
+
+        $cards = $this->client->search('code', $apiCode);
+        if ($cards === []) {
+            throw ValidationException::withMessages([
+                'printing_code' => 'No card found for printing code '.$code.' in YGOPRODeck.',
+            ]);
+        }
+
+        $targetNumber = $parsed['number'];
+        foreach ($cards as $card) {
+            $matched = $card['_matched_printing'] ?? null;
+            if (! is_array($matched)) {
+                continue;
+            }
+            $setCode = strtoupper((string) ($matched['set_code'] ?? ''));
+            if (str_ends_with($setCode, $targetNumber)) {
+                return ['card' => $card, 'printing' => $matched, 'parsed' => $parsed];
+            }
+        }
+
+        throw ValidationException::withMessages([
+            'printing_code' => 'Printing code '.$code.' could not be matched to a YGOPRODeck printing.',
+        ]);
     }
 
     /** @return array<string, mixed> */

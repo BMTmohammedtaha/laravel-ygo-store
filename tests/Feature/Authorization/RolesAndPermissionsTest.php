@@ -24,15 +24,15 @@ class RolesAndPermissionsTest extends TestCase
         $this->seed(RolePermissionSeeder::class);
 
         $this->assertDatabaseCount('roles', 3);
-        $this->assertDatabaseCount('permissions', 24);
-        $this->assertCount(24, Role::query()->where('name', 'admin')->firstOrFail()->permissions);
+        $this->assertDatabaseCount('permissions', 26);
+        $this->assertCount(26, Role::query()->where('name', 'admin')->firstOrFail()->permissions);
         $this->assertCount(0, Role::query()->where('name', 'customer')->firstOrFail()->permissions);
         $this->assertCount(6, Role::query()->where('name', 'product_owner')->firstOrFail()->permissions);
 
         $this->seed(RolePermissionSeeder::class);
 
         $this->assertDatabaseCount('roles', 3);
-        $this->assertDatabaseCount('permissions', 24);
+        $this->assertDatabaseCount('permissions', 26);
     }
 
     public function test_admin_role_is_provisioned_without_seeding(): void
@@ -42,7 +42,7 @@ class RolesAndPermissionsTest extends TestCase
         $this->assertTrue($admin->isAdmin());
         $this->assertTrue($admin->can('admin.access'));
         $this->assertTrue($admin->can('orders.refund'));
-        $this->assertDatabaseCount('permissions', 24);
+        $this->assertDatabaseCount('permissions', 26);
     }
 
     public function test_user_role_helpers_and_permission_gate_work_for_non_admin_roles(): void
