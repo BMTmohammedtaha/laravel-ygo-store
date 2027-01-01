@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\CustomerController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\HomepageSectionController;
 use App\Http\Controllers\Admin\ImportController;
+use App\Http\Controllers\Admin\OAuthSettingsController;
 use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\PageController;
 use App\Http\Controllers\Admin\PaymentMethodController;
@@ -127,6 +128,8 @@ Route::middleware(['auth', 'verified', 'admin'])
         Route::middleware('can:settings.view_any')->group(function (): void {
             Route::get('/settings', [SettingsController::class, 'edit'])->name('settings.edit');
             Route::patch('/settings', [SettingsController::class, 'update'])->name('settings.update');
+            Route::get('/settings/oauth', [OAuthSettingsController::class, 'edit'])->middleware('can:settings.manage')->name('settings.oauth.edit');
+            Route::patch('/settings/oauth/{provider}', [OAuthSettingsController::class, 'update'])->middleware('can:settings.manage')->name('settings.oauth.update');
             Route::post('/settings/zr-express/verify', [SettingsController::class, 'verifyZRExpress'])->middleware('can:settings.manage')->name('settings.zr-express.verify');
             Route::post('/settings/zr-express/sync-territories', [SettingsController::class, 'syncZRExpressTerritories'])->middleware('can:settings.manage')->name('settings.zr-express.sync-territories');
         });

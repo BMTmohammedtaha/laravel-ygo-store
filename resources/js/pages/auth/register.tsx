@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { useT } from '@/lib/i18n';
+import OAuthProviderButtons from '@/components/oauth-provider-buttons';
 import { login } from '@/routes';
 import { store } from '@/routes/register';
 import type { TeamInvitationContext } from '@/types';
@@ -15,9 +16,14 @@ import type { TeamInvitationContext } from '@/types';
 type Props = {
     passwordRules: string;
     teamInvitation?: TeamInvitationContext | null;
+    oauthProviders?: string[];
 };
 
-export default function Register({ passwordRules, teamInvitation }: Props) {
+export default function Register({
+    passwordRules,
+    teamInvitation,
+    oauthProviders = [],
+}: Props) {
     const t = useT();
     return (
         <>
@@ -137,6 +143,7 @@ export default function Register({ passwordRules, teamInvitation }: Props) {
                     </>
                 )}
             </Form>
+            <OAuthProviderButtons providers={oauthProviders} />
         </>
     );
 }

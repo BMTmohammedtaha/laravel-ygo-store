@@ -51,6 +51,6 @@ Add third-party "Log in with" OAuth authentication for customers via Google, Fac
 8. `composer lint:check`, `composer types:check`, `npm run types:check`, `npm run check` pass; full PHP suite green.
 
 ## Implementation status (2027-01-01)
-Core implementation is in place: encrypted provider settings, callback routes, Google/Facebook/TikTok adapters, customer linking, login/register buttons, and mocked Google flow tests. TikTok requires an email completion and local email verification because TikTok Login Kit does not return an email address. Full quality checks and provider sandbox QA remain pending.
+Core implementation is in place: encrypted provider settings, callback routes, Google/Facebook/TikTok adapters, customer linking, login/register buttons, TikTok email completion, and mocked flow tests. Production build and focused tests pass. Repository-wide PHP/frontend quality checks and two unrelated full-suite expectations remain open; provider sandbox QA is pending.
 
 (End of file)

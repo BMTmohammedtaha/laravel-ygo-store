@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Wilaya;
 use App\Services\ActivityLogger;
 use App\Services\Content\StoreSettingService;
 use App\Services\Shipping\ZRExpressClient;
@@ -14,6 +15,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use InvalidArgumentException;
@@ -82,7 +84,7 @@ class SettingsController extends Controller
             $values['shipping'] = [
                 'free_wilaya_ids' => implode(',', array_map('strval', $all['shipping.free_wilaya_ids'] ?? [])),
                 'store_wilaya_id' => $all['shipping.store_wilaya_id'] ?? null,
-                'wilayas' => \App\Models\Wilaya::query()->orderBy('code')->get(['id', 'code', 'name_fr'])->map(fn ($wilaya): array => ['id' => $wilaya->id, 'label' => $wilaya->code.' — '.$wilaya->name_fr])->all(),
+                'wilayas' => Wilaya::query()->orderBy('code')->get(['id', 'code', 'name_fr'])->map(fn ($wilaya): array => ['id' => $wilaya->id, 'label' => $wilaya->code.' — '.$wilaya->name_fr])->all(),
             ];
         }
         if (in_array('zr_express', $allowedGroups, true)) {
@@ -94,6 +96,7 @@ class SettingsController extends Controller
             'active_group' => $activeGroup,
             'values' => $values,
             'can_manage_payment_methods' => Gate::allows('settings.manage'),
+            'can_manage_settings' => Gate::allows('settings.manage'),
         ]);
     }
 
@@ -323,9 +326,9 @@ class SettingsController extends Controller
         ]);
         $ids = collect(explode(',', (string) ($data['free_wilaya_ids'] ?? '')))
             ->map(fn (string $id): int => (int) trim($id))->filter(fn (int $id): bool => $id > 0)->unique()->values()->all();
-        $validCount = \App\Models\Wilaya::query()->whereIn('id', $ids)->count();
+        $validCount = Wilaya::query()->whereIn('id', $ids)->count();
         if ($validCount !== count($ids)) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['free_wilaya_ids' => 'Choose valid wilaya IDs separated by commas.']);
+            throw ValidationException::withMessages(['free_wilaya_ids' => 'Choose valid wilaya IDs separated by commas.']);
         }
 
         return ['shipping.free_wilaya_ids' => $ids, 'shipping.store_wilaya_id' => isset($data['store_wilaya_id']) ? (int) $data['store_wilaya_id'] : null];

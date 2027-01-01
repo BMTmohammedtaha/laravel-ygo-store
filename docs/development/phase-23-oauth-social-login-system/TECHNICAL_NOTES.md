@@ -37,7 +37,7 @@
 - Google and Facebook responses with a verified email are treated as locally verified. TikTok Login Kit does not return an email, so the customer enters an email and completes local email verification before account use. TikTok's available profile scopes return profile identity only; no email scope is assumed.
 
 ### Security
-- State parameter + nonce are included on authorization requests; state is verified against short-lived session data on callback. Provider callback URI is derived server-side from the named callback route.
+- State parameter + nonce are included on authorization requests; state is verified against short-lived session data on callback. Google's ID token nonce, audience, issuer, expiry, and verified-email claims are checked from the server-side code exchange. Facebook and TikTok do not return an OIDC ID token in this implementation, so their CSRF protection is the validated OAuth state. Provider callback URI is derived server-side from the named callback route.
 - Token exchange and user-profile fetch are server-side HTTP only; browser never calls provider token endpoints.
 - Disabled/misconfigured providers return a graceful error (no stack/credential leakage).
 - No credentials written to logs; HTTP client error responses sanitized before logging.
@@ -67,6 +67,7 @@ Additive `oauth_accounts` table recommended (preferred over cluttering `users`):
 ## Open checks / assumptions
 - Provider user-info endpoints and scopes are provider-specific; live sandbox verification remains manual (tests are mocked).
 - Provider tokens are exchanged server-side and not retained after profile fetch.
+- Store owners must register the displayed callback URI in each provider developer console and comply with that provider's current Login Kit / Login product review and terms before enabling a production app.
 - TikTok-created accounts cannot link automatically to an existing email account because TikTok supplies no email and linking an unverified typed email would permit account takeover. That email must be unique and verified locally.
 - Account unlinking and authenticated linking of a TikTok identity to an existing account remain future work.
 - Whether to unlink/disconnect providers is deferred to a later phase.

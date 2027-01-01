@@ -365,7 +365,15 @@ nullable text; timestamps. Index: `[order_id]`, index `[tracking_number]`.
 `payments.manual.instructions`, `store.email`, `store.phone`, `store.address`,
 `store.contact_recipient`, `store.default_locale` (Phase 19; `en`/`fr`/`ar`, default `en`); `value` text nullable (JSON-encoded for non-strings); `type`
 string(20) default `string` (string/bool/int/json); `group` string(50) index (general, currency,
-tax, checkout, notifications, payments); timestamps.
+tax, checkout, notifications, payments, oauth); timestamps. Phase 23 OAuth settings use
+`oauth.{provider}.enabled`, `oauth.{provider}.client_id`, and `oauth.{provider}.client_secret`;
+client secrets are Laravel-encrypted ciphertext in `value` and decrypted only by the server-side
+OAuth service. The settings page returns only a masked secret suffix.
+
+**oauth_accounts** (Phase 23) — id; `user_id` FK users cascade; `provider` string(32)
+(`google`/`facebook`/`tiktok`); `provider_subject_id` string; `email` string; timestamps. Unique
+index `[provider, provider_subject_id]`; index `[user_id]`. Provider access and refresh tokens are
+not retained. Deleting a user removes their provider links.
 
 **banners** (Phase 05) — id; `title` nullable string; `subtitle` nullable string; `image_path`
 string; `link_url` nullable string; `link_label` nullable string; `placement` string(30) (enum
@@ -531,6 +539,7 @@ source.
 | 17 | `change_product_weight_grams_to_decimal` (`products.weight_grams`: nullable decimal(8,2), previously unsigned integer) |
 | 18 | `add_product_ownership_and_order_owner_snapshots` (`products.owner_id`, order-item owner snapshots, `order_owner_notifications`); `create_notifications_table` (database notifications) |
 | 21 | `add_phase_21_shipping_and_pre_release` (`orders.delivery_type`, `orders.zr_stopdesk_snapshot`, `products.release_date`, `idx_products_on_release_date`, `zr_desks` destination registry); shipping settings use existing `store_settings` key/value rows |
+| 23 | `create_oauth_accounts_table` (`oauth_accounts`); provider credentials are encrypted values in existing `store_settings` rows |
 
 Migrations must be reversible (`down()` drops FKs/tables in reverse order) and SQLite-compatible
 (no raw `ALTER` statements, no MySQL-only syntax outside conditional driver checks).

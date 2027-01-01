@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { useT } from '@/lib/i18n';
+import OAuthProviderButtons from '@/components/oauth-provider-buttons';
 /* @chisel-registration */
 import { register } from '@/routes';
 /* @end-chisel-registration */
@@ -23,12 +24,16 @@ type Props = {
     status?: string;
     canResetPassword: boolean;
     teamInvitation?: TeamInvitationContext | null;
+    oauthProviders?: string[];
+    oauthError?: string | null;
 };
 
 export default function Login({
     status,
     canResetPassword,
     teamInvitation,
+    oauthProviders = [],
+    oauthError,
 }: Props) {
     const t = useT();
     return (
@@ -143,6 +148,15 @@ export default function Login({
                     {status}
                 </div>
             )}
+            {oauthError && (
+                <div
+                    role="alert"
+                    className="text-center text-sm text-destructive"
+                >
+                    {oauthError}
+                </div>
+            )}
+            <OAuthProviderButtons providers={oauthProviders} />
         </>
     );
 }

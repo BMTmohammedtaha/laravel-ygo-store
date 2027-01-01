@@ -49,6 +49,7 @@ type Props = {
         };
     };
     can_manage_payment_methods: boolean;
+    can_manage_settings: boolean;
 };
 
 const groupLabels: Record<string, string> = {
@@ -690,6 +691,7 @@ export default function AdminSettingsEdit({
     active_group,
     values,
     can_manage_payment_methods,
+    can_manage_settings,
 }: Props) {
     const t = useT();
     const switchGroup = (group: string) => {
@@ -710,6 +712,14 @@ export default function AdminSettingsEdit({
                         Changes take effect immediately across checkout, emails,
                         and formatting.
                     </p>
+                    {can_manage_settings && (
+                        <Link
+                            href="/admin/settings/oauth"
+                            className="mt-3 inline-block text-sm underline"
+                        >
+                            Social sign-in settings
+                        </Link>
+                    )}
                 </header>
 
                 <div
