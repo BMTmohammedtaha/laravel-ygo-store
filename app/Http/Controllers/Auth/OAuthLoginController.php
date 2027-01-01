@@ -59,9 +59,18 @@ class OAuthLoginController extends Controller
             return redirect()->route('login')->withErrors(['oauth' => 'Sign-in could not be completed. Please try again.']);
         }
 
-        Auth::login($user, true);
-        $request->session()->regenerate();
+        return redirect()->to($this->redirectAfterLogin($request, $user));
+
+    }
+
+    private function redirectAfterLogin(Request $request, User $user): string
+    {
         $intended = $request->session()->pull('url.intended', url('/'));
+
+        $request->session()->regenerate();
+
+        Auth::login($user, true);
+
         $path = is_string($intended) ? parse_url($intended, PHP_URL_PATH) : null;
         $sameHost = is_string($intended) && parse_url($intended, PHP_URL_HOST) === parse_url(url('/'), PHP_URL_HOST);
         if (! is_string($path) || ! str_starts_with($path, '/') || ! $sameHost) {
@@ -70,7 +79,7 @@ class OAuthLoginController extends Controller
             $intended = url('/');
         }
 
-        return redirect()->to($intended);
+        return $intended;
     }
 
     public function completeEmail(Request $request): Response|RedirectResponse
