@@ -51,6 +51,7 @@
 | 22 | `phase-22-yugioh-official-sets-sync` | Sync YGOPRODeck set metadata and locally processed set artwork through an admin action and Artisan command | 03, 04, 16 | In progress |
 | 23 | `phase-23-oauth-social-login-system` | Add Google/Facebook/TikTok "Log in with" OAuth; encrypted provider credentials on store settings page; account linking by provider subject ID/email | 01, 02, 09, 20 | Not started |
 | 24 | `phase-24-admin-order-creation` | Permission-gated admin order creation (`orders.create`) under `/admin/orders/create`, reusing `PlaceOrder` for transactional stock/ledger/snapshots | 02, 07, 09 | Not started |
+| 25 | `phase-25-bulk-product-creation` | Bulk product creation via YGOPRODeck from `/admin/products/bulk-create`; dynamic rows with printing-code/price/status/quantity/image URL; flexible code parsing resolving set/language/edition; transactional bulk persist with local image processing | 04, 16, 17 | Not started |
 
 Sizes are relative (S/M/L/XL) for planning, not calendar estimates. "XL" phases are expected to be
 split into multiple delivery checkpoints internally; approval is still per phase unless the owner
@@ -312,6 +313,10 @@ the recipient/request locale; catalogs have parity; tests and required checks pa
 ### Phase 24 — Admin Order Creation (M)
 **Deliverables**: `orders.create` permission added to custom RBAC and seeded to admin roles (not customer); `OrderPolicy@create` gate; `GET /admin/orders/create` and `POST /admin/orders` routes; admin order-create form (customer search, product/card search, line items with stock-validated quantities, address/coupon/tax/notes); order creation reuses `PlaceOrder` within a transaction (inventory locking, ledger, stock decrement, immutable snapshots); created order appears in admin order list and customer order history; 403 for unauthorized admins.
 **Exit**: permission-gated create surface; stock/ledger/snapshot behavior verified; unauthorized admins blocked; inactive-customer and oversell rejections enforced; tests + static analysis + build pass.
+
+### Phase 25 — Bulk Product Creation via YGOPRODeck (M)
+**Deliverables**: "Bulk create" button on `/admin/products/create` linking to `/admin/products/bulk-create`; `products.bulk_create` permission + `ProductPolicy@bulkCreate` gate (403 for unauthorized); dynamic rows UI (add/remove row) with printing-code, price, status, quantity, image URL inputs; one "Create bulk" submit; flexible printing-code parser (`SDK-EN009`, `SDK-009`, `SDK-FR009`) resolving card set, language, and edition via YGOPRODeck server-side (cached, timed out, retried); row defaults populated from provider with admin override; transactional bulk persist (resolve Card/CardSet/CardPrinting, create Product, set stock, process image locally via `ImageProcessor`, unique SKU/slug); atomic rollback and per-row errors on any failure; created products appear in `/admin/products`; mocked HTTP tests only (no live YGOPRODeck calls).
+**Exit**: permission-gated bulk page; flexible code resolution verified; transactional create with local images and rollback; no partial writes; tests + static analysis + build pass.
 
 ### Phase 20 — Cart Checkout Button and Customer Panel Fixes (S)
 **Deliverables**: primary `Proceed to checkout` CTA on the cart page (enabled for eligible carts,

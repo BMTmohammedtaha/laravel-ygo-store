@@ -1,7 +1,7 @@
 # Progress Tracker
 
 > Last updated: 2027-01-01 (Phase 18 ownership implementation; Phase 19 and 20 plans added)
-> Current phase: **Phase 22 — Yu-Gi-Oh official sets sync implemented; verification remains. Phase 23 — OAuth social login core implemented; full quality checks and provider sandbox QA remain. Phase 24 — Admin order creation plan documented.**
+> Current phase: **Phase 22 — Yu-Gi-Oh official sets sync implemented; verification remains. Phase 23 — OAuth social login core implemented; full quality checks and provider sandbox QA remain. Phase 24 — Admin order creation plan documented. Phase 25 — Bulk product creation plan documented.**
 > Earlier phases retain their remaining manual/acceptance follow-ups.
 
 - 2027-01-01 — On `refactor/account-customer-routes`, customer profile and security screens were consolidated under `/account/*`; legacy starter settings GET routes now redirect into the customer account panel, customer links were updated, and the old React settings pages were removed. Teams routes remain available. Verification has not been run.
@@ -12,7 +12,7 @@
 |---|---|
 | Discovery completed | Yes — full project inspection, baseline checks, risk list |
 | Architecture / DB / roadmap / ADRs | Approved by owner 2026-12-30; O-01…O-07 resolved (`docs/DECISIONS.md`) |
-| Phase docs | 24 folders × 4 docs present (96 files), including Phase 22 Yu-Gi-Oh official sets sync, Phase 23 OAuth social login system, and Phase 24 admin order creation |
+| Phase docs | 25 folders × 4 docs present (100 files), including Phase 22 Yu-Gi-Oh official sets sync, Phase 23 OAuth social login system, Phase 24 admin order creation, and Phase 25 bulk product creation |
 | Application code changes | Phase 00 baseline remediation, ad-hoc pending-purchase lifecycle slice (ADR-024), Phases 01–08, Phase 09 advanced admin features, Phase 13 UI shell/admin account fixes, Phase 14 DZD/ZR Express implementation, Phase 15 admin product workflow improvements, Phase 16 YGOPRODeck catalog import, Phase 17 product identifiers/defaults, and Phase 18 product ownership/notifications |
 | Ad-hoc feature | **Implemented** — purchase holds card/product as `pending_purchase` and hides them publicly until admin approve/cancel; approve decrements stock, cancel restores |
 | Roadmap approval | **Approved** (2026-12-30) |
@@ -53,6 +53,7 @@
 | 22 | Yu-Gi-Oh Official Sets Sync | In progress | Idempotent Artisan sync, protected admin endpoint/button, local processed artwork, and 4 mocked HTTP feature tests implemented. Focused tests pass; full suite and quality checks remain |
 | 23 | OAuth Social Login System | Not started | Plan documented: Google/Facebook/TikTok "Log in with" OAuth, encrypted provider credentials on store settings page, account linking by provider subject ID/email, mocked HTTP tests only |
 | 24 | Admin Order Creation | Not started | Plan documented: permission-gated (`orders.create`) admin order-create form under `/admin/orders/create`, reuses `PlaceOrder` for transactional stock/ledger/snapshots, admin UI conventions |
+| 25 | Bulk Product Creation via YGOPRODeck | Not started | Plan documented: "Bulk create" button on `/admin/products/create` → `/admin/products/bulk-create`; dynamic rows (printing-code, price, status, quantity, image URL); flexible code parsing (`SDK-EN009`, `SDK-009`, `SDK-FR009`) resolving set/language/edition via YGOPRODeck; transactional bulk persist with local image processing and rollback on failure |
 
 ## Recent updates
 
@@ -64,6 +65,8 @@
 - 2027-01-01 — Phase 23 core implementation: added encrypted Google/Facebook/TikTok credentials at `/admin/settings/oauth`, provider adapters and server-side token/profile calls, state-protected callbacks, Google ID-token nonce/claim checks, idempotent `oauth_accounts` linking, customer-only OAuth auth, login/register buttons, TikTok email completion, and 8 mocked flow tests (61 assertions pass). Production build passes. Full PHP suite has two existing unrelated expectation failures; repository-wide Pint/format and PHPStan checks report environment/baseline issues, documented in Phase 23 `TESTING.md`.
 
 - 2027-01-01 — Phase 24 plan: documented admin order creation with permission-gated `orders.create` access, `/admin/orders/create` form reusing `PlaceOrder` for transactional stock/ledger/snapshots, admin UI conventions, and mocked/seed-data tests only. No application code changed.
+
+- 2027-01-01 — Phase 25 plan: documented bulk product creation via YGOPRODeck with "Bulk create" button on `/admin/products/create` → `/admin/products/bulk-create`; dynamic rows (printing-code, price, status, quantity, image URL); flexible code parsing (`SDK-EN009`, `SDK-009`, `SDK-FR009`) resolving set/language/edition via YGOPRODeck; transactional bulk persist with local image processing and rollback on failure. No application code changed.
 
 - 2027-01-01 — Phase 14 checkout calculation fix: added `baladiyas.zr_parent_territory_id`, direct-commune→provider-parent→local-wilaya rate fallback, destination-matched session quote activation/order validation, stale-quote clearing, paginated alias/Arabic-aware territory sync (live local result 1541 matched / 0 unavailable), and automatic checkout quote calculation with manual retry. Added 11 ZR feature tests (97 assertions) and 2 frontend auto-quote tests; full suite passes (233 tests / 2,052 assertions), Pint/TypeScript/vp check/Vitest/Vite build pass, and 3 pre-existing Larastan errors remain outside Phase 14. Phase 14 docs, database design, roadmap, and ADR-028 updated.
 
