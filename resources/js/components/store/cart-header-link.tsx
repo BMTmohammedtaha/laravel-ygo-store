@@ -2,10 +2,12 @@ import { Link } from '@inertiajs/react';
 import { ShoppingCart } from 'lucide-react';
 import { useCart } from '@/hooks/use-cart';
 import { cn } from '@/lib/utils';
+import { useT } from '@/lib/i18n';
 
 export function CartHeaderLink({ className }: { className?: string }) {
     const { count } = useCart();
-    const label = `Cart, ${count} ${count === 1 ? 'item' : 'items'}`;
+    const t = useT();
+    const label = t('cart.header_label', { count });
 
     return (
         <Link

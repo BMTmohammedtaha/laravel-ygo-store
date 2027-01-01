@@ -26,4 +26,12 @@
 
 ## Results
 
-Not started. No code, translations, tests, or checks have been run for this phase yet.
+Checks completed so far:
+
+- `php artisan test --compact tests/Feature/LocalePreferenceTest.php tests/Feature/SharedInertiaPropsTest.php` — passed (7 tests, 89 assertions).
+- `npm run test:frontend -- tests/frontend/i18n.test.ts` — passed (2 tests).
+- `npm run types:check` — passed.
+- `npm run check` — passed (190 files formatted, no lint warnings/errors).
+- `npm run test:frontend -- tests/frontend/i18n.test.ts` — passed after the public catalog expansion (2 tests).
+
+PHP printed a startup warning because the installed Redis extension was compiled for a different PHP module API; it did not affect these test results. Manual RTL acceptance and admin/account page coverage have not been completed, and broader backend/frontend suites have not been run.

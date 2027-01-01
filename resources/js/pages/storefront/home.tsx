@@ -2,6 +2,7 @@ import { Head, Link } from '@inertiajs/react';
 import AddToCartButton from '@/components/store/add-to-cart-button';
 import StorefrontLayout from '@/layouts/storefront-layout';
 import { formatAmount } from '@/lib/format';
+import { useT } from '@/lib/i18n';
 
 type Item = {
     id: number | string;
@@ -40,6 +41,7 @@ export default function Home({
     sections: Section[];
     meta: { title: string; description: string };
 }) {
+    const t = useT();
     return (
         <StorefrontLayout>
             <Head title={meta.title}>
@@ -59,10 +61,10 @@ export default function Home({
                         <div className="mx-auto flex min-h-[360px] max-w-7xl items-end px-5 py-14 sm:min-h-[480px] sm:px-8">
                             <div className="max-w-2xl text-white">
                                 <p className="mb-3 text-sm font-semibold tracking-[0.2em] text-white/70 uppercase">
-                                    Ready for your next duel
+                                    {t('home.duel_ready')}
                                 </p>
                                 <h1 className="text-4xl font-bold tracking-tight sm:text-6xl">
-                                    {banners[0].title || 'Find your next card'}
+                                    {banners[0].title || t('home.find_card')}
                                 </h1>
                                 {banners[0].subtitle && (
                                     <p className="mt-4 max-w-xl text-lg text-white/80">
@@ -74,7 +76,8 @@ export default function Home({
                                         href={banners[0].link_url}
                                         className="mt-7 inline-flex rounded-full bg-white px-6 py-3 text-sm font-semibold text-black"
                                     >
-                                        {banners[0].link_label || 'Explore'}
+                                        {banners[0].link_label ||
+                                            t('home.explore_sets')}
                                     </a>
                                 )}
                             </div>
@@ -85,27 +88,26 @@ export default function Home({
                         <div className="mx-auto grid max-w-7xl gap-8 px-5 py-16 sm:px-8 lg:grid-cols-[1.2fr_0.8fr] lg:items-center lg:py-24">
                             <div>
                                 <p className="text-sm font-semibold tracking-[0.2em] text-violet-200 uppercase">
-                                    Your next duel starts here
+                                    {t('home.duel_starts')}
                                 </p>
                                 <h1 className="mt-4 max-w-2xl text-4xl font-bold tracking-tight sm:text-6xl">
-                                    Build a collection that plays like you.
+                                    {t('home.hero_title')}
                                 </h1>
                                 <p className="mt-5 max-w-xl text-lg text-white/75">
-                                    Explore singles, sealed releases, decks, and
-                                    the gear that keeps every card ready.
+                                    {t('home.hero_description')}
                                 </p>
                                 <div className="mt-8 flex flex-wrap gap-3">
                                     <Link
                                         href="/products"
                                         className="rounded-full bg-white px-6 py-3 text-sm font-semibold text-slate-950"
                                     >
-                                        Browse the collection
+                                        {t('home.browse_collection')}
                                     </Link>
                                     <Link
                                         href="/card-sets"
                                         className="rounded-full border border-white/30 px-6 py-3 text-sm font-semibold"
                                     >
-                                        Explore card sets
+                                        {t('home.explore_sets')}
                                     </Link>
                                 </div>
                             </div>
@@ -151,7 +153,7 @@ export default function Home({
                                 <div>
                                     <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">
                                         {section.title ||
-                                            titleFor(section.type)}
+                                            titleFor(section.type, t)}
                                     </h2>
                                     {section.subtitle && (
                                         <p className="mt-2 text-muted-foreground">
@@ -169,12 +171,12 @@ export default function Home({
                                     }
                                     className="shrink-0 text-sm font-medium text-primary hover:underline"
                                 >
-                                    View all
+                                    {t('home.view_all')}
                                 </Link>
                             </div>
                             {section.items.length === 0 ? (
                                 <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
-                                    No items are available here yet.
+                                    {t('home.no_items_yet')}
                                 </p>
                             ) : section.type === 'category_nav' ? (
                                 <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
@@ -198,7 +200,9 @@ export default function Home({
                                                     {item.name}
                                                 </p>
                                                 <p className="mt-1 text-xs text-muted-foreground">
-                                                    {item.count ?? 0} items
+                                                    {t('public.items_count', {
+                                                        count: item.count ?? 0,
+                                                    })}
                                                 </p>
                                             </div>
                                         </Link>
@@ -226,7 +230,7 @@ export default function Home({
                                                     />
                                                 ) : (
                                                     <div className="flex aspect-square items-center justify-center bg-gradient-to-br from-muted to-muted/30 text-xs text-muted-foreground">
-                                                        Image coming soon
+                                                        {t('home.image_coming')}
                                                     </div>
                                                 )}
                                                 <div className="p-3 sm:p-4">
@@ -248,8 +252,12 @@ export default function Home({
                                                         <p className="mt-1 text-xs text-muted-foreground">
                                                             {item.stock_quantity >
                                                             0
-                                                                ? 'In stock'
-                                                                : 'Out of stock'}
+                                                                ? t(
+                                                                      'catalog.in_stock',
+                                                                  )
+                                                                : t(
+                                                                      'catalog.out_of_stock',
+                                                                  )}
                                                         </p>
                                                     )}
                                                     {item.code && (
@@ -283,10 +291,10 @@ export default function Home({
                     {sections.length === 0 && (
                         <div className="rounded-3xl border border-dashed p-12 text-center">
                             <h2 className="text-xl font-semibold">
-                                The catalog is getting ready
+                                {t('home.catalog_ready')}
                             </h2>
                             <p className="mt-2 text-muted-foreground">
-                                Check back soon for cards and products.
+                                {t('home.check_back')}
                             </p>
                         </div>
                     )}
@@ -296,8 +304,25 @@ export default function Home({
     );
 }
 
-function titleFor(type: string) {
-    return type
-        .replaceAll('_', ' ')
-        .replace(/^./, (letter) => letter.toUpperCase());
+function titleFor(type: string, t: ReturnType<typeof useT>) {
+    const keys: Record<
+        string,
+        | 'home.featured_products'
+        | 'home.new_arrivals'
+        | 'home.popular_cards'
+        | 'home.featured_sets'
+        | 'home.categories'
+    > = {
+        featured_products: 'home.featured_products',
+        new_arrivals: 'home.new_arrivals',
+        popular_cards: 'home.popular_cards',
+        featured_sets: 'home.featured_sets',
+        category_nav: 'home.categories',
+    };
+    const key = keys[type];
+    return key
+        ? t(key)
+        : type
+              .replaceAll('_', ' ')
+              .replace(/^./, (letter) => letter.toUpperCase());
 }

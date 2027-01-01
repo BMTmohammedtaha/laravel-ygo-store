@@ -273,7 +273,7 @@ class ZRExpressCheckoutTest extends TestCase
             $this->fail('Expected missing home-delivery rate validation exception.');
         } catch (ValidationException $exception) {
             $this->assertSame(
-                'ZR Express has no valid home-delivery rate for this destination.',
+                'ZR Express has no valid home rate for this destination.',
                 $exception->errors()['shipping_method_id'][0] ?? null,
             );
         }

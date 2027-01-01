@@ -3,6 +3,7 @@ import { useEffect, useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { useT } from '@/lib/i18n';
 
 export type QuantitySelectorProps = {
     value: number;
@@ -22,9 +23,11 @@ export function QuantitySelector({
     onChange,
     disabled = false,
     size = 'md',
-    label = 'Quantity',
+    label,
     className,
 }: QuantitySelectorProps) {
+    const t = useT();
+    const accessibleLabel = label ?? t('common.quantity');
     const inputId = useId();
     const [inputValue, setInputValue] = useState(String(value));
     const isDisabled = disabled || max < min;
@@ -59,21 +62,21 @@ export function QuantitySelector({
         <div
             className={cn('inline-flex items-center gap-1', className)}
             role="group"
-            aria-label={label}
+            aria-label={accessibleLabel}
         >
             <Button
                 type="button"
                 variant="outline"
                 size="icon"
                 className={buttonSize}
-                aria-label="Decrease quantity"
+                aria-label={t('common.decrease_quantity')}
                 disabled={isDisabled || value <= min}
                 onClick={() => onChange(clamp(value - 1))}
             >
                 <Minus className="size-3.5" />
             </Button>
             <label htmlFor={inputId} className="sr-only">
-                {label}
+                {accessibleLabel}
             </label>
             <Input
                 id={inputId}
@@ -83,7 +86,7 @@ export function QuantitySelector({
                 max={max}
                 value={inputValue}
                 disabled={isDisabled}
-                aria-label={label}
+                aria-label={accessibleLabel}
                 className={cn(
                     inputWidth,
                     'h-9 [appearance:textfield] px-1 text-center [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none',
@@ -115,7 +118,7 @@ export function QuantitySelector({
                 variant="outline"
                 size="icon"
                 className={buttonSize}
-                aria-label="Increase quantity"
+                aria-label={t('common.increase_quantity')}
                 disabled={isDisabled || value >= max}
                 onClick={() => onChange(clamp(value + 1))}
             >

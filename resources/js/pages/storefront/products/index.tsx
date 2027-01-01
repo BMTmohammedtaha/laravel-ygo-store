@@ -4,6 +4,7 @@ import AddToCartButton from '@/components/store/add-to-cart-button';
 import RarityBadge from '@/components/store/rarity-badge';
 import StorefrontLayout from '@/layouts/storefront-layout';
 import { formatAmount } from '@/lib/format';
+import { useT } from '@/lib/i18n';
 
 type Product = {
     id: number;
@@ -64,6 +65,19 @@ export default function ProductsIndex({
     facets: Facets;
     meta: { title: string; description: string };
 }) {
+    const t = useT();
+    const translatedTitle: Record<string, string> = {
+        products: t('nav.products'),
+        singles: t('nav.singles'),
+        decks: t('nav.decks'),
+        sets: t('nav.product_sets'),
+        sealed: t('nav.sealed'),
+        lots: t('nav.lots'),
+        playmats: t('nav.playmats'),
+        sleeves: t('nav.sleeves'),
+        accessories: t('nav.accessories'),
+    };
+    const displayTitle = translatedTitle[catalog] ?? title;
     const [mobileFilters, setMobileFilters] = useState(false);
     const [values, setValues] = useState({
         q: filters.q ?? '',
@@ -151,16 +165,16 @@ export default function ProductsIndex({
     const filtersForm = (
         <form onSubmit={submit} className="space-y-4">
             <label className="block text-sm">
-                Search
+                {t('catalog.search')}
                 <input
                     value={values.q}
                     onChange={(event) => set('q', event.target.value)}
-                    placeholder="Name, card or SKU"
+                    placeholder={t('catalog.search_placeholder')}
                     className="mt-1 w-full rounded-lg border bg-background px-3 py-2"
                 />
             </label>
             <Select
-                label="Category"
+                label={t('catalog.category')}
                 value={values.category}
                 options={Object.fromEntries(
                     facets.categories.map((item) => [
@@ -172,7 +186,7 @@ export default function ProductsIndex({
             />
             <div className="grid grid-cols-2 gap-2">
                 <label className="text-sm">
-                    Min price
+                    {t('catalog.min_price')}
                     <input
                         type="number"
                         min="0"
@@ -185,7 +199,7 @@ export default function ProductsIndex({
                     />
                 </label>
                 <label className="text-sm">
-                    Max price
+                    {t('catalog.max_price')}
                     <input
                         type="number"
                         min="0"
@@ -199,17 +213,17 @@ export default function ProductsIndex({
                 </label>
             </div>
             <Select
-                label="Availability"
+                label={t('catalog.availability')}
                 value={values.availability}
                 options={{
-                    all: 'All items',
-                    in_stock: 'In stock',
-                    out_of_stock: 'Out of stock',
+                    all: t('catalog.all_items'),
+                    in_stock: t('catalog.in_stock'),
+                    out_of_stock: t('catalog.out_of_stock'),
                 }}
                 onChange={(value) => set('availability', value)}
             />
             <Select
-                label="Condition"
+                label={t('catalog.condition')}
                 value={values.condition}
                 options={Object.fromEntries(
                     facets.conditions.map((item) => [
@@ -220,7 +234,7 @@ export default function ProductsIndex({
                 onChange={(value) => set('condition', value)}
             />
             <Select
-                label="Rarity"
+                label={t('catalog.rarity')}
                 value={values.rarity}
                 options={Object.fromEntries(
                     facets.rarities.map((item) => [String(item.id), item.name]),
@@ -228,7 +242,7 @@ export default function ProductsIndex({
                 onChange={(value) => set('rarity', value)}
             />
             <Select
-                label="Language"
+                label={t('catalog.language')}
                 value={values.language}
                 options={Object.fromEntries(
                     facets.languages.map((item) => [
@@ -239,7 +253,7 @@ export default function ProductsIndex({
                 onChange={(value) => set('language', value)}
             />
             <Select
-                label="Card set"
+                label={t('catalog.card_set')}
                 value={values.card_set}
                 options={Object.fromEntries(
                     facets.sets.map((item) => [String(item.id), item.name]),
@@ -247,31 +261,31 @@ export default function ProductsIndex({
                 onChange={(value) => set('card_set', value)}
             />
             <Select
-                label="Card type"
+                label={t('catalog.card_type')}
                 value={values.card_type}
                 options={facets.card_types}
                 onChange={(value) => set('card_type', value)}
             />
             <Select
-                label="Attribute"
+                label={t('catalog.attribute')}
                 value={values.attribute}
                 options={facets.attributes}
                 onChange={(value) => set('attribute', value)}
             />
             <Select
-                label="Monster type"
+                label={t('catalog.monster_type')}
                 value={values.monster_type}
                 options={facets.monster_types}
                 onChange={(value) => set('monster_type', value)}
             />
             <Select
-                label="Edition"
+                label={t('catalog.edition')}
                 value={values.edition}
                 options={facets.editions}
                 onChange={(value) => set('edition', value)}
             />
             <Select
-                label="Archetype"
+                label={t('catalog.archetype')}
                 value={values.archetype}
                 options={Object.fromEntries(
                     facets.archetypes.map((item) => [
@@ -283,7 +297,7 @@ export default function ProductsIndex({
             />
             <div className="grid grid-cols-2 gap-2">
                 <label className="text-sm">
-                    Level from
+                    {t('catalog.level_from')}
                     <input
                         type="number"
                         min="0"
@@ -295,7 +309,7 @@ export default function ProductsIndex({
                     />
                 </label>
                 <label className="text-sm">
-                    Level to
+                    {t('catalog.level_to')}
                     <input
                         type="number"
                         min="0"
@@ -308,19 +322,19 @@ export default function ProductsIndex({
                 </label>
             </div>
             <Select
-                label="Sealed type"
+                label={t('catalog.sealed_type')}
                 value={values.sealed_type}
                 options={facets.sealed_types}
                 onChange={(value) => set('sealed_type', value)}
             />
             <Select
-                label="Accessory type"
+                label={t('catalog.accessory_type')}
                 value={values.accessory_type}
                 options={facets.accessory_types}
                 onChange={(value) => set('accessory_type', value)}
             />
             <Select
-                label="Deck format"
+                label={t('catalog.deck_format')}
                 value={values.deck_format}
                 options={facets.deck_formats}
                 onChange={(value) => set('deck_format', value)}
@@ -333,45 +347,46 @@ export default function ProductsIndex({
                         set('featured', event.target.checked ? '1' : '')
                     }
                 />{' '}
-                Featured only
+                {t('catalog.featured_only')}
             </label>
             <div className="flex gap-2">
                 <button className="flex-1 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground">
-                    Apply filters
+                    {t('catalog.apply_filters')}
                 </button>
                 <button
                     type="button"
                     onClick={clear}
                     className="rounded-lg border px-3 py-2 text-sm"
                 >
-                    Clear
+                    {t('catalog.clear')}
                 </button>
             </div>
         </form>
     );
     return (
         <StorefrontLayout>
-            <Head title={meta.title}>
+            <Head title={displayTitle}>
                 <meta name="description" content={meta.description} />
                 <link rel="canonical" href={window.location.href} />
-                <meta property="og:title" content={meta.title} />
+                <meta property="og:title" content={displayTitle} />
                 <meta property="og:description" content={meta.description} />
             </Head>
             <main className="mx-auto max-w-7xl px-4 py-9 sm:px-6">
                 <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
                     <div>
                         <p className="text-sm text-muted-foreground">
-                            <Link href="/">Home</Link> / Shop
+                            <Link href="/">{t('public.home')}</Link> /{' '}
+                            {t('public.shop')}
                         </p>
                         <h1 className="mt-2 text-3xl font-semibold tracking-tight">
-                            {title}
+                            {displayTitle}
                         </h1>
                         <p className="mt-2 text-sm text-muted-foreground">
-                            {products.total} items
+                            {t('public.items_count', { count: products.total })}
                         </p>
                     </div>
                     <label className="text-sm">
-                        Sort by
+                        {t('catalog.sort_by')}
                         <select
                             value={values.sort}
                             onChange={(event) => {
@@ -384,17 +399,27 @@ export default function ProductsIndex({
                             }}
                             className="ml-2 rounded-lg border bg-background px-3 py-2"
                         >
-                            <option value="newest">Newest</option>
+                            <option value="newest">
+                                {t('catalog.newest')}
+                            </option>
                             <option value="price_asc">
-                                Price: low to high
+                                {t('catalog.price_low_high')}
                             </option>
                             <option value="price_desc">
-                                Price: high to low
+                                {t('catalog.price_high_low')}
                             </option>
-                            <option value="name_asc">Name: A to Z</option>
-                            <option value="name_desc">Name: Z to A</option>
-                            <option value="featured">Featured</option>
-                            <option value="stock">In stock first</option>
+                            <option value="name_asc">
+                                {t('catalog.name_az')}
+                            </option>
+                            <option value="name_desc">
+                                {t('catalog.name_za')}
+                            </option>
+                            <option value="featured">
+                                {t('catalog.featured')}
+                            </option>
+                            <option value="stock">
+                                {t('catalog.in_stock_first')}
+                            </option>
                         </select>
                     </label>
                 </div>
@@ -403,20 +428,22 @@ export default function ProductsIndex({
                     aria-expanded={mobileFilters}
                     onClick={() => setMobileFilters((value) => !value)}
                 >
-                    Filters
+                    {t('catalog.filters')}
                 </button>
                 <div className="grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)]">
                     <aside
                         className={`${mobileFilters ? 'block' : 'hidden'} rounded-2xl border bg-card p-4 lg:block`}
                     >
-                        <h2 className="mb-4 font-semibold">Filter products</h2>
+                        <h2 className="mb-4 font-semibold">
+                            {t('catalog.filter_products')}
+                        </h2>
                         {filtersForm}
                     </aside>
                     <section>
                         {activeFilters.length > 0 && (
                             <div
                                 className="mb-4 flex flex-wrap items-center gap-2"
-                                aria-label="Active filters"
+                                aria-label={t('catalog.active_filters')}
                             >
                                 {activeFilters.map(([key, value]) => (
                                     <button
@@ -429,7 +456,7 @@ export default function ProductsIndex({
                                         }
                                         className="rounded-full border bg-muted/40 px-3 py-1.5 text-xs hover:bg-muted"
                                     >
-                                        {key.replaceAll('_', ' ')}: {value}{' '}
+                                        {filterLabel(key, t)}: {value}{' '}
                                         <span aria-hidden="true">×</span>
                                     </button>
                                 ))}
@@ -438,7 +465,7 @@ export default function ProductsIndex({
                                     onClick={clear}
                                     className="text-xs text-primary underline"
                                 >
-                                    Clear all
+                                    {t('catalog.clear_all')}
                                 </button>
                             </div>
                         )}
@@ -468,7 +495,7 @@ export default function ProductsIndex({
                                             <div
                                                 className={`flex items-center justify-center bg-gradient-to-br from-muted to-muted/30 text-xs text-muted-foreground ${catalog === 'singles' ? 'aspect-[3/4]' : 'aspect-square'}`}
                                             >
-                                                No image
+                                                {t('public.no_image')}
                                             </div>
                                         )}
                                         <div className="p-3 sm:p-4">
@@ -486,7 +513,9 @@ export default function ProductsIndex({
                                                     ]
                                                         .filter(Boolean)
                                                         .join(' · ') ||
-                                                        'Printing details unavailable'}
+                                                        t(
+                                                            'public.printing_unavailable',
+                                                        )}
                                                 </p>
                                             )}
                                             {catalog !== 'singles' &&
@@ -505,8 +534,13 @@ export default function ProductsIndex({
                                                 className={`mt-1 text-xs ${product.stock_quantity > 0 ? 'text-emerald-700' : 'text-muted-foreground'}`}
                                             >
                                                 {product.stock_quantity > 0
-                                                    ? `${product.stock_quantity} in stock`
-                                                    : 'Out of stock'}
+                                                    ? t(
+                                                          'catalog.quantity_in_stock',
+                                                          {
+                                                              count: product.stock_quantity,
+                                                          },
+                                                      )
+                                                    : t('catalog.out_of_stock')}
                                             </p>
                                             {(product.condition ||
                                                 product.rarity) && (
@@ -534,21 +568,21 @@ export default function ProductsIndex({
                         {products.data.length === 0 && (
                             <div className="rounded-2xl border border-dashed p-12 text-center">
                                 <h2 className="font-semibold">
-                                    No products match these filters
+                                    {t('catalog.no_products')}
                                 </h2>
                                 <p className="mt-2 text-sm text-muted-foreground">
-                                    Try changing or clearing a filter.
+                                    {t('catalog.change_filter_hint')}
                                 </p>
                                 <button
                                     onClick={clear}
                                     className="mt-4 rounded-lg border px-4 py-2 text-sm"
                                 >
-                                    Clear filters
+                                    {t('catalog.clear_filters')}
                                 </button>
                             </div>
                         )}
                         <nav
-                            aria-label="Pagination"
+                            aria-label={t('common.pagination')}
                             className="mt-8 flex flex-wrap justify-center gap-2"
                         >
                             {products.links.map((link, index) =>
@@ -591,6 +625,7 @@ function Select({
     options: Record<string, string>;
     onChange: (value: string) => void;
 }) {
+    const t = useT();
     return (
         <label className="block text-sm">
             {label}
@@ -599,7 +634,7 @@ function Select({
                 onChange={(event) => onChange(event.target.value)}
                 className="mt-1 w-full rounded-lg border bg-background px-3 py-2"
             >
-                <option value="">Any</option>
+                <option value="">{t('catalog.any')}</option>
                 {Object.entries(options).map(([key, name]) => (
                     <option key={key} value={key}>
                         {name}
@@ -608,4 +643,30 @@ function Select({
             </select>
         </label>
     );
+}
+
+function filterLabel(key: string, t: ReturnType<typeof useT>): string {
+    const labels: Record<string, string> = {
+        q: t('catalog.search'),
+        category: t('catalog.category'),
+        min_price: t('catalog.min_price'),
+        max_price: t('catalog.max_price'),
+        availability: t('catalog.availability'),
+        condition: t('catalog.condition'),
+        rarity: t('catalog.rarity'),
+        language: t('catalog.language'),
+        edition: t('catalog.edition'),
+        card_type: t('catalog.card_type'),
+        attribute: t('catalog.attribute'),
+        monster_type: t('catalog.monster_type'),
+        level_min: t('catalog.level_from'),
+        level_max: t('catalog.level_to'),
+        archetype: t('catalog.archetype'),
+        card_set: t('catalog.card_set'),
+        sealed_type: t('catalog.sealed_type'),
+        accessory_type: t('catalog.accessory_type'),
+        deck_format: t('catalog.deck_format'),
+        featured: t('catalog.featured_only'),
+    };
+    return labels[key] ?? key.replaceAll('_', ' ');
 }

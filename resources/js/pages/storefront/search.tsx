@@ -2,6 +2,7 @@ import { Head, Link } from '@inertiajs/react';
 import AddToCartButton from '@/components/store/add-to-cart-button';
 import StorefrontLayout from '@/layouts/storefront-layout';
 import { formatAmount } from '@/lib/format';
+import { useT } from '@/lib/i18n';
 type Product = {
     id: number;
     name: string;
@@ -28,26 +29,32 @@ export default function Search({
     meta: { title: string; description: string };
     noindex: boolean;
 }) {
+    const t = useT();
     return (
         <StorefrontLayout>
-            <Head title={meta.title}>
+            <Head title={t('public.search_results')}>
                 <meta name="description" content={meta.description} />
                 {noindex && <meta name="robots" content="noindex,follow" />}
             </Head>
             <main className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-                <p className="text-sm text-muted-foreground">Search results</p>
+                <p className="text-sm text-muted-foreground">
+                    {t('public.search_results')}
+                </p>
                 <h1 className="mt-2 text-3xl font-semibold">
-                    {term ? `Results for “${term}”` : 'Search the catalog'}
+                    {term
+                        ? t('public.results_for', { term })
+                        : t('public.search_catalog')}
                 </h1>
                 {!term && (
                     <p className="mt-2 text-muted-foreground">
-                        Enter a card name, set code, card number, or product
-                        name in the search field above.
+                        {t('public.search_hint')}
                     </p>
                 )}
                 {cards.length > 0 && (
                     <section className="mt-10">
-                        <h2 className="text-xl font-semibold">Cards</h2>
+                        <h2 className="text-xl font-semibold">
+                            {t('public.cards')}
+                        </h2>
                         <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
                             {cards.map((card) => (
                                 <Link
@@ -72,7 +79,9 @@ export default function Search({
                 )}
                 {products.length > 0 && (
                     <section className="mt-10">
-                        <h2 className="text-xl font-semibold">Products</h2>
+                        <h2 className="text-xl font-semibold">
+                            {t('public.products')}
+                        </h2>
                         <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                             {products.map((product) => (
                                 <article
@@ -114,7 +123,9 @@ export default function Search({
                 )}
                 {sets.length > 0 && (
                     <section className="mt-10">
-                        <h2 className="text-xl font-semibold">Card sets</h2>
+                        <h2 className="text-xl font-semibold">
+                            {t('public.card_sets')}
+                        </h2>
                         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                             {sets.map((set) => (
                                 <Link
@@ -135,10 +146,11 @@ export default function Search({
                 )}
                 {term && products.length + cards.length + sets.length === 0 && (
                     <div className="mt-8 rounded-2xl border border-dashed p-10 text-center">
-                        <h2 className="font-semibold">No matches found</h2>
+                        <h2 className="font-semibold">
+                            {t('public.no_matches')}
+                        </h2>
                         <p className="mt-2 text-sm text-muted-foreground">
-                            Check the spelling or try a different card name, set
-                            code, or product.
+                            {t('public.no_matches_hint')}
                         </p>
                     </div>
                 )}

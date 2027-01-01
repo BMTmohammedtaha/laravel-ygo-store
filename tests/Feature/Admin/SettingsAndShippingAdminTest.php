@@ -85,7 +85,7 @@ class SettingsAndShippingAdminTest extends TestCase
         $this->actingAs($admin)->get('/admin/settings')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->where('allowed_groups', ['general', 'currency', 'tax', 'checkout', 'notifications', 'payments', 'zr_express'])
+                ->where('allowed_groups', ['general', 'currency', 'tax', 'checkout', 'notifications', 'payments', 'shipping', 'zr_express'])
                 ->where('values.checkout', ['orders_unpaid_expiry_hours' => 48]));
 
         // Validation errors.

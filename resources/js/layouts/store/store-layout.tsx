@@ -2,6 +2,7 @@ import { Link, usePage } from '@inertiajs/react';
 import { Menu, ShieldCheck, ShoppingBag, Sparkles } from 'lucide-react';
 import AppLogoIcon from '@/components/app-logo-icon';
 import CartHeaderLink from '@/components/store/cart-header-link';
+import LanguageSwitcher from '@/components/language-switcher';
 import { StoreBreadcrumbs } from '@/components/store/breadcrumbs';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -27,6 +28,7 @@ import { home, login, register } from '@/routes';
 import { index as cardsIndex } from '@/routes/cards';
 import { index as productsIndex } from '@/routes/products';
 import type { BreadcrumbItem, NavItem } from '@/types';
+import { useT } from '@/lib/i18n';
 
 export type StoreLayoutBreadcrumb = {
     title: string;
@@ -41,11 +43,6 @@ export type StoreLayoutProps = {
     cartSlot?: React.ReactNode;
     navItems?: NavItem[];
 };
-
-const defaultNavItems: NavItem[] = [
-    { title: 'Shop', href: productsIndex() },
-    { title: 'Cards', href: cardsIndex() },
-];
 
 const footerGroups: { title: string; links: NavItem[] }[] = [
     {
@@ -63,9 +60,15 @@ export default function StoreLayout({
     headerSearch,
     headerActions,
     cartSlot,
-    navItems = defaultNavItems,
+    navItems,
 }: StoreLayoutProps) {
-    const { auth, store } = usePage().props;
+    const { auth, store, direction } = usePage().props;
+    const t = useT();
+    const defaultNavItems: NavItem[] = [
+        { title: t('nav.shop'), href: productsIndex() },
+        { title: t('nav.cards'), href: cardsIndex() },
+    ];
+    const displayedNavItems = navItems ?? defaultNavItems;
     const { count: cartCount } = useCart();
     const getInitials = useInitials();
     const { isCurrentUrl } = useCurrentUrl();
@@ -85,17 +88,17 @@ export default function StoreLayout({
                                 <Button
                                     variant="ghost"
                                     size="icon"
-                                    aria-label="Open navigation menu"
+                                    aria-label={t('nav.open_navigation')}
                                 >
                                     <Menu className="size-5" />
                                 </Button>
                             </SheetTrigger>
                             <SheetContent
-                                side="left"
+                                side={direction === 'rtl' ? 'right' : 'left'}
                                 className="flex flex-col gap-6"
                             >
                                 <SheetTitle className="sr-only">
-                                    Store navigation
+                                    {t('nav.store_navigation')}
                                 </SheetTitle>
                                 <SheetHeader>
                                     <Link
@@ -107,10 +110,10 @@ export default function StoreLayout({
                                     </Link>
                                 </SheetHeader>
                                 <nav
-                                    aria-label="Mobile navigation"
+                                    aria-label={t('nav.store_navigation')}
                                     className="flex flex-col gap-1 px-2"
                                 >
-                                    {navItems.map((item) => (
+                                    {displayedNavItems.map((item) => (
                                         <SheetClose asChild key={item.title}>
                                             <Link
                                                 href={item.href}
@@ -134,7 +137,7 @@ export default function StoreLayout({
                                         >
                                             <span className="flex items-center gap-2">
                                                 <ShoppingBag className="size-4" />
-                                                Cart
+                                                {t('nav.cart')}
                                             </span>
                                             {cartCount > 0 && (
                                                 <span className="rounded-full bg-primary px-2 py-0.5 text-xs text-primary-foreground">
@@ -153,7 +156,7 @@ export default function StoreLayout({
                                                 href={toUrl(home())}
                                                 className="rounded-md px-3 py-2 text-sm font-medium hover:bg-accent"
                                             >
-                                                Home
+                                                {t('nav.shop')}
                                             </Link>
                                         </SheetClose>
                                     ) : (
@@ -163,7 +166,7 @@ export default function StoreLayout({
                                                     href={login()}
                                                     className="rounded-md px-3 py-2 text-sm font-medium hover:bg-accent"
                                                 >
-                                                    Log in
+                                                    {t('nav.sign_in')}
                                                 </Link>
                                             </SheetClose>
                                             <SheetClose asChild>
@@ -171,7 +174,7 @@ export default function StoreLayout({
                                                     href={register()}
                                                     className="rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
                                                 >
-                                                    Register
+                                                    {t('common.create')}
                                                 </Link>
                                             </SheetClose>
                                         </>
@@ -192,10 +195,10 @@ export default function StoreLayout({
                     </Link>
 
                     <nav
-                        aria-label="Primary navigation"
-                        className="ml-4 hidden items-center gap-1 lg:flex"
+                        aria-label={t('nav.main_navigation')}
+                        className="ms-4 hidden items-center gap-1 lg:flex"
                     >
-                        {navItems.map((item) => (
+                        {displayedNavItems.map((item) => (
                             <Link
                                 key={item.title}
                                 href={item.href}
@@ -206,7 +209,7 @@ export default function StoreLayout({
                                 )}
                             >
                                 {item.icon && (
-                                    <item.icon className="mr-1 size-4" />
+                                    <item.icon className="me-1 size-4" />
                                 )}
                                 {item.title}
                             </Link>
@@ -214,12 +217,13 @@ export default function StoreLayout({
                     </nav>
 
                     {headerSearch && (
-                        <div className="ml-auto hidden w-full max-w-sm md:block">
+                        <div className="ms-auto hidden w-full max-w-sm md:block">
                             {headerSearch}
                         </div>
                     )}
 
-                    <div className="ml-auto flex items-center gap-2 md:ml-2">
+                    <div className="ms-auto flex items-center gap-2 md:ms-2">
+                        <LanguageSwitcher compact />
                         {headerActions}
                         {cartSlot ?? <CartHeaderLink />}
                         {auth.user ? (
@@ -229,7 +233,7 @@ export default function StoreLayout({
                                         variant="ghost"
                                         size="icon"
                                         className="rounded-full"
-                                        aria-label="Account menu"
+                                        aria-label={t('nav.account')}
                                     >
                                         <Avatar className="size-8">
                                             <AvatarFallback>
@@ -248,10 +252,14 @@ export default function StoreLayout({
                         ) : (
                             <div className="flex items-center gap-2">
                                 <Button variant="ghost" size="sm" asChild>
-                                    <Link href={login()}>Log in</Link>
+                                    <Link href={login()}>
+                                        {t('auth.login')}
+                                    </Link>
                                 </Button>
                                 <Button size="sm" asChild>
-                                    <Link href={register()}>Register</Link>
+                                    <Link href={register()}>
+                                        {t('auth.register')}
+                                    </Link>
                                 </Button>
                             </div>
                         )}
@@ -296,7 +304,9 @@ export default function StoreLayout({
                         {activeFooterGroups.map((group) => (
                             <div key={group.title} className="space-y-3">
                                 <h2 className="text-sm font-semibold tracking-tight">
-                                    {group.title}
+                                    {group.title === 'Catalog'
+                                        ? t('store.footer_catalog')
+                                        : group.title}
                                 </h2>
                                 <ul className="space-y-2 text-sm">
                                     {group.links.map((link) => (
@@ -305,7 +315,11 @@ export default function StoreLayout({
                                                 href={link.href}
                                                 className="text-muted-foreground transition-colors hover:text-foreground"
                                             >
-                                                {link.title}
+                                                {link.title === 'All products'
+                                                    ? t('store.all_products')
+                                                    : link.title === 'Cards'
+                                                      ? t('nav.cards')
+                                                      : link.title}
                                             </Link>
                                         </li>
                                     ))}
@@ -316,21 +330,21 @@ export default function StoreLayout({
 
                     <div className="mt-8 flex flex-col gap-2 border-t border-border pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
                         <p>
-                            © {new Date().getFullYear()} {storeName}. All rights
-                            reserved.
+                            © {new Date().getFullYear()} {storeName}.{' '}
+                            {t('footer.reserved')}
                         </p>
                         <div className="flex items-center gap-4">
                             <span className="inline-flex items-center gap-1">
                                 <ShieldCheck className="size-3.5" />
-                                Secure checkout
+                                {t('footer.secure_checkout')}
                             </span>
                             <span className="inline-flex items-center gap-1">
                                 <ShoppingBag className="size-3.5" />
-                                Trusted store
+                                {t('footer.trusted_store')}
                             </span>
                             <span className="inline-flex items-center gap-1">
                                 <Sparkles className="size-3.5" />
-                                Collector focused
+                                {t('footer.collector_focused')}
                             </span>
                         </div>
                     </div>

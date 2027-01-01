@@ -1,5 +1,6 @@
 import { formatMoney } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { useT } from '@/lib/i18n';
 
 export type PriceDisplayProps = {
     priceCents: number;
@@ -24,6 +25,7 @@ export function PriceDisplay({
     locale = 'en-US',
     className,
 }: PriceDisplayProps) {
+    const t = useT();
     const hasDiscount =
         originalPriceCents != null && originalPriceCents > priceCents;
     const classes = sizeClasses[size];
@@ -40,7 +42,9 @@ export function PriceDisplay({
             </span>
             {hasDiscount && (
                 <>
-                    <span className="sr-only">Original price</span>
+                    <span className="sr-only">
+                        {t('public.original_price')}
+                    </span>
                     <span
                         className={cn(
                             'text-muted-foreground line-through',

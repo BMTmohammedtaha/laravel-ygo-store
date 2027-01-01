@@ -3,6 +3,7 @@ import { Heart, Loader2 } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { useT } from '@/lib/i18n';
 
 export type WishlistButtonProps = {
     product: {
@@ -18,6 +19,7 @@ export function WishlistButton({
     wishlisted,
     className,
 }: WishlistButtonProps) {
+    const t = useT();
     const [processing, setProcessing] = useState(false);
     const url = `/account/wishlist/${product.ulid}`;
 
@@ -49,8 +51,12 @@ export function WishlistButton({
             aria-pressed={wishlisted}
             aria-label={
                 wishlisted
-                    ? `Remove ${product.name ?? 'product'} from wishlist`
-                    : `Add ${product.name ?? 'product'} to wishlist`
+                    ? t('store.remove_from_wishlist', {
+                          name: product.name ?? t('public.products'),
+                      })
+                    : t('store.add_to_wishlist', {
+                          name: product.name ?? t('public.products'),
+                      })
             }
             disabled={processing}
             onClick={toggle}
@@ -60,7 +66,9 @@ export function WishlistButton({
             ) : (
                 <Heart className={cn('size-4', wishlisted && 'fill-current')} />
             )}
-            {wishlisted ? 'In wishlist' : 'Add to wishlist'}
+            {wishlisted
+                ? t('store.in_wishlist')
+                : t('store.add_to_wishlist_short')}
         </Button>
     );
 }

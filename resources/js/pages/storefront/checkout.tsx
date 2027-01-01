@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useT } from '@/lib/i18n';
 import type { CartPayload } from '@/types/cart';
 import {
     AddressFields,
@@ -160,6 +161,7 @@ export default function CheckoutShow({
     deliveryDesks,
     selectedDeskId,
 }: Props) {
+    const t = useT();
     const [quoteReady, setQuoteReady] = useState(false);
     const [quoteProcessing, setQuoteProcessing] = useState(false);
     const [quoteError, setQuoteError] = useState<string | null>(null);
@@ -204,8 +206,15 @@ export default function CheckoutShow({
         (method) => method.id === form.data.shipping_method_id,
     );
     useEffect(() => {
-        if (!shippingMethods.some((method) => method.id === form.data.shipping_method_id)) {
-            form.setData('shipping_method_id', selectedShippingMethodId ?? shippingMethods[0]?.id ?? '');
+        if (
+            !shippingMethods.some(
+                (method) => method.id === form.data.shipping_method_id,
+            )
+        ) {
+            form.setData(
+                'shipping_method_id',
+                selectedShippingMethodId ?? shippingMethods[0]?.id ?? '',
+            );
         }
     }, [selectedShippingMethodId, shippingMethods]);
     const selectedSavedAddress = addresses.find(
@@ -253,7 +262,9 @@ export default function CheckoutShow({
         zrMethodId !== null &&
         currentDestinationBaladiyaId !== null &&
         zrExpressQuote?.baladiya_id === currentDestinationBaladiyaId;
-    const quoteMatchesDelivery = zrExpressQuote?.delivery_type === (form.data.delivery_type === 'stopdesk' ? 'pickup-point' : 'home');
+    const quoteMatchesDelivery =
+        zrExpressQuote?.delivery_type ===
+        (form.data.delivery_type === 'stopdesk' ? 'pickup-point' : 'home');
 
     const resetQuoteState = () => {
         setQuoteReady(false);
@@ -279,7 +290,10 @@ export default function CheckoutShow({
                     shipping_method_id: zrMethodId,
                     shipping_address_id: destination.shipping_address_id,
                     baladiya_id: destination.baladiya_id,
-                    delivery_type: form.data.delivery_type === 'stopdesk' ? 'pickup-point' : 'home',
+                    delivery_type:
+                        form.data.delivery_type === 'stopdesk'
+                            ? 'pickup-point'
+                            : 'home',
                 },
                 {
                     preserveScroll: true,
@@ -294,22 +308,20 @@ export default function CheckoutShow({
                         setQuoteError(
                             validationErrors.shipping_method_id ??
                                 validationErrors['shipping.baladiya_id'] ??
-                                'Could not calculate ZR Express shipping. Try again.',
+                                t('checkout.could_not_quote'),
                         );
                     },
                     onFinish: () => {
                         setQuoteProcessing(false);
                         if (!succeeded && !failed) {
                             setFailedQuoteKey(key);
-                            setQuoteError(
-                                'Could not calculate ZR Express shipping. Try again.',
-                            );
+                            setQuoteError(t('checkout.could_not_quote'));
                         }
                     },
                 },
             );
         },
-        [zrMethodId, form.data.delivery_type],
+        [t, zrMethodId, form.data.delivery_type],
     );
 
     useEffect(() => {
@@ -323,8 +335,14 @@ export default function CheckoutShow({
     }, [activeQuoteId, activeQuoteMatchesDestination, quoteMatchesDelivery]);
 
     useEffect(() => {
-        if (form.data.zr_desk_id !== null && !deliveryDesks.some((desk) => desk.id === form.data.zr_desk_id)) {
-            form.setData('zr_desk_id', selectedDeskId ?? deliveryDesks[0]?.id ?? null);
+        if (
+            form.data.zr_desk_id !== null &&
+            !deliveryDesks.some((desk) => desk.id === form.data.zr_desk_id)
+        ) {
+            form.setData(
+                'zr_desk_id',
+                selectedDeskId ?? deliveryDesks[0]?.id ?? null,
+            );
         }
     }, [deliveryDesks, selectedDeskId, form.data.zr_desk_id]);
 
@@ -367,7 +385,14 @@ export default function CheckoutShow({
         form.setData('shipping_method_id', id);
         router.get(
             '/checkout',
-            { shipping_method_id: id, ...(savedDestinationId !== null ? { shipping_address_id: savedDestinationId } : newDestinationBaladiyaId !== null ? { baladiya_id: newDestinationBaladiyaId } : {}) },
+            {
+                shipping_method_id: id,
+                ...(savedDestinationId !== null
+                    ? { shipping_address_id: savedDestinationId }
+                    : newDestinationBaladiyaId !== null
+                      ? { baladiya_id: newDestinationBaladiyaId }
+                      : {}),
+            },
             {
                 only: [
                     'quote',
@@ -391,7 +416,26 @@ export default function CheckoutShow({
             shipping_address_id: id,
             shipping: emptyAddress(),
         }));
-        router.get('/checkout', { shipping_address_id: id, shipping_method_id: form.data.shipping_method_id }, { only: ['shippingMethods', 'selectedShippingMethodId', 'quote', 'freeShippingEligible', 'deliveryDesks', 'selectedDeskId'], preserveState: true, preserveScroll: true, replace: true });
+        router.get(
+            '/checkout',
+            {
+                shipping_address_id: id,
+                shipping_method_id: form.data.shipping_method_id,
+            },
+            {
+                only: [
+                    'shippingMethods',
+                    'selectedShippingMethodId',
+                    'quote',
+                    'freeShippingEligible',
+                    'deliveryDesks',
+                    'selectedDeskId',
+                ],
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+            },
+        );
     };
 
     const selectNewShipping = () => {
@@ -440,20 +484,20 @@ export default function CheckoutShow({
 
     return (
         <>
-            <Head title="Checkout" />
+            <Head title={t('checkout.title')} />
             <div className="mx-auto w-full max-w-7xl">
                 <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
                     <div>
                         <p className="text-sm font-medium text-muted-foreground">
-                            Secure checkout
+                            {t('checkout.secure')}
                         </p>
                         <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">
-                            Complete your order
+                            {t('checkout.complete_order')}
                         </h1>
                     </div>
                     <p className="flex items-center gap-2 text-sm text-muted-foreground">
                         <ShieldCheck className="size-4" />
-                        Ordering as {user.email}
+                        {t('checkout.ordering_as', { email: user.email })}
                     </p>
                 </div>
 
@@ -467,7 +511,7 @@ export default function CheckoutShow({
                     <div className="space-y-6">
                         <section className="rounded-xl border border-border p-5">
                             <h2 className="text-lg font-semibold">
-                                Shipping address
+                                {t('checkout.shipping_address')}
                             </h2>
                             {addresses.length > 0 && (
                                 <div className="mt-3 flex gap-2 text-sm">
@@ -481,7 +525,7 @@ export default function CheckoutShow({
                                         }
                                         onClick={selectSavedShipping}
                                     >
-                                        Saved address
+                                        {t('checkout.saved_address')}
                                     </Button>
                                     <Button
                                         type="button"
@@ -493,7 +537,7 @@ export default function CheckoutShow({
                                         }
                                         onClick={selectNewShipping}
                                     >
-                                        New address
+                                        {t('checkout.new_address')}
                                     </Button>
                                 </div>
                             )}
@@ -529,9 +573,34 @@ export default function CheckoutShow({
                                         value={form.data.shipping}
                                         onChange={(value) => {
                                             resetQuoteState();
-                                            const baladiyaChanged = value.baladiya_id !== form.data.shipping.baladiya_id;
+                                            const baladiyaChanged =
+                                                value.baladiya_id !==
+                                                form.data.shipping.baladiya_id;
                                             form.setData('shipping', value);
-                                            if (baladiyaChanged) router.get('/checkout', { baladiya_id: value.baladiya_id, shipping_method_id: form.data.shipping_method_id }, { only: ['shippingMethods', 'selectedShippingMethodId', 'quote', 'freeShippingEligible', 'deliveryDesks', 'selectedDeskId'], preserveState: true, preserveScroll: true, replace: true });
+                                            if (baladiyaChanged)
+                                                router.get(
+                                                    '/checkout',
+                                                    {
+                                                        baladiya_id:
+                                                            value.baladiya_id,
+                                                        shipping_method_id:
+                                                            form.data
+                                                                .shipping_method_id,
+                                                    },
+                                                    {
+                                                        only: [
+                                                            'shippingMethods',
+                                                            'selectedShippingMethodId',
+                                                            'quote',
+                                                            'freeShippingEligible',
+                                                            'deliveryDesks',
+                                                            'selectedDeskId',
+                                                        ],
+                                                        preserveState: true,
+                                                        preserveScroll: true,
+                                                        replace: true,
+                                                    },
+                                                );
                                         }}
                                         errors={errors}
                                         showSave
@@ -541,19 +610,104 @@ export default function CheckoutShow({
                         </section>
 
                         <section className="rounded-xl border border-border p-5">
-                            <h2 className="text-lg font-semibold">Delivery type</h2>
+                            <h2 className="text-lg font-semibold">
+                                Delivery type
+                            </h2>
                             <div className="mt-3 flex gap-2">
-                                <Button type="button" variant={form.data.delivery_type === 'home_delivery' ? 'default' : 'outline'} onClick={() => form.setData((data) => ({ ...data, delivery_type: 'home_delivery', zr_desk_id: null }))}>Home delivery</Button>
-                                <Button type="button" variant={form.data.delivery_type === 'stopdesk' ? 'default' : 'outline'} disabled={deliveryDesks.length === 0 || selectedShippingMethod?.code !== 'zr-express'} onClick={() => form.setData((data) => ({ ...data, delivery_type: 'stopdesk', zr_desk_id: selectedDeskId ?? deliveryDesks[0]?.id ?? null }))}>ZR stop desk</Button>
+                                <Button
+                                    type="button"
+                                    variant={
+                                        form.data.delivery_type ===
+                                        'home_delivery'
+                                            ? 'default'
+                                            : 'outline'
+                                    }
+                                    onClick={() =>
+                                        form.setData((data) => ({
+                                            ...data,
+                                            delivery_type: 'home_delivery',
+                                            zr_desk_id: null,
+                                        }))
+                                    }
+                                >
+                                    Home delivery
+                                </Button>
+                                <Button
+                                    type="button"
+                                    variant={
+                                        form.data.delivery_type === 'stopdesk'
+                                            ? 'default'
+                                            : 'outline'
+                                    }
+                                    disabled={
+                                        deliveryDesks.length === 0 ||
+                                        selectedShippingMethod?.code !==
+                                            'zr-express'
+                                    }
+                                    onClick={() =>
+                                        form.setData((data) => ({
+                                            ...data,
+                                            delivery_type: 'stopdesk',
+                                            zr_desk_id:
+                                                selectedDeskId ??
+                                                deliveryDesks[0]?.id ??
+                                                null,
+                                        }))
+                                    }
+                                >
+                                    ZR stop desk
+                                </Button>
                             </div>
-                            {form.data.delivery_type === 'stopdesk' && <div className="mt-3"><Label htmlFor="zr_desk_id">Pickup point</Label><select id="zr_desk_id" className="mt-1 h-10 w-full rounded-md border bg-background px-3 text-sm" value={form.data.zr_desk_id ?? ''} onChange={(event) => form.setData('zr_desk_id', event.target.value ? Number(event.target.value) : null)}>{deliveryDesks.map((desk) => <option key={desk.id} value={desk.id}>{desk.name}</option>)}</select>{errors.zr_desk_id && <p className="mt-1 text-xs text-destructive">{errors.zr_desk_id}</p>}</div>}
-                            {deliveryDesks.length === 0 && <p className="mt-2 text-xs text-muted-foreground">Stop desk delivery is not available for this destination.</p>}
-                            {freeShippingEligible && <p className="mt-2 text-xs text-muted-foreground">Free shipping is available for this wilaya.</p>}
+                            {form.data.delivery_type === 'stopdesk' && (
+                                <div className="mt-3">
+                                    <Label htmlFor="zr_desk_id">
+                                        Pickup point
+                                    </Label>
+                                    <select
+                                        id="zr_desk_id"
+                                        className="mt-1 h-10 w-full rounded-md border bg-background px-3 text-sm"
+                                        value={form.data.zr_desk_id ?? ''}
+                                        onChange={(event) =>
+                                            form.setData(
+                                                'zr_desk_id',
+                                                event.target.value
+                                                    ? Number(event.target.value)
+                                                    : null,
+                                            )
+                                        }
+                                    >
+                                        {deliveryDesks.map((desk) => (
+                                            <option
+                                                key={desk.id}
+                                                value={desk.id}
+                                            >
+                                                {desk.name}
+                                            </option>
+                                        ))}
+                                    </select>
+                                    {errors.zr_desk_id && (
+                                        <p className="mt-1 text-xs text-destructive">
+                                            {errors.zr_desk_id}
+                                        </p>
+                                    )}
+                                </div>
+                            )}
+                            {deliveryDesks.length === 0 && (
+                                <p className="mt-2 text-xs text-muted-foreground">
+                                    Stop desk delivery is not available for this
+                                    destination.
+                                </p>
+                            )}
+                            {freeShippingEligible && (
+                                <p className="mt-2 text-xs text-muted-foreground">
+                                    Free shipping is available for this wilaya.
+                                </p>
+                            )}
                         </section>
 
                         <section className="rounded-xl border border-border p-5">
                             <h2 className="text-lg font-semibold">
-                                Billing address
+                                {t('checkout.billing_address')}
                             </h2>
                             <label className="mt-3 flex items-center gap-2 text-sm">
                                 <input
@@ -566,7 +720,7 @@ export default function CheckoutShow({
                                         )
                                     }
                                 />
-                                Same as shipping address
+                                {t('checkout.same_shipping')}
                             </label>
                             {!form.data.billing_same_as_shipping && (
                                 <div className="mt-4 space-y-4">
@@ -582,7 +736,7 @@ export default function CheckoutShow({
                                                 }
                                                 onClick={selectSavedBillingMode}
                                             >
-                                                Saved address
+                                                {t('checkout.saved_address')}
                                             </Button>
                                             <Button
                                                 type="button"
@@ -594,7 +748,7 @@ export default function CheckoutShow({
                                                 }
                                                 onClick={selectNewBilling}
                                             >
-                                                New address
+                                                {t('checkout.new_address')}
                                             </Button>
                                         </div>
                                     )}
@@ -639,7 +793,8 @@ export default function CheckoutShow({
 
                         <section className="rounded-xl border border-border p-5">
                             <h2 className="flex items-center gap-2 text-lg font-semibold">
-                                <Truck className="size-5" /> Shipping method
+                                <Truck className="size-5" />{' '}
+                                {t('checkout.shipping_method')}
                             </h2>
                             <div className="mt-4 space-y-2">
                                 {shippingMethods.map((method) => (
@@ -671,7 +826,9 @@ export default function CheckoutShow({
                                                 )}
                                                 {method.free_over_formatted && (
                                                     <span className="mt-1 block text-xs text-muted-foreground">
-                                                        Free over{' '}
+                                                        {t(
+                                                            'checkout.free_over',
+                                                        )}{' '}
                                                         {
                                                             method.free_over_formatted
                                                         }
@@ -693,11 +850,7 @@ export default function CheckoutShow({
                                     'zr-express' && (
                                     <div className="rounded-lg border border-border p-3 text-sm">
                                         <p className="text-muted-foreground">
-                                            ZR Express calculates delivery from
-                                            your selected baladiya. The quote is
-                                            valid for five minutes and
-                                            recalculates automatically when the
-                                            destination changes.
+                                            {t('checkout.zr_quote_description')}
                                         </p>
                                         <Button
                                             type="button"
@@ -723,16 +876,20 @@ export default function CheckoutShow({
                                                 <Loader2 className="size-4 animate-spin" />
                                             )}
                                             {quoteProcessing
-                                                ? 'Calculating ZR Express shipping'
+                                                ? t('checkout.calculating_zr')
                                                 : quoteReady
-                                                  ? 'Recalculate ZR Express shipping'
-                                                  : 'Calculate ZR Express shipping'}
+                                                  ? t('checkout.recalculate_zr')
+                                                  : t('checkout.calculate_zr')}
                                         </Button>
                                         {!quoteReady && !quoteProcessing && (
                                             <p className="mt-2 text-xs text-muted-foreground">
                                                 {zrDestination === null
-                                                    ? 'Choose a wilaya and baladiya or a saved address to calculate ZR Express shipping.'
-                                                    : 'Shipping will calculate automatically for the selected destination, or use the button above to retry.'}
+                                                    ? t(
+                                                          'checkout.choose_algeria_address',
+                                                      )
+                                                    : t(
+                                                          'checkout.zr_auto_retry',
+                                                      )}
                                             </p>
                                         )}
                                         {errors['shipping.baladiya_id'] && (
@@ -751,7 +908,9 @@ export default function CheckoutShow({
                         </section>
 
                         <section className="rounded-xl border border-border p-5">
-                            <h2 className="text-lg font-semibold">Payment</h2>
+                            <h2 className="text-lg font-semibold">
+                                {t('checkout.payment')}
+                            </h2>
                             <div className="mt-4 space-y-2">
                                 {paymentMethods.map((method) => (
                                     <label
@@ -793,7 +952,7 @@ export default function CheckoutShow({
                             </div>
                             <div className="mt-4">
                                 <Label htmlFor="customer_note">
-                                    Order note (optional)
+                                    {t('checkout.order_note')}
                                 </Label>
                                 <textarea
                                     id="customer_note"
@@ -820,7 +979,7 @@ export default function CheckoutShow({
                     <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
                         <div className="rounded-xl border border-border p-5">
                             <h2 className="text-lg font-semibold">
-                                Order summary
+                                {t('checkout.order_summary')}
                             </h2>
                             <ul className="mt-3 space-y-2 text-sm">
                                 {cart.items.map((item) => (
@@ -848,8 +1007,8 @@ export default function CheckoutShow({
                                                 event.target.value,
                                             )
                                         }
-                                        placeholder="Coupon code"
-                                        aria-label="Coupon code"
+                                        placeholder={t('checkout.coupon_code')}
+                                        aria-label={t('checkout.coupon_code')}
                                     />
                                     <Button
                                         type="button"
@@ -864,7 +1023,8 @@ export default function CheckoutShow({
                                             )
                                         }
                                     >
-                                        <Tag className="size-4" /> Apply
+                                        <Tag className="size-4" />{' '}
+                                        {t('checkout.apply')}
                                     </Button>
                                 </div>
                                 {couponForm.errors.code && (
@@ -878,7 +1038,7 @@ export default function CheckoutShow({
                                             <span className="font-medium">
                                                 {coupon.code}
                                             </span>{' '}
-                                            applied
+                                            {t('checkout.coupon_applied')}
                                             {coupon.description
                                                 ? ` — ${coupon.description}`
                                                 : ''}
@@ -895,7 +1055,7 @@ export default function CheckoutShow({
                                                 )
                                             }
                                         >
-                                            Remove
+                                            {t('common.remove')}
                                         </button>
                                     </div>
                                 )}
@@ -903,43 +1063,43 @@ export default function CheckoutShow({
 
                             <dl className="mt-4 space-y-2 border-t border-border pt-4 text-sm">
                                 <div className="flex justify-between">
-                                    <dt>Subtotal</dt>
+                                    <dt>{t('checkout.subtotal')}</dt>
                                     <dd>{quote.subtotal_formatted}</dd>
                                 </div>
                                 {quote.discount_total_cents > 0 && (
                                     <div className="flex justify-between text-success">
-                                        <dt>Discount</dt>
+                                        <dt>{t('checkout.discount')}</dt>
                                         <dd>
                                             −{quote.discount_total_formatted}
                                         </dd>
                                     </div>
                                 )}
                                 <div className="flex justify-between">
-                                    <dt>Shipping</dt>
+                                    <dt>{t('checkout.shipping')}</dt>
                                     <dd>
                                         {shippingMethods.length === 0
-                                            ? 'Select shipping'
+                                            ? t('checkout.choose_shipping')
                                             : selectedShippingMethod?.code ===
                                                     'zr-express' && !quoteReady
-                                              ? 'Calculate shipping'
+                                              ? t('checkout.calculate_shipping')
                                               : quote.shipping_is_free
-                                                ? 'Free'
+                                                ? t('checkout.free')
                                                 : quote.shipping_total_formatted}
                                     </dd>
                                 </div>
                                 {quote.tax_enabled && (
                                     <div className="flex justify-between">
                                         <dt>
-                                            Tax
+                                            {t('checkout.tax')}
                                             {quote.tax_inclusive
-                                                ? ' (included)'
+                                                ? ` ${t('checkout.included')}`
                                                 : ''}
                                         </dt>
                                         <dd>{quote.tax_total_formatted}</dd>
                                     </div>
                                 )}
                                 <div className="flex justify-between border-t border-border pt-3 text-base font-semibold">
-                                    <dt>Total</dt>
+                                    <dt>{t('checkout.total')}</dt>
                                     <dd>{quote.grand_total_formatted}</dd>
                                 </div>
                             </dl>
@@ -960,7 +1120,7 @@ export default function CheckoutShow({
                                 {form.processing && (
                                     <Loader2 className="size-4 animate-spin" />
                                 )}
-                                Place order
+                                {t('checkout.place_order')}
                             </Button>
                             {selectedPayment?.instructions && (
                                 <p className="mt-3 text-xs text-muted-foreground">
@@ -973,7 +1133,9 @@ export default function CheckoutShow({
                                 asChild
                                 className="mt-2 w-full"
                             >
-                                <Link href="/cart">Back to cart</Link>
+                                <Link href="/cart">
+                                    {t('checkout.back_to_cart')}
+                                </Link>
                             </Button>
                         </div>
                     </aside>

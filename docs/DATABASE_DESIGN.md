@@ -92,7 +92,7 @@ erDiagram
 
 | Table | Notes |
 |---|---|
-| `users` | id, name, email unique, email_verified_at, password, remember_token, two_factor_*, current_team_id FK teams nullOnDelete, timestamps. **Phase 02 adds**: `phone` nullable, `avatar_path` nullable, `is_active` boolean default true, `last_login_at` nullable timestamp |
+| `users` | id, name, email unique, email_verified_at, password, remember_token, two_factor_*, current_team_id FK teams nullOnDelete, timestamps. **Phase 02 adds**: `phone` nullable, `avatar_path` nullable, `is_active` boolean default true, `last_login_at` nullable timestamp. **Phase 19 adds**: `locale` nullable string(5), restricted in application to `en`, `fr`, or `ar` |
 | `password_reset_tokens`, `sessions`, `cache`, `cache_locks`, `jobs`, `job_batches`, `failed_jobs` | Laravel defaults |
 | `passkeys` | Fortify passkeys |
 | `teams`, `team_members`, `team_invitations` | Starter Teams feature, retained unchanged |
@@ -363,7 +363,7 @@ nullable text; timestamps. Index: `[order_id]`, index `[tracking_number]`.
 `inventory.low_stock_threshold`, `orders.unpaid_expiry_hours`, `checkout.require_account`,
 `notifications.admin_email`, `notifications.low_stock_enabled`, `payments.enabled_methods`,
 `payments.manual.instructions`, `store.email`, `store.phone`, `store.address`,
-`store.contact_recipient`); `value` text nullable (JSON-encoded for non-strings); `type`
+`store.contact_recipient`, `store.default_locale` (Phase 19; `en`/`fr`/`ar`, default `en`); `value` text nullable (JSON-encoded for non-strings); `type`
 string(20) default `string` (string/bool/int/json); `group` string(50) index (general, currency,
 tax, checkout, notifications, payments); timestamps.
 

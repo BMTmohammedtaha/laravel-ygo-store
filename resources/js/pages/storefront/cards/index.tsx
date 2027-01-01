@@ -1,6 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
 import StorefrontLayout from '@/layouts/storefront-layout';
+import { useT } from '@/lib/i18n';
 type Card = {
     id: number;
     name: string;
@@ -24,6 +25,7 @@ export default function CardsIndex({
     filters: Record<string, string>;
     meta: { title: string; description: string };
 }) {
+    const t = useT();
     const [q, setQ] = useState(filters.q ?? '');
     const submit = (event: FormEvent) => {
         event.preventDefault();
@@ -31,7 +33,7 @@ export default function CardsIndex({
     };
     return (
         <StorefrontLayout>
-            <Head title={meta.title}>
+            <Head title={t('public.cards')}>
                 <meta name="description" content={meta.description} />
                 <link rel="canonical" href={window.location.href} />
             </Head>
@@ -39,28 +41,30 @@ export default function CardsIndex({
                 <div className="flex flex-wrap items-end justify-between gap-4">
                     <div>
                         <p className="text-sm text-muted-foreground">
-                            Explore the database
+                            {t('public.explore_database')}
                         </p>
-                        <h1 className="mt-2 text-3xl font-semibold">Cards</h1>
+                        <h1 className="mt-2 text-3xl font-semibold">
+                            {t('public.cards')}
+                        </h1>
                     </div>
                     <form onSubmit={submit} className="flex gap-2">
                         <label htmlFor="card-search" className="sr-only">
-                            Search cards
+                            {t('public.search_cards')}
                         </label>
                         <input
                             id="card-search"
                             value={q}
                             onChange={(event) => setQ(event.target.value)}
-                            placeholder="Search card names"
+                            placeholder={t('public.search_card_names')}
                             className="rounded-lg border bg-background px-3 py-2"
                         />
                         <button className="rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground">
-                            Search
+                            {t('public.search')}
                         </button>
                     </form>
                 </div>
                 <p className="mt-3 text-sm text-muted-foreground">
-                    {cards.total} cards
+                    {t('public.cards_count', { count: cards.total })}
                 </p>
                 {cards.data.length ? (
                     <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
@@ -97,12 +101,12 @@ export default function CardsIndex({
                     </div>
                 ) : (
                     <p className="mt-8 rounded-xl border border-dashed p-10 text-center text-muted-foreground">
-                        No cards found. Try another search.
+                        {t('public.no_cards')}
                     </p>
                 )}
                 <nav
                     className="mt-8 flex flex-wrap justify-center gap-2"
-                    aria-label="Card pages"
+                    aria-label={t('catalog.card_pages')}
                 >
                     {cards.links.map((link, index) =>
                         link.url ? (

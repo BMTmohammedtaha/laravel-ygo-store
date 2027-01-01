@@ -723,7 +723,20 @@ export default function ProductFormPage(props: Props) {
                                 'number',
                             )}
                             {field('weight_grams', 'Weight in grams', 'number')}
-                            <label className="text-sm font-medium">Release date<input type="date" value={form.data.release_date} onChange={(event) => form.setData('release_date', event.target.value)} className="mt-1 block w-full rounded-md border bg-background px-3 py-2" /></label>
+                            <label className="text-sm font-medium">
+                                Release date
+                                <input
+                                    type="date"
+                                    value={form.data.release_date}
+                                    onChange={(event) =>
+                                        form.setData(
+                                            'release_date',
+                                            event.target.value,
+                                        )
+                                    }
+                                    className="mt-1 block w-full rounded-md border bg-background px-3 py-2"
+                                />
+                            </label>
                             <label className="text-sm font-medium">
                                 Status
                                 <select

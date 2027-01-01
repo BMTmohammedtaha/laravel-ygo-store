@@ -3,6 +3,7 @@ import { Loader2, ShoppingCart } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import QuantitySelector from '@/components/store/quantity-selector';
+import { useT } from '@/lib/i18n';
 
 export type AddToCartProduct = {
     id: number;
@@ -22,6 +23,7 @@ export function AddToCartButton({
     compact = false,
     className,
 }: AddToCartButtonProps) {
+    const t = useT();
     const max = Math.max(0, product.stock_quantity);
     const canPurchase = product.is_purchasable ?? product.stock_quantity > 0;
     const [quantity, setQuantity] = useState(1);
@@ -62,11 +64,11 @@ export function AddToCartButton({
     const disabled = processing || !canPurchase || max < 1;
     const statusText = canPurchase
         ? max <= 3
-            ? `Low stock — only ${max} left`
-            : `${max} in stock`
+            ? t('store.low_stock', { count: max })
+            : t('catalog.quantity_in_stock', { count: max })
         : product.stock_quantity <= 0
-          ? 'Out of stock'
-          : 'Currently unavailable';
+          ? t('catalog.out_of_stock')
+          : t('store.unavailable');
 
     return (
         <div className={className}>
@@ -77,7 +79,7 @@ export function AddToCartButton({
                         max={max}
                         onChange={setQuantityValue}
                         disabled={processing}
-                        label="Quantity"
+                        label={t('common.quantity')}
                     />
                     <span className="text-sm text-muted-foreground">
                         {statusText}
@@ -101,9 +103,9 @@ export function AddToCartButton({
                     <ShoppingCart className="size-4" />
                 )}
                 {processing
-                    ? 'Adding…'
+                    ? t('store.adding')
                     : canPurchase
-                      ? 'Add to cart'
+                      ? t('store.add_to_cart')
                       : statusText}
             </Button>
             {errorMessage && (

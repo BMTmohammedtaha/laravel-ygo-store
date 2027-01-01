@@ -44,6 +44,7 @@ class SettingsController extends Controller
                 'store_address' => (string) ($all['store.address'] ?? ''),
                 'store_contact_recipient' => (string) ($all['store.contact_recipient'] ?? ''),
                 'inventory_low_stock_threshold' => (int) ($all['inventory.low_stock_threshold'] ?? 3),
+                'default_locale' => (string) ($all['store.default_locale'] ?? 'en'),
             ];
         }
         if (in_array('currency', $allowedGroups, true)) {
@@ -213,6 +214,7 @@ class SettingsController extends Controller
             'store_address' => ['nullable', 'string', 'max:500'],
             'store_contact_recipient' => ['nullable', 'email', 'max:255'],
             'inventory_low_stock_threshold' => ['required', 'integer', 'between:0,10000'],
+            'default_locale' => ['required', Rule::in(array_keys((array) config('localization.supported', [])))],
         ]);
 
         return [
@@ -222,6 +224,7 @@ class SettingsController extends Controller
             'store.address' => trim((string) ($data['store_address'] ?? '')),
             'store.contact_recipient' => trim((string) ($data['store_contact_recipient'] ?? '')),
             'inventory.low_stock_threshold' => (int) $data['inventory_low_stock_threshold'],
+            'store.default_locale' => (string) $data['default_locale'],
         ];
     }
 

@@ -44,4 +44,4 @@
 
 ## Implementation status
 
-Not started. This phase document defines the plan and acceptance criteria only; no application code, migration, or translation catalog has been added yet.
+In progress. Locale configuration, user/session resolution, switching, shared Inertia metadata, default-locale settings, typed frontend catalogs, public storefront/cart/checkout/contact translation, backend auth/validation/error/order-email messages, locale-aware formatting, and focused tests are implemented. Admin/account page-by-page translation, complete notification/print coverage, and the full RTL visual audit remain.

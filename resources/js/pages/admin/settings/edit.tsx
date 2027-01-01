@@ -4,6 +4,8 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useT } from '@/lib/i18n';
+import type { TranslationKey } from '@/i18n/catalogs';
 
 type Props = {
     allowed_groups: string[];
@@ -16,6 +18,7 @@ type Props = {
             store_address: string;
             store_contact_recipient: string;
             inventory_low_stock_threshold: number;
+            default_locale: string;
         };
         currency?: {
             currency_code: string;
@@ -39,30 +42,111 @@ type Props = {
             payments_manual_instructions: string;
         };
         zr_express?: { configured: boolean };
-        shipping?: { free_wilaya_ids: string; store_wilaya_id: number | null; wilayas: { id: number; label: string }[] };
+        shipping?: {
+            free_wilaya_ids: string;
+            store_wilaya_id: number | null;
+            wilayas: { id: number; label: string }[];
+        };
     };
     can_manage_payment_methods: boolean;
 };
 
 const groupLabels: Record<string, string> = {
-    general: 'General',
-    currency: 'Currency',
-    tax: 'Tax',
-    checkout: 'Checkout & orders',
-    notifications: 'Notifications',
-    payments: 'Payment instructions',
-    zr_express: 'ZR Express API',
-    shipping: 'Shipping regions',
+    general: 'settings.general',
+    currency: 'settings.currency',
+    tax: 'settings.tax',
+    checkout: 'settings.checkout',
+    notifications: 'settings.notifications',
+    payments: 'settings.payments',
+    zr_express: 'settings.zr_express',
+    shipping: 'checkout.shipping',
 };
 
-function ShippingTab({ initial }: { initial: NonNullable<Props['values']['shipping']> }) {
-    const form = useForm({ group: 'shipping', free_wilaya_ids: initial.free_wilaya_ids, store_wilaya_id: initial.store_wilaya_id ?? '' as number | '' });
-    const selectedWilayas = new Set(form.data.free_wilaya_ids.split(',').map((id) => id.trim()).filter(Boolean));
-    return <form onSubmit={(event) => { event.preventDefault(); form.patch('/admin/settings'); }} className="space-y-4">
-        <fieldset className="space-y-2"><legend className="text-sm font-medium">Free shipping wilayas</legend><div className="grid max-h-64 gap-2 overflow-auto rounded-md border p-3 sm:grid-cols-2">{initial.wilayas.map((wilaya) => <label key={wilaya.id} className="flex items-center gap-2 text-sm"><Checkbox checked={selectedWilayas.has(String(wilaya.id))} onCheckedChange={(checked) => { const next = new Set(selectedWilayas); if (checked === true) next.add(String(wilaya.id)); else next.delete(String(wilaya.id)); form.setData('free_wilaya_ids', [...next].join(',')); }} />{wilaya.label}</label>)}</div><InputError message={form.errors.free_wilaya_ids} /></fieldset>
-        <div className="space-y-1.5"><Label htmlFor="store_wilaya_id">Store origin wilaya</Label><select id="store_wilaya_id" className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={form.data.store_wilaya_id} onChange={(event) => form.setData('store_wilaya_id', event.target.value === '' ? '' : Number(event.target.value))}><option value="">Not configured</option>{initial.wilayas.map((wilaya) => <option key={wilaya.id} value={wilaya.id}>{wilaya.label}</option>)}</select><InputError message={form.errors.store_wilaya_id} /></div>
-        <Button type="submit" disabled={form.processing}>Save shipping settings</Button>
-    </form>;
+function ShippingTab({
+    initial,
+}: {
+    initial: NonNullable<Props['values']['shipping']>;
+}) {
+    const t = useT();
+    const form = useForm({
+        group: 'shipping',
+        free_wilaya_ids: initial.free_wilaya_ids,
+        store_wilaya_id: initial.store_wilaya_id ?? ('' as number | ''),
+    });
+    const selectedWilayas = new Set(
+        form.data.free_wilaya_ids
+            .split(',')
+            .map((id) => id.trim())
+            .filter(Boolean),
+    );
+    return (
+        <form
+            onSubmit={(event) => {
+                event.preventDefault();
+                form.patch('/admin/settings');
+            }}
+            className="space-y-4"
+        >
+            <fieldset className="space-y-2">
+                <legend className="text-sm font-medium">
+                    {t('settings.free_shipping_wilayas')}
+                </legend>
+                <div className="grid max-h-64 gap-2 overflow-auto rounded-md border p-3 sm:grid-cols-2">
+                    {initial.wilayas.map((wilaya) => (
+                        <label
+                            key={wilaya.id}
+                            className="flex items-center gap-2 text-sm"
+                        >
+                            <Checkbox
+                                checked={selectedWilayas.has(String(wilaya.id))}
+                                onCheckedChange={(checked) => {
+                                    const next = new Set(selectedWilayas);
+                                    if (checked === true)
+                                        next.add(String(wilaya.id));
+                                    else next.delete(String(wilaya.id));
+                                    form.setData(
+                                        'free_wilaya_ids',
+                                        [...next].join(','),
+                                    );
+                                }}
+                            />
+                            {wilaya.label}
+                        </label>
+                    ))}
+                </div>
+                <InputError message={form.errors.free_wilaya_ids} />
+            </fieldset>
+            <div className="space-y-1.5">
+                <Label htmlFor="store_wilaya_id">
+                    {t('settings.store_origin_wilaya')}
+                </Label>
+                <select
+                    id="store_wilaya_id"
+                    className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                    value={form.data.store_wilaya_id}
+                    onChange={(event) =>
+                        form.setData(
+                            'store_wilaya_id',
+                            event.target.value === ''
+                                ? ''
+                                : Number(event.target.value),
+                        )
+                    }
+                >
+                    <option value="">{t('settings.not_configured')}</option>
+                    {initial.wilayas.map((wilaya) => (
+                        <option key={wilaya.id} value={wilaya.id}>
+                            {wilaya.label}
+                        </option>
+                    ))}
+                </select>
+                <InputError message={form.errors.store_wilaya_id} />
+            </div>
+            <Button type="submit" disabled={form.processing}>
+                {t('settings.save_shipping')}
+            </Button>
+        </form>
+    );
 }
 
 function GeneralTab({
@@ -70,6 +154,7 @@ function GeneralTab({
 }: {
     initial: NonNullable<Props['values']['general']>;
 }) {
+    const t = useT();
     const form = useForm({ group: 'general', ...initial });
     return (
         <form
@@ -168,6 +253,27 @@ function GeneralTab({
                     <InputError
                         message={form.errors.inventory_low_stock_threshold}
                     />
+                </div>
+                <div className="space-y-1.5 sm:max-w-xs">
+                    <Label htmlFor="default_locale">
+                        {t('settings.default_language')}
+                    </Label>
+                    <select
+                        id="default_locale"
+                        value={form.data.default_locale}
+                        onChange={(event) =>
+                            form.setData('default_locale', event.target.value)
+                        }
+                        className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                    >
+                        <option value="en">English</option>
+                        <option value="fr">Français</option>
+                        <option value="ar">العربية</option>
+                    </select>
+                    <p className="text-xs text-muted-foreground">
+                        {t('settings.default_language_help')}
+                    </p>
+                    <InputError message={form.errors.default_locale} />
                 </div>
             </div>
             <Button type="submit" disabled={form.processing}>
@@ -585,6 +691,7 @@ export default function AdminSettingsEdit({
     values,
     can_manage_payment_methods,
 }: Props) {
+    const t = useT();
     const switchGroup = (group: string) => {
         router.get(
             '/admin/settings',
@@ -626,7 +733,9 @@ export default function AdminSettingsEdit({
                                         : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                                 }`}
                             >
-                                {groupLabels[group] ?? group}
+                                {groupLabels[group]
+                                    ? t(groupLabels[group] as TranslationKey)
+                                    : group}
                             </button>
                         );
                     })}
@@ -664,7 +773,9 @@ export default function AdminSettingsEdit({
                             configured={values.zr_express.configured}
                         />
                     )}
-                    {active_group === 'shipping' && values.shipping && <ShippingTab initial={values.shipping} />}
+                    {active_group === 'shipping' && values.shipping && (
+                        <ShippingTab initial={values.shipping} />
+                    )}
                 </section>
             </main>
         </>

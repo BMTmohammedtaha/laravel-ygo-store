@@ -4,6 +4,7 @@ import LanguageFlag from '@/components/store/language-flag';
 import RarityBadge from '@/components/store/rarity-badge';
 import StorefrontLayout from '@/layouts/storefront-layout';
 import { formatAmount } from '@/lib/format';
+import { useT } from '@/lib/i18n';
 
 type Card = {
     name: string;
@@ -54,6 +55,7 @@ export default function CardShow({
     listings: Listing[];
     meta: { title: string; description: string };
 }) {
+    const t = useT();
     return (
         <StorefrontLayout>
             <Head title={meta.title}>
@@ -64,8 +66,8 @@ export default function CardShow({
             </Head>
             <main className="mx-auto max-w-7xl px-4 py-9 sm:px-6">
                 <p className="mb-6 text-sm text-muted-foreground">
-                    <Link href="/">Home</Link> /{' '}
-                    <Link href="/cards">Cards</Link> / {card.name}
+                    <Link href="/">{t('public.home')}</Link> /{' '}
+                    <Link href="/cards">{t('public.cards')}</Link> / {card.name}
                 </p>
                 <div className="grid gap-8 lg:grid-cols-[340px_minmax(0,1fr)]">
                     <div className="overflow-hidden rounded-3xl border bg-muted">
@@ -77,7 +79,7 @@ export default function CardShow({
                             />
                         ) : (
                             <div className="flex aspect-[3/4] items-center justify-center text-muted-foreground">
-                                No card image
+                                {t('card.image_unavailable')}
                             </div>
                         )}
                     </div>
@@ -90,14 +92,14 @@ export default function CardShow({
                         </h1>
                         <dl className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
                             {[
-                                ['Attribute', card.attribute],
-                                ['Monster type', card.monster_type],
+                                [t('product.attribute'), card.attribute],
+                                [t('catalog.monster_type'), card.monster_type],
                                 ['Level', card.level],
                                 ['Rank', card.rank],
-                                ['Link rating', card.link_rating],
+                                [t('card.link_rating'), card.link_rating],
                                 ['ATK', card.atk],
                                 ['DEF', card.def],
-                                ['Archetype', card.archetype],
+                                [t('catalog.archetype'), card.archetype],
                             ]
                                 .filter(
                                     ([, value]) =>
@@ -131,21 +133,31 @@ export default function CardShow({
                 </div>
                 <section className="mt-14">
                     <h2 className="text-2xl font-semibold">
-                        Available listings
+                        {t('card.available_listings')}
                     </h2>
                     {listings.length ? (
                         <div className="mt-4 overflow-x-auto rounded-2xl border">
                             <table className="w-full min-w-[700px] text-left text-sm">
                                 <thead className="bg-muted/60 text-xs tracking-wide text-muted-foreground uppercase">
                                     <tr>
-                                        <th className="p-4">Listing</th>
-                                        <th className="p-4">Printing</th>
-                                        <th className="p-4">Condition</th>
-                                        <th className="p-4">Availability</th>
-                                        <th className="p-4 text-right">
-                                            Price
+                                        <th className="p-4">
+                                            {t('card.listing')}
                                         </th>
-                                        <th className="p-4">Action</th>
+                                        <th className="p-4">
+                                            {t('public.printing')}
+                                        </th>
+                                        <th className="p-4">
+                                            {t('public.condition')}
+                                        </th>
+                                        <th className="p-4">
+                                            {t('public.availability')}
+                                        </th>
+                                        <th className="p-4 text-right">
+                                            {t('card.price')}
+                                        </th>
+                                        <th className="p-4">
+                                            {t('public.action')}
+                                        </th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -178,8 +190,13 @@ export default function CardShow({
                                             </td>
                                             <td className="p-4">
                                                 {listing.stock_quantity > 0
-                                                    ? `${listing.stock_quantity} in stock`
-                                                    : 'Out of stock'}
+                                                    ? t(
+                                                          'catalog.quantity_in_stock',
+                                                          {
+                                                              count: listing.stock_quantity,
+                                                          },
+                                                      )
+                                                    : t('catalog.out_of_stock')}
                                             </td>
                                             <td className="p-4 text-right font-semibold">
                                                 DA{' '}
@@ -200,13 +217,14 @@ export default function CardShow({
                         </div>
                     ) : (
                         <p className="mt-4 rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
-                            There are no active listings for this card right
-                            now.
+                            {t('card.no_listings')}
                         </p>
                     )}
                 </section>
                 <section className="mt-12">
-                    <h2 className="text-2xl font-semibold">Printings</h2>
+                    <h2 className="text-2xl font-semibold">
+                        {t('card.printings')}
+                    </h2>
                     {printings.length ? (
                         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                             {printings.map((printing, index) => (
@@ -215,7 +233,7 @@ export default function CardShow({
                                     className="rounded-xl border p-4"
                                 >
                                     <p className="font-medium">
-                                        {printing.set || 'Set'}{' '}
+                                        {printing.set || t('card.set')}{' '}
                                         <span className="text-muted-foreground">
                                             {printing.set_code}
                                         </span>
@@ -237,7 +255,7 @@ export default function CardShow({
                         </div>
                     ) : (
                         <p className="mt-3 text-sm text-muted-foreground">
-                            No printings have been recorded yet.
+                            {t('card.no_printings')}
                         </p>
                     )}
                 </section>

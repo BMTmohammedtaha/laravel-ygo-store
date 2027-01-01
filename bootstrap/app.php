@@ -5,6 +5,7 @@ use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SecurityHeaders;
+use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\SetTeamUrlDefaults;
 use App\Http\Middleware\ShareCart;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -33,6 +34,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
         $middleware->web(append: [
+            SetLocale::class,
             EnsureAccountIsActive::class,
             HandleAppearance::class,
             HandleInertiaRequests::class,
@@ -86,21 +88,21 @@ return Application::configure(basePath: dirname(__DIR__))
             }
 
             $messages = [
-                403 => 'You don\'t have permission to access this page.',
-                404 => 'The page you\'re looking for doesn\'t exist.',
-                419 => 'Your session has expired. Please refresh the page.',
-                429 => 'Too many requests. Please slow down.',
-                500 => 'Something went wrong on our side. Please try again later.',
-                503 => 'The service is temporarily unavailable. Please try again later.',
+                403 => __('errors.forbidden'),
+                404 => __('errors.not_found'),
+                419 => __('errors.expired'),
+                429 => __('errors.rate_limit'),
+                500 => __('errors.server'),
+                503 => __('errors.unavailable'),
             ];
 
             $titles = [
-                403 => 'Access Denied',
-                404 => 'Page Not Found',
-                419 => 'Page Expired',
-                429 => 'Too Many Requests',
-                500 => 'Server Error',
-                503 => 'Service Unavailable',
+                403 => __('errors.title_forbidden'),
+                404 => __('errors.title_not_found'),
+                419 => __('errors.title_expired'),
+                429 => __('errors.title_rate_limit'),
+                500 => __('errors.title_server'),
+                503 => __('errors.title_unavailable'),
             ];
 
             $message = $messages[$status] ?? $messages[500];
