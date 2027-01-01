@@ -28,10 +28,10 @@
   - `account/*` → `[StoreLayout, AccountLayout]`.
   - `storefront/*` → each page renders legacy `StorefrontLayout` itself (except `storefront/checkout`, mapped to `StoreLayout`).
 - Customer-visible starter links/pages:
-  - `resources/js/components/account/account-nav.tsx`: `Security` links to `/settings/security`.
-  - `resources/js/pages/account/profile.tsx`: “Manage two-factor authentication & passkeys” links to `/settings/security`.
-  - `resources/js/components/user-menu-content.tsx`: non-admin `Settings` links to `profile.edit()` (`/settings/profile`); admin branch uses `/admin/settings`.
-  - `resources/js/layouts/storefront-layout.tsx`: user name link points to `/settings/profile`.
+  - `resources/js/components/account/account-nav.tsx`: `Security` used to link to `/settings/security`.
+  - `resources/js/pages/account/profile.tsx`: “Manage two-factor authentication & passkeys” used to link to `/settings/security`.
+  - `resources/js/components/user-menu-content.tsx`: non-admin `Settings` used to link to `/settings/profile`; admin branch uses `/admin/settings`.
+  - `resources/js/layouts/storefront-layout.tsx`: user name link used to point to `/settings/profile`.
   - `resources/js/layouts/settings/layout.tsx`: starter sidebar includes Profile, Security, Teams, Appearance.
   - `resources/js/pages/settings/security.tsx` is the only UI containing password + two-factor + passkey management and renders under starter layout; `/settings/security` uses `RequirePassword` middleware.
   - `resources/js/pages/dashboard.tsx`, `welcome.tsx`, and `resources/js/pages/teams/*` are starter pages; Teams routes remain per O-02.
@@ -92,4 +92,7 @@
 
 ## Implementation status
 
-Not started. This phase document defines the plan and acceptance criteria only; no application code, route, or UI changes have been added yet.
+- `/account/security` now renders the existing security controls inside the account layout, with password updates using `/account/password`.
+- Customer account/storefront links target `/account/*`; legacy `/settings`, `/settings/profile`, `/settings/security`, and `/settings/appearance` GET requests redirect into the account panel.
+- The old React settings profile, security, and appearance pages were removed. Legacy profile and password write endpoints remain for compatibility, and Teams routes keep their existing shell.
+- Automated verification has not been run for this change.

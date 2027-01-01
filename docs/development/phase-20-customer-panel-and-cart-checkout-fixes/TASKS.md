@@ -15,9 +15,9 @@
 - [ ] Ensure intended URLs for allowed customer pages (including `/checkout`) survive login and stale/forbidden intended URLs are discarded.
 - [ ] Verify and fix unverified-email and inactive-account redirect behavior on customer routes; add/adjust middleware or response handling as needed.
 - [ ] Audit `/account` controllers/routes and add the missing `account/addresses/edit` page and address edit flow.
-- [ ] Add the account security route/page (`/account/security`) using account layout and existing security components/props.
-- [ ] Update customer links in account navigation, account profile, storefront layout, and user menu to account routes; keep admin links unchanged.
-- [ ] Redirect legacy customer starter settings GET pages to account equivalents without breaking required write endpoints/compatibility.
+- [x] Add the account security route/page (`/account/security`) using account layout and existing security components/props.
+- [x] Update customer links in account navigation, account profile, storefront layout, and user menu to account routes; keep admin links unchanged.
+- [x] Redirect legacy customer starter settings GET pages to account equivalents without breaking required write endpoints/compatibility.
 - [ ] Verify no customer-facing storefront/account page links to starter dashboard/Teams/settings layouts; preserve Teams functionality per O-02.
 - [ ] Normalize account page wrappers/nav active states where needed for consistency inside the account layout.
 - [ ] Update/add tests for cart CTA, redirect safety, access/verification, address edit, account security, and link/layout targets.

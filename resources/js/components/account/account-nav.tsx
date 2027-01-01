@@ -59,10 +59,10 @@ export default function AccountNav({ items }: { items?: AccountNavItem[] }) {
                     </Link>
                 ))}
                 <Link
-                    href="/settings/security"
-                    className={linkClass('/settings/security')}
+                    href="/account/security"
+                    className={linkClass('/account/security')}
                     aria-current={
-                        isActive('/settings/security') ? 'page' : undefined
+                        isActive('/account/security') ? 'page' : undefined
                     }
                 >
                     <ShieldCheck className="size-4" aria-hidden="true" />

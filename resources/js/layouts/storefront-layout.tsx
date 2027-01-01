@@ -176,7 +176,7 @@ export default function StorefrontLayout({
                         {auth.user ? (
                             <>
                                 <Link
-                                    href="/settings/profile"
+                                    href="/account/profile"
                                     className="hover:underline"
                                 >
                                     {auth.user.name}

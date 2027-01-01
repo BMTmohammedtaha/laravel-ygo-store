@@ -66,7 +66,7 @@ class AuthenticationTest extends TestCase
     public function test_login_preserves_the_intended_destination(): void
     {
         $user = User::factory()->create();
-        $destination = route('profile.edit');
+        $destination = route('account.profile.edit');
 
         $this->get($destination)->assertRedirect(route('login'));
 

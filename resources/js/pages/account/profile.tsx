@@ -216,7 +216,7 @@ export default function Profile({
 
                     <div className="mt-4">
                         <Link
-                            href="/settings/security"
+                            href="/account/security"
                             className="text-sm text-primary hover:underline"
                         >
                             Manage two-factor authentication & passkeys

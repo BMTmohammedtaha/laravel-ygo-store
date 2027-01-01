@@ -12,7 +12,7 @@
 - As a verified customer, visit `/account`, orders, addresses (list, add, edit, update, delete), profile, password, wishlist, and order tracking pages: confirm all load under the store and account panel chrome with no 403/404 and no starter sidebar/header.
 - Log in as a customer and inspect all customer-facing links (storefront header user name, store header user menu, account navigation, account profile): confirm Profile/Settings/Security links open `/account/*` pages using the customer panel UI.
 - Open `/account/security`: confirm password, two-factor, and passkey controls render inside the account layout and work (including password-confirmation redirect when enabled).
-- Directly request legacy `/settings`, `/settings/profile`, `/settings/security`, and `/settings/appearance` as a customer: confirm they redirect to customer account destinations and never render the starter SettingsLayout UI.
+- Directly request legacy `/settings`, `/settings/profile`, `/settings/security`, and `/settings/appearance` as a customer: confirm they redirect to customer account destinations and never render the starter SettingsLayout UI. Automated redirect coverage was added for all four URLs.
 - Confirm Teams routes/settings/admin account remain functional per compatibility requirements and are not linked from customer storefront/account navigation.
 - Check desktop and mobile layouts for the cart summary CTA, account security page, and address edit page for overflow, spacing, focus states, and readable disabled-state messaging.
 

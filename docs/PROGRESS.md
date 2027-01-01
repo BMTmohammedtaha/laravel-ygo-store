@@ -4,6 +4,8 @@
 > Current phase: **Phase 19 — multilingual UI is in progress.** Locale selection/persistence and the public storefront/cart/checkout translation slice are implemented in English, French, and Arabic; admin/account page coverage and RTL review remain.
 > Earlier phases retain their remaining manual/acceptance follow-ups.
 
+- 2027-01-01 — On `refactor/account-customer-routes`, customer profile and security screens were consolidated under `/account/*`; legacy starter settings GET routes now redirect into the customer account panel, customer links were updated, and the old React settings pages were removed. Teams routes remain available. Verification has not been run.
+
 ## 1. Status Snapshot
 
 | Item | Value |

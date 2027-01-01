@@ -16,9 +16,18 @@ class ProfileUpdateTest extends TestCase
 
         $response = $this
             ->actingAs($user)
-            ->get(route('profile.edit'));
+            ->get(route('account.profile.edit'));
 
         $response->assertOk();
+    }
+
+    public function test_legacy_customer_settings_pages_redirect_to_account(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->get('/settings')->assertRedirect('/account/profile');
+        $this->get('/settings/profile')->assertRedirect('/account/profile');
+        $this->get('/settings/appearance')->assertRedirect('/account/profile');
     }
 
     public function test_profile_information_can_be_updated()
@@ -34,7 +43,7 @@ class ProfileUpdateTest extends TestCase
 
         $response
             ->assertSessionHasNoErrors()
-            ->assertRedirect(route('profile.edit'));
+            ->assertRedirect(route('account.profile.edit'));
 
         $user->refresh();
 
@@ -75,7 +84,7 @@ class ProfileUpdateTest extends TestCase
 
         $response = $this
             ->actingAs($user)
-            ->from(route('profile.edit'))
+            ->from(route('account.profile.edit'))
             ->patch(route('profile.update'), [
                 'name' => 'Test User',
                 'email' => 'Taken@Example.com',
@@ -83,7 +92,7 @@ class ProfileUpdateTest extends TestCase
 
         $response
             ->assertSessionHasErrors('email')
-            ->assertRedirect(route('profile.edit'));
+            ->assertRedirect(route('account.profile.edit'));
     }
 
     public function test_email_verification_status_is_unchanged_when_the_email_address_is_unchanged()
@@ -99,7 +108,7 @@ class ProfileUpdateTest extends TestCase
 
         $response
             ->assertSessionHasNoErrors()
-            ->assertRedirect(route('profile.edit'));
+            ->assertRedirect(route('account.profile.edit'));
 
         $this->assertNotNull($user->refresh()->email_verified_at);
     }
@@ -128,14 +137,14 @@ class ProfileUpdateTest extends TestCase
 
         $response = $this
             ->actingAs($user)
-            ->from(route('profile.edit'))
+            ->from(route('account.profile.edit'))
             ->delete(route('profile.destroy'), [
                 'password' => 'wrong-password',
             ]);
 
         $response
             ->assertSessionHasErrors('password')
-            ->assertRedirect(route('profile.edit'));
+            ->assertRedirect(route('account.profile.edit'));
 
         $this->assertNotNull($user->fresh());
     }

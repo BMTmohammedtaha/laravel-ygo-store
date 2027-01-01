@@ -9,8 +9,8 @@ class WellKnownPasskeyEndpointsController
     public function __invoke(): JsonResponse
     {
         return response()->json([
-            'enroll' => route('security.edit'),
-            'manage' => route('security.edit'),
+            'enroll' => route('account.security.edit'),
+            'manage' => route('account.security.edit'),
         ]);
     }
 }
