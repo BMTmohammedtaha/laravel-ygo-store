@@ -31,6 +31,7 @@ class StoreSettingService
             'store.phone' => ['value' => '', 'type' => self::TYPE_STRING, 'group' => 'general'],
             'store.address' => ['value' => '', 'type' => self::TYPE_STRING, 'group' => 'general'],
             'store.contact_recipient' => ['value' => $storeEmail, 'type' => self::TYPE_STRING, 'group' => 'general'],
+            'store.default_locale' => ['value' => 'en', 'type' => self::TYPE_STRING, 'group' => 'general'],
             'currency.code' => ['value' => 'DZD', 'type' => self::TYPE_STRING, 'group' => 'currency'],
             'currency.symbol' => ['value' => 'DA', 'type' => self::TYPE_STRING, 'group' => 'currency'],
             'currency.locale' => ['value' => 'fr_DZ', 'type' => self::TYPE_STRING, 'group' => 'currency'],

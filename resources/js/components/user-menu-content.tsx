@@ -10,6 +10,7 @@ import { UserInfo } from '@/components/user-info';
 import { useMobileNavigation } from '@/hooks/use-mobile-navigation';
 import { logout } from '@/routes';
 import { edit } from '@/routes/profile';
+import { useT } from '@/lib/i18n';
 import type { User } from '@/types';
 
 type Props = {
@@ -18,6 +19,7 @@ type Props = {
 };
 
 export function UserMenuContent({ user, admin = false }: Props) {
+    const t = useT();
     const cleanup = useMobileNavigation();
 
     const handleLogout = () => {
@@ -41,8 +43,8 @@ export function UserMenuContent({ user, admin = false }: Props) {
                         prefetch
                         onClick={cleanup}
                     >
-                        <Settings className="mr-2" />
-                        {admin ? 'Admin account' : 'My Account'}
+                        <Settings className="me-2" />
+                        {admin ? t('nav.admin_account') : t('account.title')}
                     </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
@@ -52,8 +54,10 @@ export function UserMenuContent({ user, admin = false }: Props) {
                         prefetch
                         onClick={cleanup}
                     >
-                        <Settings className="mr-2" />
-                        {admin ? 'Store settings' : 'Settings'}
+                        <Settings className="me-2" />
+                        {admin
+                            ? t('nav.store_settings')
+                            : t('account.settings')}
                     </Link>
                 </DropdownMenuItem>
             </DropdownMenuGroup>
@@ -66,8 +70,8 @@ export function UserMenuContent({ user, admin = false }: Props) {
                     onClick={handleLogout}
                     data-test="logout-button"
                 >
-                    <LogOut className="mr-2" />
-                    Log out
+                    <LogOut className="me-2" />
+                    {t('nav.sign_out')}
                 </Link>
             </DropdownMenuItem>
         </>

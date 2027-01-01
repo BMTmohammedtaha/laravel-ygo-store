@@ -24,6 +24,7 @@ import {
     type LucideIcon,
 } from 'lucide-react';
 import AppLogoIcon from '@/components/app-logo-icon';
+import LanguageSwitcher from '@/components/language-switcher';
 import { StoreBreadcrumbs } from '@/components/store/breadcrumbs';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import {
@@ -49,7 +50,7 @@ import {
 import { UserMenuContent } from '@/components/user-menu-content';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { useInitials } from '@/hooks/use-initials';
-import { toUrl } from '@/lib/utils';
+import { cn, toUrl } from '@/lib/utils';
 import { login } from '@/routes';
 import { dashboard } from '@/routes/admin';
 import type { AdminNavGroup, BreadcrumbItem } from '@/types';
@@ -89,14 +90,15 @@ export default function AdminLayout({
     children,
     navGroups,
 }: AdminLayoutProps) {
-    const { auth, store, sidebarOpen, adminNav } = usePage().props;
+    const { auth, store, sidebarOpen, adminNav, direction } = usePage().props;
     const visibleNavGroups = navGroups ?? adminNav ?? [];
+    const side = direction === 'rtl' ? 'right' : 'left';
     const { isCurrentUrl, isCurrentOrParentUrl } = useCurrentUrl();
     const getInitials = useInitials();
 
     return (
         <SidebarProvider defaultOpen={sidebarOpen}>
-            <Sidebar collapsible="icon" variant="inset">
+            <Sidebar collapsible="icon" variant="inset" side={side}>
                 <SidebarHeader>
                     <SidebarMenu>
                         <SidebarMenuItem>
@@ -201,16 +203,33 @@ export default function AdminLayout({
                 </SidebarFooter>
             </Sidebar>
 
-            <SidebarInset>
+            <SidebarInset
+                className={cn(
+                    'relative flex min-h-svh max-w-full flex-1 flex-col bg-background',
+                    'peer-data-[variant=inset]:min-h-[calc(100svh-(--spacing(4)))] md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:rounded-xl md:peer-data-[variant=inset]:shadow-sm',
+                    direction === 'rtl'
+                        ? 'md:peer-data-[variant=inset]:mr-0 md:peer-data-[variant=inset]:peer-data-[state=collapsed]:mr-0'
+                        : 'md:peer-data-[variant=inset]:ml-0 md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ml-0',
+                )}
+            >
                 <header className="flex h-16 shrink-0 items-center gap-2 border-b border-border px-4">
-                    <SidebarTrigger className="-ml-1" />
-                    <Separator orientation="vertical" className="mr-1 h-4" />
+                    <SidebarTrigger
+                        className={direction === 'rtl' ? '-mr-1' : '-ml-1'}
+                    />
+                    <Separator
+                        orientation="vertical"
+                        className={direction === 'rtl' ? 'ml-1' : 'mr-1'}
+                        h-4
+                    />
                     <StoreBreadcrumbs
                         items={breadcrumbs.map((item) => ({
                             title: item.title,
                             href: toUrl(item.href),
                         }))}
                     />
+                    <div className="ms-auto">
+                        <LanguageSwitcher compact />
+                    </div>
                 </header>
 
                 <div className="flex flex-1 flex-col p-4 md:p-6">

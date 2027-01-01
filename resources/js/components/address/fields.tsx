@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
+import { usePage } from '@inertiajs/react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useT } from '@/lib/i18n';
+import type { TranslationKey } from '@/i18n/catalogs';
 
 export type AddressForm = {
     first_name: string;
@@ -26,6 +29,7 @@ type WilayaOption = {
     id: number;
     code: string;
     name_fr: string;
+    name_ar: string | null;
 };
 
 type BaladiyaOption = {
@@ -70,6 +74,8 @@ export function AddressFields({
     showSave = false,
     showDefaults = false,
 }: AddressFieldsProps) {
+    const t = useT();
+    const locale = (usePage().props as { locale?: string }).locale ?? 'en';
     const [wilayas, setWilayas] = useState<WilayaOption[]>([]);
     const [baladiyas, setBaladiyas] = useState<BaladiyaOption[]>([]);
     const [loadingBaladiyas, setLoadingBaladiyas] = useState(false);
@@ -111,15 +117,15 @@ export function AddressFields({
     const fieldId = (key: keyof AddressForm) =>
         prefix ? `${prefix}[${key}]` : key;
 
-    const textFields: [keyof AddressForm, string, boolean][] = [
-        ['first_name', 'First name', true],
-        ['last_name', 'Last name', true],
-        ['company', 'Company', false],
-        ['phone', 'Phone', false],
-        ['line_1', 'Address line 1', true],
-        ['line_2', 'Address line 2', false],
-        ['postal_code', 'Postal code', true],
-        ['country', 'Country code (2 letters)', true],
+    const textFields: [keyof AddressForm, TranslationKey, boolean][] = [
+        ['first_name', 'checkout.first_name', true],
+        ['last_name', 'checkout.last_name', true],
+        ['company', 'checkout.company', false],
+        ['phone', 'checkout.phone', false],
+        ['line_1', 'checkout.address_line_1', true],
+        ['line_2', 'checkout.address_line_2', false],
+        ['postal_code', 'checkout.postal_code', true],
+        ['country', 'checkout.country_code_format', true],
     ];
 
     return (
@@ -130,7 +136,7 @@ export function AddressFields({
                     className={key === 'line_1' ? 'sm:col-span-2' : ''}
                 >
                     <Label htmlFor={fieldId(key)}>
-                        {label}
+                        {t(label)}
                         {required && (
                             <span className="ml-0.5 text-destructive">*</span>
                         )}
@@ -160,7 +166,9 @@ export function AddressFields({
             {value.country === 'DZ' ? (
                 <>
                     <div>
-                        <Label htmlFor={fieldId('wilaya_code')}>Wilaya *</Label>
+                        <Label htmlFor={fieldId('wilaya_code')}>
+                            {t('checkout.wilaya')} *
+                        </Label>
                         <select
                             id={fieldId('wilaya_code')}
                             value={value.wilaya_code}
@@ -173,17 +181,22 @@ export function AddressFields({
                             }
                             className="mt-1 h-9 w-full rounded-md border bg-background px-3 text-sm"
                         >
-                            <option value="">Select wilaya</option>
+                            <option value="">
+                                {t('checkout.select_wilaya')}
+                            </option>
                             {wilayas.map((wilaya) => (
                                 <option key={wilaya.code} value={wilaya.code}>
-                                    {wilaya.code} — {wilaya.name_fr}
+                                    {wilaya.code} —{' '}
+                                    {locale === 'ar'
+                                        ? wilaya.name_ar || wilaya.name_fr
+                                        : wilaya.name_fr}
                                 </option>
                             ))}
                         </select>
                     </div>
                     <div>
                         <Label htmlFor={fieldId('baladiya_id')}>
-                            Baladiya / commune *
+                            {t('checkout.baladiya')} *
                         </Label>
                         <select
                             id={fieldId('baladiya_id')}
@@ -199,15 +212,14 @@ export function AddressFields({
                         >
                             <option value="">
                                 {loadingBaladiyas
-                                    ? 'Loading…'
-                                    : 'Select baladiya'}
+                                    ? t('checkout.loading')
+                                    : t('checkout.select_baladiya')}
                             </option>
                             {baladiyas.map((baladiya) => (
                                 <option key={baladiya.id} value={baladiya.id}>
-                                    {baladiya.name_fr}
-                                    {baladiya.name_ar
-                                        ? ` — ${baladiya.name_ar}`
-                                        : ''}
+                                    {locale === 'ar'
+                                        ? baladiya.name_ar || baladiya.name_fr
+                                        : baladiya.name_fr}
                                 </option>
                             ))}
                         </select>
@@ -221,7 +233,9 @@ export function AddressFields({
             ) : (
                 <>
                     <div>
-                        <Label htmlFor={fieldId('city')}>City *</Label>
+                        <Label htmlFor={fieldId('city')}>
+                            {t('checkout.city')} *
+                        </Label>
                         <Input
                             id={fieldId('city')}
                             value={value.city}
@@ -238,7 +252,7 @@ export function AddressFields({
                     </div>
                     <div>
                         <Label htmlFor={fieldId('state')}>
-                            State / prefecture
+                            {t('checkout.state_prefecture')}
                         </Label>
                         <Input
                             id={fieldId('state')}
@@ -261,7 +275,7 @@ export function AddressFields({
                                 set('save_address', event.target.checked)
                             }
                         />
-                        Save this address to my address book
+                        {t('checkout.save_address_book')}
                     </label>
                     {errors[`${prefix}.save_address`] && (
                         <p className="mt-1 text-xs text-destructive">
@@ -279,7 +293,7 @@ export function AddressFields({
                                 set('is_default_shipping', checked === true)
                             }
                         />
-                        Default shipping address
+                        {t('checkout.default_shipping')}
                     </label>
                     <label className="flex items-center gap-2 text-sm">
                         <Checkbox
@@ -288,7 +302,7 @@ export function AddressFields({
                                 set('is_default_billing', checked === true)
                             }
                         />
-                        Default billing address
+                        {t('checkout.default_billing')}
                     </label>
                 </div>
             )}

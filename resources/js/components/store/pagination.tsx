@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { PaginationLink } from '@/types';
+import { useT } from '@/lib/i18n';
 
 export type PaginationPaginator = {
     links: PaginationLink[];
@@ -26,27 +27,39 @@ function isEllipsis(label: string): boolean {
 }
 
 export function Pagination({ paginator, className }: PaginationProps) {
+    const t = useT();
     if (paginator.last_page <= 1) {
         return null;
     }
 
     return (
         <nav
-            aria-label="Pagination"
+            aria-label={t('common.pagination')}
             className={cn('flex flex-col items-center gap-2 py-4', className)}
         >
             <p className="text-xs text-muted-foreground">
                 {paginator.total > 0 &&
                 paginator.from !== null &&
                 paginator.to !== null
-                    ? `Showing ${paginator.from}–${paginator.to} of ${paginator.total}`
-                    : `Page ${paginator.current_page} of ${paginator.last_page}`}
+                    ? t('common.showing_range', {
+                          from: paginator.from,
+                          to: paginator.to,
+                          total: paginator.total,
+                      })
+                    : t('common.page_of', {
+                          page: paginator.current_page,
+                          total: paginator.last_page,
+                      })}
             </p>
             <ul className="flex flex-wrap items-center justify-center gap-1">
                 {paginator.links.map((link, index) => {
                     const isFirst = index === 0;
                     const isLast = index === paginator.links.length - 1;
-                    const label = cleanLabel(link.label);
+                    const label = isFirst
+                        ? t('common.previous')
+                        : isLast
+                          ? t('common.next')
+                          : cleanLabel(link.label);
                     const ellipsis = isEllipsis(link.label);
 
                     if (ellipsis) {
@@ -68,6 +81,7 @@ export function Pagination({ paginator, className }: PaginationProps) {
                                 <span
                                     className="flex h-9 w-9 items-center justify-center rounded-md border border-border text-muted-foreground opacity-50"
                                     aria-disabled="true"
+                                    aria-label={label}
                                 >
                                     {isFirst ? (
                                         <ChevronLeft className="size-4" />
@@ -104,14 +118,14 @@ export function Pagination({ paginator, className }: PaginationProps) {
                                 >
                                     {isFirst && (
                                         <>
-                                            <ChevronLeft className="mr-1 size-4" />
+                                            <ChevronLeft className="me-1 size-4" />
                                             {label}
                                         </>
                                     )}
                                     {isLast && (
                                         <>
                                             {label}
-                                            <ChevronRight className="ml-1 size-4" />
+                                            <ChevronRight className="ms-1 size-4" />
                                         </>
                                     )}
                                     {!isFirst && !isLast && label}

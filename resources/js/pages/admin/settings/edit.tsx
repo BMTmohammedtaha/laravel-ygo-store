@@ -4,6 +4,8 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useT } from '@/lib/i18n';
+import type { TranslationKey } from '@/i18n/catalogs';
 
 type Props = {
     allowed_groups: string[];
@@ -16,6 +18,7 @@ type Props = {
             store_address: string;
             store_contact_recipient: string;
             inventory_low_stock_threshold: number;
+            default_locale: string;
         };
         currency?: {
             currency_code: string;
@@ -44,13 +47,13 @@ type Props = {
 };
 
 const groupLabels: Record<string, string> = {
-    general: 'General',
-    currency: 'Currency',
-    tax: 'Tax',
-    checkout: 'Checkout & orders',
-    notifications: 'Notifications',
-    payments: 'Payment instructions',
-    zr_express: 'ZR Express API',
+    general: 'settings.general',
+    currency: 'settings.currency',
+    tax: 'settings.tax',
+    checkout: 'settings.checkout',
+    notifications: 'settings.notifications',
+    payments: 'settings.payments',
+    zr_express: 'settings.zr_express',
 };
 
 function GeneralTab({
@@ -58,6 +61,7 @@ function GeneralTab({
 }: {
     initial: NonNullable<Props['values']['general']>;
 }) {
+    const t = useT();
     const form = useForm({ group: 'general', ...initial });
     return (
         <form
@@ -156,6 +160,27 @@ function GeneralTab({
                     <InputError
                         message={form.errors.inventory_low_stock_threshold}
                     />
+                </div>
+                <div className="space-y-1.5 sm:max-w-xs">
+                    <Label htmlFor="default_locale">
+                        {t('settings.default_language')}
+                    </Label>
+                    <select
+                        id="default_locale"
+                        value={form.data.default_locale}
+                        onChange={(event) =>
+                            form.setData('default_locale', event.target.value)
+                        }
+                        className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                    >
+                        <option value="en">English</option>
+                        <option value="fr">Français</option>
+                        <option value="ar">العربية</option>
+                    </select>
+                    <p className="text-xs text-muted-foreground">
+                        {t('settings.default_language_help')}
+                    </p>
+                    <InputError message={form.errors.default_locale} />
                 </div>
             </div>
             <Button type="submit" disabled={form.processing}>
@@ -573,6 +598,7 @@ export default function AdminSettingsEdit({
     values,
     can_manage_payment_methods,
 }: Props) {
+    const t = useT();
     const switchGroup = (group: string) => {
         router.get(
             '/admin/settings',
@@ -614,7 +640,9 @@ export default function AdminSettingsEdit({
                                         : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                                 }`}
                             >
-                                {groupLabels[group] ?? group}
+                                {groupLabels[group]
+                                    ? t(groupLabels[group] as TranslationKey)
+                                    : group}
                             </button>
                         );
                     })}

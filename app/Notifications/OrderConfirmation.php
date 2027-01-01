@@ -16,6 +16,7 @@ class OrderConfirmation extends Notification implements ShouldQueue
     public function __construct(public Order $order)
     {
         $this->afterCommit();
+        $this->locale($order->user?->locale ?? app()->getLocale());
     }
 
     /** @return array<int, string> */
@@ -28,18 +29,18 @@ class OrderConfirmation extends Notification implements ShouldQueue
     {
         $order = $this->order->loadMissing(['items', 'addresses']);
         $message = (new MailMessage)
-            ->subject('Order confirmation '.$order->order_number)
-            ->line('Thank you for your order '.$order->order_number.'.')
-            ->line('Order total: '.Money::format($order->grand_total_cents, $order->currency));
+            ->subject(__('emails.order_confirmation_subject', ['number' => $order->order_number]))
+            ->line(__('emails.order_thank_you', ['number' => $order->order_number]))
+            ->line(__('emails.order_total', ['total' => Money::format($order->grand_total_cents, $order->currency)]));
 
         foreach ($order->items as $item) {
-            $message->line($item->quantity.' × '.$item->product_name.' — '.Money::format($item->line_total_cents, $order->currency));
+            $message->line(__('emails.order_item', ['quantity' => $item->quantity, 'name' => $item->product_name, 'total' => Money::format($item->line_total_cents, $order->currency)]));
         }
 
         $shipping = $order->addresses->first(fn ($address): bool => $address->type->value === 'shipping');
 
         if ($shipping !== null) {
-            $message->line('Shipping to: '.implode(', ', array_filter([
+            $message->line(__('emails.shipping_to', ['address' => implode(', ', array_filter([
                 $shipping->first_name.' '.$shipping->last_name,
                 $shipping->line_1,
                 $shipping->line_2,
@@ -47,13 +48,13 @@ class OrderConfirmation extends Notification implements ShouldQueue
                 $shipping->state,
                 $shipping->postal_code,
                 $shipping->country,
-            ])));
+            ]))]));
         }
 
         $payment = $order->payments()->latest('id')->first();
 
         if ($payment !== null) {
-            $message->line('Payment method: '.$payment->gateway);
+            $message->line(__('emails.payment_method', ['method' => $payment->gateway]));
         }
 
         return $message;

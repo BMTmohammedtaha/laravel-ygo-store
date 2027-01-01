@@ -1,5 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import AppLogoIcon from '@/components/app-logo-icon';
+import LanguageSwitcher from '@/components/language-switcher';
+import { translateRaw } from '@/lib/i18n';
 import { home } from '@/routes';
 import type { AuthLayoutProps } from '@/types';
 
@@ -9,9 +11,13 @@ export default function AuthSimpleLayout({
     description,
 }: AuthLayoutProps) {
     const { store } = usePage().props;
+    const locale = (usePage().props as { locale?: string }).locale ?? 'en';
 
     return (
-        <div className="flex min-h-svh flex-col items-center justify-center gap-6 bg-background p-6 md:p-10">
+        <div className="relative flex min-h-svh flex-col items-center justify-center gap-6 bg-background p-6 md:p-10">
+            <div className="absolute end-4 top-4">
+                <LanguageSwitcher />
+            </div>
             <div className="w-full max-w-sm">
                 <div className="flex flex-col gap-8">
                     <div className="flex flex-col items-center gap-4">
@@ -28,9 +34,11 @@ export default function AuthSimpleLayout({
                         </Link>
 
                         <div className="space-y-2 text-center">
-                            <h1 className="text-xl font-medium">{title}</h1>
+                            <h1 className="text-xl font-medium">
+                                {translateRaw(title ?? '', locale)}
+                            </h1>
                             <p className="text-center text-sm text-muted-foreground">
-                                {description}
+                                {translateRaw(description ?? '', locale)}
                             </p>
                         </div>
                     </div>

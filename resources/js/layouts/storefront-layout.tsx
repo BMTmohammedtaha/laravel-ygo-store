@@ -1,7 +1,9 @@
 import { Link, usePage } from '@inertiajs/react';
 import { ShoppingCart } from 'lucide-react';
 import { FormEvent, ReactNode, useEffect, useRef, useState } from 'react';
+import LanguageSwitcher from '@/components/language-switcher';
 import { useCart } from '@/hooks/use-cart';
+import { useT } from '@/lib/i18n';
 
 type Suggestion = { type: string; name: string; subtitle: string; url: string };
 
@@ -18,6 +20,7 @@ export default function StorefrontLayout({
         store: { name?: string };
     };
     const { count: cartCount } = useCart();
+    const t = useT();
     const [query, setQuery] = useState('');
     const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
     const [open, setOpen] = useState(false);
@@ -56,14 +59,14 @@ export default function StorefrontLayout({
             <header className="sticky top-0 z-30 border-b bg-background/95 backdrop-blur">
                 <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-4 px-4 py-3 sm:px-6">
                     <Link href="/" className="text-lg font-bold tracking-tight">
-                        {store?.name || 'Card Store'}
+                        {store?.name || t('store.default_name')}
                     </Link>
                     <form
                         onSubmit={submit}
-                        className="relative order-3 w-full sm:order-none sm:ml-auto sm:max-w-md"
+                        className="relative order-3 w-full sm:order-none sm:ms-auto sm:max-w-md"
                     >
                         <label htmlFor="store-search" className="sr-only">
-                            Search cards and products
+                            {t('nav.search')}
                         </label>
                         <input
                             id="store-search"
@@ -110,7 +113,7 @@ export default function StorefrontLayout({
                             aria-expanded={open && suggestions.length > 0}
                             aria-controls="store-search-suggestions"
                             aria-autocomplete="list"
-                            placeholder="Search cards, sets, products…"
+                            placeholder={t('nav.search_placeholder')}
                             className="w-full rounded-full border bg-muted/40 px-4 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
                         />
                         {open && suggestions.length > 0 && (
@@ -133,7 +136,14 @@ export default function StorefrontLayout({
                                                 {item.name}
                                             </span>
                                             <span className="text-xs text-muted-foreground">
-                                                {item.type} · {item.subtitle}
+                                                {item.type.toLowerCase() ===
+                                                'card'
+                                                    ? t('public.cards')
+                                                    : item.type.toLowerCase() ===
+                                                        'product'
+                                                      ? t('public.products')
+                                                      : item.type}{' '}
+                                                · {item.subtitle}
                                             </span>
                                         </Link>
                                     </li>
@@ -141,10 +151,13 @@ export default function StorefrontLayout({
                             </ul>
                         )}
                     </form>
-                    <div className="ml-auto flex items-center gap-3 text-sm sm:ml-0">
+                    <div className="ms-auto flex items-center gap-3 text-sm sm:ms-0">
+                        <LanguageSwitcher compact />
                         <Link
                             href="/cart"
-                            aria-label={`Cart, ${cartCount} ${cartCount === 1 ? 'item' : 'items'}`}
+                            aria-label={t('cart.header_label', {
+                                count: cartCount,
+                            })}
                             className="relative inline-flex size-9 items-center justify-center rounded-md hover:bg-accent"
                         >
                             <ShoppingCart
@@ -173,53 +186,53 @@ export default function StorefrontLayout({
                                         href="/admin"
                                         className="hidden hover:underline sm:inline-flex"
                                     >
-                                        Admin
+                                        {t('nav.admin')}
                                     </Link>
                                 )}
                             </>
                         ) : (
                             <>
                                 <Link href="/login" className="hover:underline">
-                                    Log in
+                                    {t('nav.sign_in')}
                                 </Link>
                                 <Link
                                     href="/register"
                                     className="hidden rounded-full bg-primary px-4 py-2 text-primary-foreground sm:inline-flex"
                                 >
-                                    Create account
+                                    {t('common.create')}
                                 </Link>
                             </>
                         )}
                     </div>
                     <button
-                        className="ml-auto rounded-md border px-3 py-2 text-sm sm:hidden"
+                        className="ms-auto rounded-md border px-3 py-2 text-sm sm:hidden"
                         aria-expanded={menuOpen}
                         aria-controls="store-nav"
                         onClick={() => setMenuOpen((value) => !value)}
                     >
-                        Menu
+                        {t('nav.open_navigation')}
                     </button>
                 </div>
                 <nav
                     id="store-nav"
                     className={`${menuOpen ? 'block' : 'hidden'} border-t sm:block`}
-                    aria-label="Main navigation"
+                    aria-label={t('nav.main_navigation')}
                 >
                     <div className="mx-auto flex max-w-7xl flex-wrap gap-x-6 gap-y-2 px-4 py-3 text-sm sm:px-6">
                         {[
-                            ['Shop all', '/products'],
-                            ['Singles', '/singles'],
-                            ['Decks', '/decks'],
-                            ['Product sets', '/sets'],
-                            ['Sealed', '/sealed'],
-                            ['Lots', '/lots'],
-                            ['Playmats', '/playmats'],
-                            ['Sleeves', '/sleeves'],
-                            ['Accessories', '/accessories'],
-                            ['Cards', '/cards'],
-                            ['Card sets', '/card-sets'],
-                            ['Advanced search', '/advanced-search'],
-                            ['Contact', '/contact'],
+                            [t('nav.shop'), '/products'],
+                            [t('nav.singles'), '/singles'],
+                            [t('nav.decks'), '/decks'],
+                            [t('nav.product_sets'), '/sets'],
+                            [t('nav.sealed'), '/sealed'],
+                            [t('nav.lots'), '/lots'],
+                            [t('nav.playmats'), '/playmats'],
+                            [t('nav.sleeves'), '/sleeves'],
+                            [t('nav.accessories'), '/accessories'],
+                            [t('nav.cards'), '/cards'],
+                            [t('nav.card_sets'), '/card-sets'],
+                            [t('nav.advanced_search'), '/advanced-search'],
+                            [t('nav.contact'), '/contact'],
                         ].map(([label, href]) => (
                             <Link
                                 key={href}
@@ -237,40 +250,52 @@ export default function StorefrontLayout({
                 <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 text-sm sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
                     <div>
                         <Link href="/" className="font-semibold">
-                            {store?.name || 'Card Store'}
+                            {store?.name || t('store.default_name')}
                         </Link>
                         <p className="mt-2 max-w-xs text-muted-foreground">
-                            Cards and supplies for your next duel.
+                            {t('footer.store_description')}
                         </p>
                     </div>
                     <div>
-                        <p className="font-medium">Shop</p>
+                        <p className="font-medium">{t('nav.shop')}</p>
                         <div className="mt-3 grid gap-2 text-muted-foreground">
-                            <Link href="/singles">Singles</Link>
-                            <Link href="/sealed">Sealed products</Link>
-                            <Link href="/card-sets">Card sets</Link>
+                            <Link href="/singles">{t('nav.singles')}</Link>
+                            <Link href="/sealed">
+                                {t('footer.sealed_products')}
+                            </Link>
+                            <Link href="/card-sets">{t('nav.card_sets')}</Link>
                         </div>
                     </div>
                     <div>
-                        <p className="font-medium">Information</p>
+                        <p className="font-medium">{t('nav.information')}</p>
                         <div className="mt-3 grid gap-2 text-muted-foreground">
-                            <Link href="/about">About</Link>
-                            <Link href="/faq">FAQ</Link>
-                            <Link href="/contact">Contact</Link>
+                            <Link href="/about">{t('footer.about')}</Link>
+                            <Link href="/faq">{t('footer.faq')}</Link>
+                            <Link href="/contact">{t('footer.contact')}</Link>
                         </div>
                     </div>
                     <div>
-                        <p className="font-medium">Policies</p>
+                        <p className="font-medium">{t('nav.policies')}</p>
                         <div className="mt-3 grid gap-2 text-muted-foreground">
-                            <Link href="/shipping-policy">Shipping</Link>
-                            <Link href="/return-policy">Returns</Link>
-                            <Link href="/privacy-policy">Privacy</Link>
-                            <Link href="/terms">Terms</Link>
+                            <Link href="/shipping-policy">
+                                {t('footer.shipping')}
+                            </Link>
+                            <Link href="/return-policy">
+                                {t('footer.returns')}
+                            </Link>
+                            <Link href="/privacy-policy">
+                                {t('footer.privacy')}
+                            </Link>
+                            <Link href="/terms">{t('footer.terms')}</Link>
                         </div>
                     </div>
                 </div>
                 <div className="border-t py-4 text-center text-xs text-muted-foreground">
-                    © {new Date().getFullYear()} {store?.name || 'Card Store'}
+                    <div className="mb-2">
+                        <LanguageSwitcher />
+                    </div>
+                    © {new Date().getFullYear()}{' '}
+                    {store?.name || t('store.default_name')}
                 </div>
             </footer>
         </div>

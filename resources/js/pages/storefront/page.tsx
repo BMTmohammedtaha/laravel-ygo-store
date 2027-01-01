@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import StorefrontLayout from '@/layouts/storefront-layout';
+import { useT } from '@/lib/i18n';
 export default function StaticPage({
     page,
     meta,
@@ -7,6 +8,7 @@ export default function StaticPage({
     page: { title: string; slug: string; excerpt: string | null; html: string };
     meta: { title: string; description: string };
 }) {
+    const t = useT();
     return (
         <StorefrontLayout>
             <Head title={meta.title}>
@@ -15,7 +17,8 @@ export default function StaticPage({
             </Head>
             <main className="mx-auto max-w-4xl px-4 py-12 sm:px-6">
                 <p className="text-sm text-muted-foreground">
-                    <Link href="/">Home</Link> / Information
+                    <Link href="/">{t('public.home')}</Link> /{' '}
+                    {t('public.information')}
                 </p>
                 <h1 className="mt-3 text-4xl font-semibold tracking-tight">
                     {page.title}

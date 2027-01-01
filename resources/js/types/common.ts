@@ -17,8 +17,16 @@ export type StoreSettings = {
     phone: string;
     address: string;
     contact_recipient: string;
+    default_locale?: string;
     currency: StoreCurrency;
     tax: StoreTaxSettings;
+};
+
+export type LocaleOption = {
+    code: 'en' | 'fr' | 'ar';
+    label: string;
+    native_label: string;
+    direction: 'ltr' | 'rtl';
 };
 
 export type PaginationLink = {

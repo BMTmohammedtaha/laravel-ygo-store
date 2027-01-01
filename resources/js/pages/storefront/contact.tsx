@@ -1,6 +1,7 @@
 import { Head, useForm } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
 import StorefrontLayout from '@/layouts/storefront-layout';
+import { useT } from '@/lib/i18n';
 export default function Contact({
     defaults,
     meta,
@@ -8,6 +9,7 @@ export default function Contact({
     defaults: { name: string; email: string };
     meta: { title: string; description: string };
 }) {
+    const t = useT();
     const form = useForm({
         name: defaults.name,
         email: defaults.email,
@@ -28,15 +30,18 @@ export default function Contact({
     };
     return (
         <StorefrontLayout>
-            <Head title={meta.title}>
+            <Head title={t('public.contact_title')}>
                 <meta name="description" content={meta.description} />
             </Head>
             <main className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
-                <p className="text-sm text-primary">We’re here to help</p>
-                <h1 className="mt-2 text-4xl font-semibold">Contact us</h1>
+                <p className="text-sm text-primary">
+                    {t('public.contact_kicker')}
+                </p>
+                <h1 className="mt-2 text-4xl font-semibold">
+                    {t('public.contact_title')}
+                </h1>
                 <p className="mt-3 text-muted-foreground">
-                    Send a message about a card, a product, or an order. We’ll
-                    get back to you by email.
+                    {t('public.contact_intro')}
                 </p>
                 <form
                     onSubmit={submit}
@@ -47,7 +52,7 @@ export default function Contact({
                             role="status"
                             className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900"
                         >
-                            Thanks. Your message has been received.
+                            {t('public.contact_sent')}
                         </p>
                     )}
                     {(['name', 'email', 'subject'] as const).map((field) => (
@@ -55,7 +60,12 @@ export default function Contact({
                             key={field}
                             className="block text-sm font-medium"
                         >
-                            {field[0].toUpperCase() + field.slice(1)}
+                            {t(
+                                `public.contact_${field}` as
+                                    | 'public.contact_name'
+                                    | 'public.contact_email'
+                                    | 'public.contact_subject',
+                            )}
                             <input
                                 type={field === 'email' ? 'email' : 'text'}
                                 required
@@ -74,7 +84,7 @@ export default function Contact({
                         </label>
                     ))}
                     <label className="block text-sm font-medium">
-                        Message
+                        {t('public.contact_message')}
                         <textarea
                             required
                             maxLength={10000}
@@ -96,7 +106,7 @@ export default function Contact({
                         aria-hidden="true"
                     >
                         <label>
-                            Leave this blank
+                            {t('public.leave_blank')}
                             <input
                                 tabIndex={-1}
                                 autoComplete="off"
@@ -111,11 +121,13 @@ export default function Contact({
                         disabled={form.processing}
                         className="rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground disabled:opacity-60"
                     >
-                        {form.processing ? 'Sending…' : 'Send message'}
+                        {form.processing
+                            ? t('public.sending')
+                            : t('public.send_message')}
                     </button>
                     {Object.keys(form.errors).length > 0 && (
                         <p role="alert" className="text-sm text-destructive">
-                            Please check the highlighted fields.
+                            {t('public.check_fields')}
                         </p>
                     )}
                 </form>

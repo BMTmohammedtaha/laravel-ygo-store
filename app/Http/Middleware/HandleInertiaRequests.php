@@ -43,6 +43,14 @@ class HandleInertiaRequests extends Middleware
 
         return [
             ...parent::share($request),
+            'locale' => app()->getLocale(),
+            'direction' => app()->getLocale() === 'ar' ? 'rtl' : 'ltr',
+            'locales' => collect(config('localization.supported', []))->map(fn (array $locale, string $code): array => [
+                'code' => $code,
+                'label' => $locale['label'],
+                'native_label' => $locale['native_label'],
+                'direction' => $locale['direction'],
+            ])->values()->all(),
             'name' => config('app.name'),
             'auth' => [
                 'user' => $user,
@@ -67,60 +75,60 @@ class HandleInertiaRequests extends Middleware
     {
         $groups = [
             [
-                'label' => 'Overview',
+                'label' => 'nav.overview',
                 'items' => [
-                    ['title' => 'Dashboard', 'href' => '/admin', 'icon' => 'layout-dashboard', 'ability' => 'dashboard.view'],
-                    ['title' => 'Admin account', 'href' => '/admin/account', 'icon' => 'users', 'ability' => 'admin.access'],
-                    ['title' => 'Reports', 'href' => '/admin/reports', 'icon' => 'bar-chart-3', 'ability' => 'reports.view'],
-                    ['title' => 'Activity logs', 'href' => '/admin/activity-logs', 'icon' => 'history', 'ability' => 'activity.view'],
+                    ['title' => 'nav.dashboard', 'href' => '/admin', 'icon' => 'layout-dashboard', 'ability' => 'dashboard.view'],
+                    ['title' => 'nav.admin_account', 'href' => '/admin/account', 'icon' => 'users', 'ability' => 'admin.access'],
+                    ['title' => 'nav.reports', 'href' => '/admin/reports', 'icon' => 'bar-chart-3', 'ability' => 'reports.view'],
+                    ['title' => 'nav.activity_logs', 'href' => '/admin/activity-logs', 'icon' => 'history', 'ability' => 'activity.view'],
                 ],
             ],
             [
-                'label' => 'Sales',
+                'label' => 'nav.sales',
                 'items' => [
-                    ['title' => 'Orders', 'href' => '/admin/orders', 'icon' => 'shopping-bag', 'ability' => 'orders.view'],
-                    ['title' => 'Customers', 'href' => '/admin/customers', 'icon' => 'users', 'ability' => 'customers.view'],
+                    ['title' => 'nav.orders', 'href' => '/admin/orders', 'icon' => 'shopping-bag', 'ability' => 'orders.view'],
+                    ['title' => 'nav.customers', 'href' => '/admin/customers', 'icon' => 'users', 'ability' => 'customers.view'],
                 ],
             ],
             [
-                'label' => 'Catalog',
+                'label' => 'nav.catalog',
                 'items' => [
-                    ['title' => 'Products', 'href' => '/admin/products', 'icon' => 'boxes', 'ability' => 'products.view'],
-                    ['title' => 'Cards', 'href' => '/admin/cards', 'icon' => 'library-big', 'ability' => 'cards.manage'],
-                    ['title' => 'Card sets', 'href' => '/admin/card-sets', 'icon' => 'layers', 'ability' => 'cards.manage'],
-                    ['title' => 'Categories', 'href' => '/admin/categories', 'icon' => 'tags', 'ability' => 'cards.manage'],
-                    ['title' => 'Reference data', 'href' => '/admin/archetypes', 'icon' => 'languages', 'ability' => 'cards.manage'],
-                    ['title' => 'Import history', 'href' => '/admin/imports', 'icon' => 'file-spreadsheet', 'ability' => 'products.manage'],
+                    ['title' => 'nav.products', 'href' => '/admin/products', 'icon' => 'boxes', 'ability' => 'products.view'],
+                    ['title' => 'nav.cards', 'href' => '/admin/cards', 'icon' => 'library-big', 'ability' => 'cards.manage'],
+                    ['title' => 'nav.card_sets', 'href' => '/admin/card-sets', 'icon' => 'layers', 'ability' => 'cards.manage'],
+                    ['title' => 'nav.categories', 'href' => '/admin/categories', 'icon' => 'tags', 'ability' => 'cards.manage'],
+                    ['title' => 'nav.reference_data', 'href' => '/admin/archetypes', 'icon' => 'languages', 'ability' => 'cards.manage'],
+                    ['title' => 'nav.import_history', 'href' => '/admin/imports', 'icon' => 'file-spreadsheet', 'ability' => 'products.manage'],
                 ],
             ],
             [
-                'label' => 'Marketing',
+                'label' => 'nav.marketing',
                 'items' => [
-                    ['title' => 'Coupons', 'href' => '/admin/coupons', 'icon' => 'ticket-percent', 'ability' => 'marketing.manage'],
-                    ['title' => 'Banners', 'href' => '/admin/banners', 'icon' => 'image', 'ability' => 'marketing.manage'],
-                    ['title' => 'Homepage sections', 'href' => '/admin/homepage-sections', 'icon' => 'layout-template', 'ability' => 'marketing.manage'],
+                    ['title' => 'nav.coupons', 'href' => '/admin/coupons', 'icon' => 'ticket-percent', 'ability' => 'marketing.manage'],
+                    ['title' => 'nav.banners', 'href' => '/admin/banners', 'icon' => 'image', 'ability' => 'marketing.manage'],
+                    ['title' => 'nav.homepage_sections', 'href' => '/admin/homepage-sections', 'icon' => 'layout-template', 'ability' => 'marketing.manage'],
                 ],
             ],
             [
-                'label' => 'Content',
+                'label' => 'nav.content',
                 'items' => [
-                    ['title' => 'Pages', 'href' => '/admin/pages', 'icon' => 'file-text', 'ability' => 'content.manage'],
-                    ['title' => 'Contact messages', 'href' => '/admin/contact-messages', 'icon' => 'mail', 'ability' => 'content.manage'],
+                    ['title' => 'nav.pages', 'href' => '/admin/pages', 'icon' => 'file-text', 'ability' => 'content.manage'],
+                    ['title' => 'nav.contact_messages', 'href' => '/admin/contact-messages', 'icon' => 'mail', 'ability' => 'content.manage'],
                 ],
             ],
             [
-                'label' => 'Configuration',
+                'label' => 'nav.configuration',
                 'items' => [
-                    ['title' => 'Store settings', 'href' => '/admin/settings', 'icon' => 'settings', 'ability' => 'settings.view_any'],
-                    ['title' => 'Payment methods', 'href' => '/admin/payment-methods', 'icon' => 'credit-card', 'ability' => 'settings.manage'],
-                    ['title' => 'Shipping methods', 'href' => '/admin/shipping-methods', 'icon' => 'truck', 'ability' => 'shipping.manage'],
+                    ['title' => 'nav.store_settings', 'href' => '/admin/settings', 'icon' => 'settings', 'ability' => 'settings.view_any'],
+                    ['title' => 'nav.payment_methods', 'href' => '/admin/payment-methods', 'icon' => 'credit-card', 'ability' => 'settings.manage'],
+                    ['title' => 'nav.shipping_methods', 'href' => '/admin/shipping-methods', 'icon' => 'truck', 'ability' => 'shipping.manage'],
                 ],
             ],
             [
-                'label' => 'Access control',
+                'label' => 'nav.access_control',
                 'items' => [
-                    ['title' => 'Users', 'href' => '/admin/users', 'icon' => 'shield-check', 'ability' => 'users.manage'],
-                    ['title' => 'Roles', 'href' => '/admin/roles', 'icon' => 'key-round', 'ability' => 'roles.manage'],
+                    ['title' => 'nav.users', 'href' => '/admin/users', 'icon' => 'shield-check', 'ability' => 'users.manage'],
+                    ['title' => 'nav.roles', 'href' => '/admin/roles', 'icon' => 'key-round', 'ability' => 'roles.manage'],
                 ],
             ],
         ];
@@ -133,7 +141,7 @@ class HandleInertiaRequests extends Middleware
             foreach ($group['items'] as $item) {
                 if ($user->can($item['ability'])) {
                     $items[] = [
-                        'title' => $item['title'],
+                        'title' => __($item['title']),
                         'href' => $item['href'],
                         'icon' => $item['icon'],
                     ];
@@ -142,7 +150,7 @@ class HandleInertiaRequests extends Middleware
 
             if ($items !== []) {
                 $visible[] = [
-                    'label' => $group['label'],
+                    'label' => __($group['label']),
                     'items' => $items,
                 ];
             }
@@ -182,10 +190,11 @@ class HandleInertiaRequests extends Middleware
             'phone' => (string) ($values['store.phone'] ?? ''),
             'address' => (string) ($values['store.address'] ?? ''),
             'contact_recipient' => (string) ($values['store.contact_recipient'] ?? ''),
+            'default_locale' => (string) ($values['store.default_locale'] ?? config('localization.default', 'en')),
             'currency' => [
                 'code' => (string) ($values['currency.code'] ?? 'DZD'),
                 'symbol' => (string) ($values['currency.symbol'] ?? 'DA'),
-                'locale' => (string) ($values['currency.locale'] ?? 'fr_DZ'),
+                'locale' => match (app()->getLocale()) { 'en' => 'en-DZ', 'fr' => 'fr-DZ', 'ar' => 'ar-DZ', default => (string) ($values['currency.locale'] ?? 'en-DZ') },
             ],
             'tax' => [
                 'enabled' => (bool) ($values['tax.enabled'] ?? false),

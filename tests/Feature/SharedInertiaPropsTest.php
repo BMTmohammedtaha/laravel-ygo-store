@@ -23,7 +23,7 @@ class SharedInertiaPropsTest extends TestCase
             ->where('store.name', config('app.name'))
             ->where('store.currency.code', 'DZD')
             ->where('store.currency.symbol', 'DA')
-            ->where('store.currency.locale', 'fr_DZ')
+            ->where('store.currency.locale', 'en-DZ')
             ->where('store.tax.enabled', false)
             ->where('auth.user', null)
             ->where('sidebarOpen', true)

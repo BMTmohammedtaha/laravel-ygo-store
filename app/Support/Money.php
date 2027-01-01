@@ -87,7 +87,12 @@ final class Money
         if (strtoupper($currency) === 'USD') {
             $currency = (string) self::setting('currency.code', 'DZD');
         }
-        $locale = $locale ?? (string) self::setting('currency.locale', 'fr_DZ');
+        $locale = $locale ?? match (app()->getLocale()) {
+            'en' => 'en_DZ',
+            'fr' => 'fr_DZ',
+            'ar' => 'ar_DZ',
+            default => (string) self::setting('currency.locale', 'fr_DZ'),
+        };
 
         if (class_exists(NumberFormatter::class)) {
             $formatter = new NumberFormatter($locale, NumberFormatter::CURRENCY);

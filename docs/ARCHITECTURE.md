@@ -28,6 +28,10 @@
   middleware; `TeamPolicy`; settings pages and modals for team CRUD/members/invitations; team
   switcher; `SetTeamUrlDefaults` sets URL defaults for `{current_team}`.
 - **Settings**: profile update/delete, password update, 2FA management, passkeys, appearance.
+- **Localization (Phase 19, in progress)**: `SetLocale` resolves the authenticated user preference,
+  session choice, configured store default, then English; Inertia shares locale/direction/options,
+  and `LocaleController` validates guest/session and user preference changes. React catalogs are
+  typed in `resources/js/i18n/catalogs.ts`; backend strings use Laravel `lang/{locale}` files.
 - **Dashboard**: `/{current_team}/dashboard`, currently placeholder-pattern layout plus pending
   invitations modal.
 - **Frontend shell**: `resources/js/app.tsx` resolves layouts by page name (`welcome` → none,

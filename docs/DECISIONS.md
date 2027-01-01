@@ -368,7 +368,7 @@
 
 ## ADR-027 — Multilingual UI with English, French, and Arabic
 
-- **Status**: Accepted (Phase 19 plan, 2027-01-01)
+- **Status**: Accepted; initial implementation in progress (2027-01-01)
 - **Context**: The storefront ships an English-only UI (ADR-020 deferred UI localization), but the
   store needs public, admin, and customer account interfaces in English, French, and Arabic,
   including right-to-left support for Arabic.

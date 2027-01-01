@@ -19,6 +19,7 @@ class PaymentReceived extends Notification implements ShouldQueue
         public Payment $payment,
     ) {
         $this->afterCommit();
+        $this->locale($order->user?->locale ?? config('localization.default', 'en'));
     }
 
     /** @return array<int, string> */
@@ -30,9 +31,9 @@ class PaymentReceived extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject('Payment received for order '.$this->order->order_number)
-            ->line('We received your payment of '.Money::format($this->payment->amount_cents, $this->payment->currency).'.')
-            ->line('Order: '.$this->order->order_number)
-            ->line('Payment status: '.$this->order->payment_status->value.'.');
+            ->subject(__('emails.payment_received_subject', ['number' => $this->order->order_number]))
+            ->line(__('emails.payment_received', ['total' => Money::format($this->payment->amount_cents, $this->payment->currency)]))
+            ->line(__('emails.order_number', ['number' => $this->order->order_number]))
+            ->line(__('emails.payment_status', ['status' => __('enums.payment_status.'.$this->order->payment_status->value)]));
     }
 }

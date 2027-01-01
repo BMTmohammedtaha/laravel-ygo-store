@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import StorefrontLayout from '@/layouts/storefront-layout';
+import { useT } from '@/lib/i18n';
 type Set = {
     id: number;
     name: string;
@@ -19,15 +20,18 @@ export default function CardSetsIndex({
     };
     meta: { title: string; description: string };
 }) {
+    const t = useT();
     return (
         <StorefrontLayout>
-            <Head title={meta.title}>
+            <Head title={t('public.card_sets')}>
                 <meta name="description" content={meta.description} />
             </Head>
             <main className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-                <h1 className="text-3xl font-semibold">Card sets</h1>
+                <h1 className="text-3xl font-semibold">
+                    {t('public.card_sets')}
+                </h1>
                 <p className="mt-2 text-muted-foreground">
-                    Explore releases and see cards from each set.
+                    {t('public.release_info')}
                 </p>
                 <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     {sets.data.map((set) => (
@@ -55,9 +59,11 @@ export default function CardSetsIndex({
                                     {set.name}
                                 </h2>
                                 <p className="mt-2 text-sm text-muted-foreground">
-                                    {set.cards_count} cards
+                                    {t('public.cards_count', {
+                                        count: set.cards_count,
+                                    })}
                                     {set.release_date
-                                        ? ` · Released ${new Date(set.release_date).toLocaleDateString()}`
+                                        ? ` · ${t('public.release_date', { date: new Date(set.release_date).toLocaleDateString() })}`
                                         : ''}
                                 </p>
                             </div>
@@ -66,7 +72,7 @@ export default function CardSetsIndex({
                 </div>
                 {sets.data.length === 0 && (
                     <p className="mt-8 rounded-xl border border-dashed p-10 text-center text-muted-foreground">
-                        No active sets are available.
+                        {t('public.no_active_sets')}
                     </p>
                 )}
             </main>

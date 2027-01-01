@@ -1,7 +1,7 @@
 export function formatMoney(
     cents: number,
     currency: string,
-    locale = 'en-US',
+    locale = activeLocale(),
 ): string {
     return new Intl.NumberFormat(locale.replaceAll('_', '-'), {
         style: 'currency',
@@ -11,7 +11,7 @@ export function formatMoney(
     }).format(cents / 100);
 }
 
-export function formatAmount(amount: number, locale = 'en-US'): string {
+export function formatAmount(amount: number, locale = activeLocale()): string {
     return new Intl.NumberFormat(locale.replaceAll('_', '-'), {
         minimumFractionDigits: 0,
         maximumFractionDigits: 2,
@@ -23,8 +23,13 @@ export function formatPercentFromBps(bps: number): string {
 }
 
 export function formatPercent(value: number): string {
-    return `${value.toLocaleString('en-US', {
+    return `${value.toLocaleString(activeLocale(), {
         minimumFractionDigits: 0,
         maximumFractionDigits: 2,
     })}%`;
+}
+
+function activeLocale(): string {
+    if (typeof document === 'undefined') return 'en-US';
+    return document.documentElement.lang || 'en-US';
 }

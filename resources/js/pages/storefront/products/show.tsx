@@ -5,6 +5,7 @@ import RarityBadge from '@/components/store/rarity-badge';
 import WishlistButton from '@/components/store/wishlist-button';
 import StorefrontLayout from '@/layouts/storefront-layout';
 import { formatAmount } from '@/lib/format';
+import { useT } from '@/lib/i18n';
 
 type Product = {
     id: number;
@@ -40,6 +41,7 @@ export default function ProductShow({
     wishlisted?: boolean;
     meta: { title: string; description: string };
 }) {
+    const t = useT();
     const primary =
         product.images.find((image) => image.is_primary) ?? product.images[0];
     return (
@@ -53,8 +55,9 @@ export default function ProductShow({
             </Head>
             <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
                 <p className="mb-6 text-sm text-muted-foreground">
-                    <Link href="/">Home</Link> /{' '}
-                    <Link href="/products">Shop</Link> / {product.name}
+                    <Link href="/">{t('public.home')}</Link> /{' '}
+                    <Link href="/products">{t('public.shop')}</Link> /{' '}
+                    {product.name}
                 </p>
                 <div className="grid gap-8 lg:grid-cols-[1.05fr_0.95fr]">
                     <section>
@@ -67,7 +70,7 @@ export default function ProductShow({
                                 />
                             ) : (
                                 <div className="flex aspect-square items-center justify-center text-sm text-muted-foreground">
-                                    Product image unavailable
+                                    {t('product.image_unavailable')}
                                 </div>
                             )}
                         </div>
@@ -118,7 +121,7 @@ export default function ProductShow({
                                                         product.original_price_cents) *
                                                     100,
                                             )}
-                                            % off
+                                            {t('product.discount')}
                                         </span>
                                     </>
                                 )}
@@ -131,14 +134,18 @@ export default function ProductShow({
                             />
                         </div>
                         <div className="mt-8 rounded-2xl border p-5">
-                            <h2 className="font-semibold">Product details</h2>
+                            <h2 className="font-semibold">
+                                {t('product.details')}
+                            </h2>
                             <DetailView type={product.type} detail={detail} />
                         </div>
                     </section>
                 </div>
                 {product.description && (
                     <section className="mt-12 max-w-3xl">
-                        <h2 className="text-xl font-semibold">Description</h2>
+                        <h2 className="text-xl font-semibold">
+                            {t('product.description')}
+                        </h2>
                         <p className="mt-3 leading-7 whitespace-pre-wrap text-muted-foreground">
                             {product.description}
                         </p>
@@ -147,7 +154,7 @@ export default function ProductShow({
                 {related.length > 0 && (
                     <section className="mt-14">
                         <h2 className="text-2xl font-semibold">
-                            You may also like
+                            {t('product.related')}
                         </h2>
                         <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
                             {related.map((item) => (
@@ -187,28 +194,29 @@ export default function ProductShow({
 }
 
 function DetailView({ type, detail }: { type: string; detail: Detail }) {
+    const t = useT();
     if (type === 'single') {
         const card = detail.card as Record<string, unknown> | null;
         const set = detail.set as Record<string, unknown> | null;
         return (
             <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
                 {[
-                    ['Card', card?.name],
-                    ['Card type', card?.card_type],
-                    ['Attribute', card?.attribute],
+                    [t('product.card'), card?.name],
+                    [t('product.card_type'), card?.card_type],
+                    [t('product.attribute'), card?.attribute],
                     [
-                        'Level / rank',
+                        t('product.level_rank'),
                         card?.level ?? card?.rank ?? card?.link_rating,
                     ],
-                    ['ATK', card?.atk],
-                    ['DEF', card?.def],
-                    ['Set', set?.name],
-                    ['Set code', detail.set_code],
-                    ['Card number', detail.card_number],
-                    ['Rarity', detail.rarity],
-                    ['Edition', detail.edition],
-                    ['Language', detail.language],
-                    ['Condition', detail.condition],
+                    [t('product.atk'), card?.atk],
+                    [t('product.def'), card?.def],
+                    [t('product.set'), set?.name],
+                    [t('product.set_code'), detail.set_code],
+                    [t('product.card_number'), detail.card_number],
+                    [t('product.rarity'), detail.rarity],
+                    [t('product.edition'), detail.edition],
+                    [t('product.language'), detail.language],
+                    [t('product.condition'), detail.condition],
                 ]
                     .filter(
                         ([, value]) =>
@@ -237,7 +245,7 @@ function DetailView({ type, detail }: { type: string; detail: Detail }) {
                         href={`/cards/${card.slug}`}
                         className="col-span-2 text-primary hover:underline"
                     >
-                        View card details →
+                        {t('product.view_card')}
                     </Link>
                 )}
                 {typeof card?.card_text === 'string' && (
@@ -263,22 +271,32 @@ function DetailView({ type, detail }: { type: string; detail: Detail }) {
         return (
             <div className="mt-4 space-y-4">
                 <p className="text-sm">
-                    Format:{' '}
-                    {typeof detail.format === 'string' ? detail.format : 'Any'}
+                    {t('product.format')}:{' '}
+                    {typeof detail.format === 'string'
+                        ? detail.format
+                        : t('product.any')}
                 </p>
                 {['main', 'extra', 'side'].map((zone) => {
                     const rows = cards.filter((item) => item.zone === zone);
                     return rows.length ? (
                         <div key={zone}>
                             <h3 className="mb-2 font-medium capitalize">
-                                {zone} deck{' '}
+                                {t(
+                                    zone === 'main'
+                                        ? 'product.main_deck'
+                                        : zone === 'extra'
+                                          ? 'product.extra_deck'
+                                          : 'product.side_deck',
+                                )}{' '}
                                 <span className="text-xs text-muted-foreground">
                                     (
-                                    {rows.reduce(
-                                        (sum, item) => sum + item.quantity,
-                                        0,
-                                    )}{' '}
-                                    cards)
+                                    {t('product.cards_count', {
+                                        count: rows.reduce(
+                                            (sum, item) => sum + item.quantity,
+                                            0,
+                                        ),
+                                    })}
+                                    )
                                 </span>
                             </h3>
                             {rows.map((row, index) => (
@@ -287,7 +305,7 @@ function DetailView({ type, detail }: { type: string; detail: Detail }) {
                                     className="flex justify-between border-t py-2 text-sm"
                                 >
                                     <span>
-                                        {row.card?.name || 'Card'}{' '}
+                                        {row.card?.name || t('product.card')}{' '}
                                         {row.printing?.set_code && (
                                             <span className="text-muted-foreground">
                                                 · {row.printing.set_code}
@@ -343,8 +361,8 @@ function DetailView({ type, detail }: { type: string; detail: Detail }) {
                 )}
                 <p>
                     {detail.includes_full_set
-                        ? 'Includes the full card set.'
-                        : 'Includes selected cards from this set.'}
+                        ? t('product.includes_full')
+                        : t('product.includes_selected')}
                 </p>
                 {typeof detail.notes === 'string' && (
                     <p className="text-muted-foreground">{detail.notes}</p>
@@ -385,7 +403,9 @@ function DetailView({ type, detail }: { type: string; detail: Detail }) {
             <div className="mt-4">
                 {items.map((item, index) => (
                     <p key={index} className="border-t py-2 text-sm">
-                        {item.card?.name || item.description || 'Item'}{' '}
+                        {item.card?.name ||
+                            item.description ||
+                            t('product.item')}{' '}
                         <span className="float-right">×{item.quantity}</span>
                     </p>
                 ))}
