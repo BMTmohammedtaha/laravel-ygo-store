@@ -209,7 +209,7 @@ export default function Home({
                                     ))}
                                 </div>
                             ) : (
-                                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+                                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
                                     {section.items.map((item) => (
                                         <article
                                             key={item.id}
@@ -226,7 +226,7 @@ export default function Home({
                                                     <img
                                                         src={`/storage/${item.image_path}`}
                                                         alt={item.name}
-                                                        className="aspect-square w-full bg-muted object-cover"
+                                                        className={`w-full bg-muted ${['popular_cards', 'new_arrivals'].includes(section.type) ? 'aspect-[3/4] object-contain' : 'aspect-square object-cover'}`}
                                                     />
                                                 ) : (
                                                     <div className="flex aspect-square items-center justify-center bg-gradient-to-br from-muted to-muted/30 text-xs text-muted-foreground">
