@@ -64,6 +64,16 @@ class AdminProductManagementTest extends TestCase
         $this->assertDatabaseHas('inventory_movements', ['product_id' => $product->id, 'quantity_delta' => -1, 'reason' => 'Count correction']);
     }
 
+    public function test_products_index_renders_without_images(): void
+    {
+        $admin = $this->admin();
+        Product::factory()->count(3)->create();
+
+        $this->actingAs($admin)->get('/admin/products')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('admin/products/index')
+            ->has('products.data', 3));
+    }
+
     public function test_archive_restore_dashboard_and_customer_access_are_protected(): void
     {
         $product = Product::factory()->create();

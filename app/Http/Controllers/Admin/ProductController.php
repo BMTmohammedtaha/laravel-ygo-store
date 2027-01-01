@@ -82,9 +82,9 @@ class ProductController extends Controller
                 'stock_quantity' => $product->stock_quantity, 'availability' => $product->availability()->value,
                 'category' => $product->category?->name, 'images_count' => $product->images_count,
                 'owner_id' => $product->owner_id, 'owner_name' => $product->owner?->name,
-                'image_path' => $product->primaryImage->thumb_path ?? $product->primaryImage->path
-                    ?? $product->singleDetail->cardPrinting->card->image_thumb_path
-                    ?? $product->singleDetail->cardPrinting->card->image_path,
+                'image_path' => $product->primaryImage?->thumb_path ?? $product->primaryImage?->path
+                    ?? $product->singleDetail?->cardPrinting?->card->image_thumb_path
+                    ?? $product->singleDetail?->cardPrinting?->card->image_path,
                 'image_alt' => $product->primaryImage?->alt ?: $product->name,
                 'deleted_at' => $product->deleted_at?->toIso8601String(),
             ]),
