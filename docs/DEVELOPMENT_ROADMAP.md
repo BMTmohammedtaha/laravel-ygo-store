@@ -49,6 +49,8 @@
 | 20 | `phase-20-customer-panel-and-cart-checkout-fixes` | Add cart-to-checkout CTA, fix customer post-login 403/intended redirects, and remove starter UI leakage from customer panel pages/links | 02, 06, 07, 08, 13 | S |
 | 21 | `phase-21-shipping-pre-release-and-delivery` | Configure regional free shipping, ZR delivery context, and pre-release products | 07, 09, 14 | In progress |
 | 22 | `phase-22-yugioh-official-sets-sync` | Sync YGOPRODeck set metadata and locally processed set artwork through an admin action and Artisan command | 03, 04, 16 | In progress |
+| 23 | `phase-23-oauth-social-login-system` | Add Google/Facebook/TikTok "Log in with" OAuth; encrypted provider credentials on store settings page; account linking by provider subject ID/email | 01, 02, 09, 20 | Not started |
+| 24 | `phase-24-admin-order-creation` | Permission-gated admin order creation (`orders.create`) under `/admin/orders/create`, reusing `PlaceOrder` for transactional stock/ledger/snapshots | 02, 07, 09 | Not started |
 
 Sizes are relative (S/M/L/XL) for planning, not calendar estimates. "XL" phases are expected to be
 split into multiple delivery checkpoints internally; approval is still per phase unless the owner
@@ -302,6 +304,14 @@ the recipient/request locale; catalogs have parity; tests and required checks pa
 ### Phase 22 — Yu-Gi-Oh Official Sets Sync (M)
 **Deliverables**: idempotent `sets:sync-yugioh-official` command and monthly schedule; cached and bounded YGOPRODeck catalog requests; set metadata matching that preserves staff-entered values; validated set artwork processed into local WebP files; protected `/admin/card-sets/sync` endpoint and admin UI feedback.
 **Exit**: mocked provider tests cover metadata, image storage/failure, repeat runs, and authorization; focused tests pass. Full suite, PHP/frontend checks, and build remain to be run.
+
+### Phase 23 — OAuth Social Login System (M)
+**Deliverables**: Google/Facebook/TikTok "Log in with" OAuth for customers; encrypted provider credentials (client ID/secret) at `/admin/settings/oauth`; server-side authorization URL, token exchange, and user-profile fetch; state/nonce on the authorization request and state validation on callback; idempotent account linking by provider subject ID then verified email; `customer` role only (no admin escalation); TikTok email completion with local email verification; "Continue with {provider}" buttons on login/registration; intended-URL validation honored; mocked HTTP tests only (no live provider calls).
+**Exit**: admin can configure/enable/disable providers with encrypted credentials; provider buttons render and initiate flows; callback links/creates local accounts without duplicates; disabled/misconfigured providers degrade gracefully; no credential leakage; tests + static analysis + build pass.
+
+### Phase 24 — Admin Order Creation (M)
+**Deliverables**: `orders.create` permission added to custom RBAC and seeded to admin roles (not customer); `OrderPolicy@create` gate; `GET /admin/orders/create` and `POST /admin/orders` routes; admin order-create form (customer search, product/card search, line items with stock-validated quantities, address/coupon/tax/notes); order creation reuses `PlaceOrder` within a transaction (inventory locking, ledger, stock decrement, immutable snapshots); created order appears in admin order list and customer order history; 403 for unauthorized admins.
+**Exit**: permission-gated create surface; stock/ledger/snapshot behavior verified; unauthorized admins blocked; inactive-customer and oversell rejections enforced; tests + static analysis + build pass.
 
 ### Phase 20 — Cart Checkout Button and Customer Panel Fixes (S)
 **Deliverables**: primary `Proceed to checkout` CTA on the cart page (enabled for eligible carts,
