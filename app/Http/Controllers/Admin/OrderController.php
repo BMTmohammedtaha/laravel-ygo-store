@@ -4,19 +4,30 @@ namespace App\Http\Controllers\Admin;
 
 use App\Actions\Orders\ApproveOrder;
 use App\Actions\Orders\CancelOrder;
+use App\Actions\Orders\CreateOrder;
 use App\Actions\Orders\RecordPayment;
 use App\Actions\Orders\RefundOrder;
 use App\Actions\Orders\TransitionOrderStatus;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
+use App\Enums\ProductStatus;
 use App\Exceptions\InvalidOrderTransitionException;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\StoreOrderRequest;
+use App\Models\Baladiya;
 use App\Models\Order;
 use App\Models\Payment;
+use App\Models\Product;
 use App\Models\Shipment;
+use App\Models\ShippingMethod;
+use App\Models\User;
+use App\Models\Wilaya;
 use App\Services\Content\StoreSettingService;
 use App\Services\Orders\ShipmentService;
+use App\Services\Payments\PaymentGatewayManager;
+use App\Services\Shipping\ZRExpressShippingQuotes;
 use App\Support\Money;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -30,6 +41,7 @@ class OrderController extends Controller
     public function __construct(
         private readonly ApproveOrder $approveOrder,
         private readonly CancelOrder $cancelOrder,
+        private readonly CreateOrder $createOrder,
         private readonly TransitionOrderStatus $transitionOrderStatus,
         private readonly RecordPayment $recordPayment,
         private readonly RefundOrder $refundOrder,
@@ -105,8 +117,125 @@ class OrderController extends Controller
             'filters' => $filters,
             'statuses' => OrderStatus::values(),
             'payment_statuses' => PaymentStatus::values(),
+            'can' => [
+                'create' => Gate::allows('orders.create'),
+            ],
             'meta' => ['title' => 'Orders', 'description' => 'Manage customer orders.'],
         ]);
+    }
+
+    public function create(Request $request): Response
+    {
+        $customers = User::query()
+            ->where('id', '!=', $request->user()->id)
+            ->orderBy('name')
+            ->limit(50)
+            ->get()
+            ->map(fn (User $user): array => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+            ])->all();
+
+        $products = Product::query()
+            ->whereIn('status', [ProductStatus::Active->value, ProductStatus::PreRelease->value])
+            ->where('stock_quantity', '>', 0)
+            ->orderBy('name')
+            ->limit(50)
+            ->get()
+            ->map(fn (Product $product): array => [
+                'id' => $product->id,
+                'name' => $product->name,
+                'sku' => $product->sku,
+                'price_cents' => $product->price_cents,
+                'stock_quantity' => $product->stock_quantity,
+            ])->all();
+
+        $shippingMethods = ShippingMethod::query()
+            ->where('is_active', true)
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get()
+            ->map(fn (ShippingMethod $method): array => [
+                'id' => $method->id,
+                'name' => $method->name,
+                'code' => $method->code,
+                'rate_cents' => $method->rate_cents,
+            ])->all();
+
+        $paymentMethods = app(PaymentGatewayManager::class)->enabled();
+
+        return Inertia::render('admin/orders/create', [
+            'customers' => $customers,
+            'products' => $products,
+            'shipping_methods' => $shippingMethods,
+            'wilayas' => Wilaya::query()->orderBy('code')->get(['id', 'code', 'name_fr', 'name_ar']),
+            'csrf_token' => csrf_token(),
+            'payment_methods' => array_map(fn ($gateway) => [
+                'key' => $gateway->key(),
+                'name' => $gateway->name(),
+            ], $paymentMethods),
+            'can' => [
+                'create' => Gate::allows('orders.create'),
+            ],
+            'meta' => ['title' => 'Create Order', 'description' => 'Create an order on behalf of a customer.'],
+        ]);
+    }
+
+    public function shippingRate(Request $request, ZRExpressShippingQuotes $quotes): JsonResponse
+    {
+        $data = $request->validate([
+            'shipping_method_id' => ['required', 'integer', Rule::exists('shipping_methods', 'id')->where('is_active', true)->where('code', 'zr-express')],
+            'baladiya_id' => ['required', 'integer', 'exists:baladiyas,id'],
+            'delivery_type' => ['required', Rule::in(['home', 'pickup-point'])],
+        ]);
+        $baladiya = Baladiya::query()->findOrFail((int) $data['baladiya_id']);
+        $rate = $quotes->calculate($baladiya, (string) $data['delivery_type']);
+
+        return response()->json($rate);
+    }
+
+    public function store(StoreOrderRequest $request): RedirectResponse
+    {
+        $validated = $request->validated();
+
+        if (strtoupper((string) ($validated['shipping']['country'] ?? '')) === 'DZ') {
+            $baladiya = Baladiya::query()->with('wilaya')->findOrFail((int) $validated['shipping']['baladiya_id']);
+            $validated['shipping']['city'] = $baladiya->name_fr;
+            $validated['shipping']['state'] = $baladiya->wilaya?->name_fr;
+            $validated['shipping_baladiya_id'] = $baladiya->id;
+        }
+
+        if (! empty($validated['billing_same_as_shipping'])) {
+            $validated['billing'] = null;
+        }
+
+        $customer = User::query()->findOrFail((int) $validated['customer_id']);
+
+        try {
+            $order = $this->createOrder->handle([
+                'customer' => $customer,
+                'items' => array_values(array_map(fn (array $item): array => [
+                    'product_id' => (int) $item['product_id'],
+                    'quantity' => (int) $item['quantity'],
+                    'price_override_cents' => isset($item['price_override_cents']) ? (int) $item['price_override_cents'] : null,
+                ], $validated['items'])),
+                'shipping_method_id' => (int) $validated['shipping_method_id'],
+                'payment_method' => $validated['payment_method'],
+                'delivery_type' => $validated['delivery_type'],
+                'shipping_baladiya_id' => $validated['shipping_baladiya_id'] ?? null,
+                'shipping' => $validated['shipping'],
+                'billing' => $validated['billing'] ?? null,
+                'customer_note' => $validated['customer_note'] ?? null,
+                'admin_note' => $validated['admin_note'] ?? null,
+            ]);
+        } catch (ValidationException $exception) {
+            return back()->withErrors($exception->errors())->withInput();
+        }
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Order created.']);
+
+        return redirect()->route('admin.orders.show', $order);
     }
 
     public function show(Order $order): Response

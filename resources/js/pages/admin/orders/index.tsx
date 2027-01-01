@@ -1,5 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { Search, X } from 'lucide-react';
+import { Search, X, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { formatAmount } from '@/lib/format';
 import { Badge } from '@/components/ui/badge';
@@ -43,6 +43,9 @@ type Props = {
     filters: Filters;
     statuses: string[];
     payment_statuses: string[];
+    can: {
+        create: boolean;
+    };
 };
 
 const statusLabel = (value: string) =>
@@ -53,6 +56,7 @@ export default function AdminOrdersIndex({
     filters,
     statuses,
     payment_statuses,
+    can,
 }: Props) {
     const [search, setSearch] = useState(filters.search ?? '');
 
@@ -86,6 +90,14 @@ export default function AdminOrdersIndex({
                             refunds.
                         </p>
                     </div>
+                    {can.create && (
+                        <Link
+                            href="/admin/orders/create"
+                            className="inline-flex items-center gap-1 px-3 py-1.5 text-sm font-medium transition-colors"
+                        >
+                            <Plus className="size-4" /> Create order
+                        </Link>
+                    )}
                     <p className="text-sm text-muted-foreground">
                         {orders.total} {orders.total === 1 ? 'order' : 'orders'}
                     </p>

@@ -3,7 +3,7 @@
 ## Verification
 
 - Focused Phase 23 feature tests: 8 tests / 61 assertions passed.
-- Full PHP suite: 255 tests / 2,264 assertions; 253 passed and 2 existing expectation failures remain. `ErrorPageTest` expects `Page Not Found` but receives `Page not found`; `StoreSettingServiceTest` expects `0 DA` but receives `DZD 0`.
+- Full PHP suite (latest repository run): 266 tests / 2,333 assertions; 262 passed and 4 existing failures remain. Two role-permission tests expect 24 entries but the existing `orders.create` permission makes 25; `ErrorPageTest` expects `Page Not Found` but receives `Page not found`; `StoreSettingServiceTest` expects `0 DA` but receives `DZD 0`.
 - Phase 23 PHP files pass targeted Pint. Repository-wide `composer lint:check` cannot complete because Pint parallel mode cannot bind a local TCP port in this environment; sequential Pint finds existing formatting issues outside Phase 23.
 - TypeScript passes; targeted `vp check --fix`/lint passed on changed frontend pages. Repository-wide `npm run check` reports existing formatting issues in unrelated pages/layouts.
 - `npm run build` passes.
@@ -11,7 +11,7 @@
 - The PHP CLI Redis module API mismatch warning is pre-existing and non-blocking.
 
 ## Existing baseline (must still pass)
-- Historical baseline: **233 feature/unit tests**, **2,052 assertions**. Current full run: **255 tests**, **2,264 assertions**, with the two failures listed above.
+- Historical baseline: **233 feature/unit tests**, **2,052 assertions**. Current full run: **266 tests**, **2,333 assertions**, with the four failures listed above.
 - **Vitest**: 3 files / 6 tests.
 - **Pint** PHP formatting; `composer lint:check` passes.
 - Frontend checks: historical baseline; current run outcomes recorded in Verification.

@@ -1,7 +1,7 @@
 # Progress Tracker
 
 > Last updated: 2027-01-01 (Phase 18 ownership implementation; Phase 19 and 20 plans added)
-> Current phase: **Phase 22 — Yu-Gi-Oh official sets sync implemented; verification remains. Phase 23 — OAuth social login core implemented; full quality checks and provider sandbox QA remain. Phase 24 — Admin order creation plan documented. Phase 25 — Bulk product creation plan documented.**
+> Current phase: **Phase 22 — Yu-Gi-Oh official sets sync implemented; verification remains. Phase 23 — OAuth social login core implemented; full quality checks and provider sandbox QA remain. Phase 24 — Admin order creation UI now has local Wilaya/Baladiya selection and live ZR Express rate calculation; broader phase verification remains. Phase 25 — Bulk product creation plan documented.**
 > Earlier phases retain their remaining manual/acceptance follow-ups.
 
 - 2027-01-01 — On `refactor/account-customer-routes`, customer profile and security screens were consolidated under `/account/*`; legacy starter settings GET routes now redirect into the customer account panel, customer links were updated, and the old React settings pages were removed. Teams routes remain available. Verification has not been run.
@@ -65,6 +65,7 @@
 - 2027-01-01 — Phase 23 core implementation: added encrypted Google/Facebook/TikTok credentials at `/admin/settings/oauth`, provider adapters and server-side token/profile calls, state-protected callbacks, Google ID-token nonce/claim checks, idempotent `oauth_accounts` linking, customer-only OAuth auth, login/register buttons, TikTok email completion, and 8 mocked flow tests (61 assertions pass). Production build passes. Full PHP suite has two existing unrelated expectation failures; repository-wide Pint/format and PHPStan checks report environment/baseline issues, documented in Phase 23 `TESTING.md`.
 
 - 2027-01-01 — Phase 24 plan: documented admin order creation with permission-gated `orders.create` access, `/admin/orders/create` form reusing `PlaceOrder` for transactional stock/ledger/snapshots, admin UI conventions, and mocked/seed-data tests only. No application code changed.
+- 2027-01-01 — Phase 24 order form enhancement: added real Wilaya/Baladiya selectors, a protected live ZR Express rate endpoint, server-side quote recalculation when creating an order, and canonical city/state snapshots; fixed payment-method selection state. Focused order tests pass (11 tests / 74 assertions) and ZR Express checkout regressions pass (11 tests / 97 assertions). Full suite: 266 tests / 2,333 assertions, 4 existing failures (two stale permission-count expectations, error-page capitalization, DZD formatting).
 
 - 2027-01-01 — Phase 25 plan: documented bulk product creation via YGOPRODeck with "Bulk create" button on `/admin/products/create` → `/admin/products/bulk-create`; dynamic rows (printing-code, price, status, quantity, image URL); flexible code parsing (`SDK-EN009`, `SDK-009`, `SDK-FR009`) resolving set/language/edition via YGOPRODeck; transactional bulk persist with local image processing and rollback on failure. No application code changed.
 

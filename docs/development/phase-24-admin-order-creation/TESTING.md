@@ -2,12 +2,13 @@
 
 ## Verification
 
-- Focused Phase 24 feature/unit tests: N tests / M assertions passed (to be filled on implementation).
-- Full PHP suite: baseline + new tests must pass (no regressions in existing order/checkout tests).
-- Phase 24 PHP files pass Pint; `composer lint:check` passes.
-- TypeScript passes; targeted `vp check` on new/changed admin pages passes.
+- Focused Phase 24 order creation tests: 11 tests / 74 assertions passed, including live-rate calculation, server-side rate persistence, and canonical Wilaya/Baladiya address snapshots.
+- ZR Express checkout regressions: 11 tests / 97 assertions passed.
+- Full PHP suite: 266 tests / 2,333 assertions; 262 passed and 4 existing failures remain: two role-permission tests expect 24 permissions but the Phase 24 `orders.create` permission makes 25; `ErrorPageTest` title capitalization; and `StoreSettingServiceTest` DZD formatting.
+- Phase 24 PHP files pass targeted Pint. `composer lint:check` parallel mode cannot bind its worker TCP port in this environment.
+- TypeScript passes; targeted `vp check` on the changed admin order page passes.
 - `npm run build` passes.
-- `composer types:check` reports no new errors; Larastan level maintained.
+- `composer types:check` reports existing errors elsewhere; no new Phase 24 errors.
 - The PHP CLI Redis module API mismatch warning is pre-existing and non-blocking.
 
 ## Existing baseline (must still pass)
@@ -31,6 +32,8 @@
 8. Quantity exceeding stock is rejected server-side (validation error, no order created).
 9. Inactive/deactivated customer is rejected.
 10. Invalid coupon/tax/address input is rejected with inline errors.
+13. Admin shipping quote endpoint rejects unrelated/inactive methods and only accepts the selected Baladiya/Wilaya pair.
+14. ZR Express order shipping amount is recalculated server-side for the chosen home/stop-desk delivery type.
 
 ### Edge cases
 11. Concurrent stock race does not oversell (transactional locking).

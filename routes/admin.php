@@ -35,6 +35,12 @@ Route::middleware(['auth', 'verified', 'admin'])
         Route::get('/', DashboardController::class)->middleware('can:dashboard.view')->name('dashboard');
         Route::get('/account', AccountController::class)->name('account');
 
+        Route::middleware('can:orders.create')->group(function (): void {
+            Route::get('/orders/create', [OrderController::class, 'create'])->name('orders.create');
+            Route::post('/orders/shipping-rate', [OrderController::class, 'shippingRate'])->middleware('throttle:10,1')->name('orders.shipping-rate');
+            Route::post('/orders', [OrderController::class, 'store'])->name('orders.store');
+        });
+
         Route::middleware('can:orders.view')->group(function (): void {
             Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
             Route::get('/orders/{order:ulid}', [OrderController::class, 'show'])->name('orders.show');

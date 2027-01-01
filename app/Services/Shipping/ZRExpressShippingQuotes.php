@@ -26,6 +26,27 @@ class ZRExpressShippingQuotes
             ]);
         }
 
+        $rate = $this->calculate($baladiya, $deliveryType);
+        $quote = [
+            'id' => (string) Str::uuid(),
+            'user_id' => $user->id,
+            'cart_id' => $cart->id,
+            'shipping_method_id' => $method->id,
+            'baladiya_id' => $baladiya->id,
+            'origin_wilaya_id' => $this->originWilayaId(),
+            'amount_cents' => $rate['amount_cents'],
+            'currency' => 'DZD',
+            'delivery_type' => $rate['delivery_type'],
+            'expires_at' => now()->addMinutes(5)->timestamp,
+        ];
+        session()->put('zr_express.shipping_quote', $quote);
+
+        return $rate;
+    }
+
+    /** @return array{amount_cents: int, currency: string, delivery_type: string} */
+    public function calculate(Baladiya $baladiya, string $deliveryType = 'home'): array
+    {
         $territoryIds = $this->territoryCandidates($baladiya);
         if ($territoryIds === []) {
             throw ValidationException::withMessages([
@@ -67,19 +88,6 @@ class ZRExpressShippingQuotes
         }
 
         $amount = Money::parseToCents($homePrice);
-        $quote = [
-            'id' => (string) Str::uuid(),
-            'user_id' => $user->id,
-            'cart_id' => $cart->id,
-            'shipping_method_id' => $method->id,
-            'baladiya_id' => $baladiya->id,
-            'origin_wilaya_id' => $this->originWilayaId(),
-            'amount_cents' => $amount,
-            'currency' => 'DZD',
-            'delivery_type' => $requestedDeliveryType,
-            'expires_at' => now()->addMinutes(5)->timestamp,
-        ];
-        session()->put('zr_express.shipping_quote', $quote);
 
         return [
             'amount_cents' => $amount,
@@ -138,6 +146,7 @@ class ZRExpressShippingQuotes
 
         if (is_array($quote) && (int) ($quote['origin_wilaya_id'] ?? 0) !== $this->originWilayaId()) {
             session()->forget('zr_express.shipping_quote');
+
             return null;
         }
 

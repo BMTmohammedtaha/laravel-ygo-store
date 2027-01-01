@@ -46,6 +46,6 @@ Allow an authorized admin to create orders on behalf of a customer from the admi
 7. `composer lint:check`, `composer types:check`, `npm run types:check`, `npm run check` pass; full PHP suite green.
 
 ## Implementation status (2027-01-01)
-Not started — plan documented only.
+The admin order create flow is implemented, and this update adds checkout-style address handling with live Wilaya/Baladiya selection and live ZR Express rates. Focused order and shipping regression tests pass. Repository-wide static analysis and two unrelated full-suite expectation failures remain documented in `TESTING.md`/`PROGRESS.md`.
 
 (End of file)

@@ -57,6 +57,8 @@ None expected: order/order_item/address/payment/shipment/inventory-ledger tables
 - Whether `PlaceOrder` needs an `actingAs`/`user` parameter for admin context — confirm before implementation.
 - Whether to record `created_by_admin` attribution on orders — decide and record as ADR if schema change.
 - Whether admin-created orders trigger the same customer order-confirmation notifications — decide (recommended: yes, queued).
+- Admin create reuses `ZRExpressShippingQuotes::calculate` without the customer cart/session wrapper. The create page posts an authorized admin rate request, and `CreateOrder` recalculates the ZR amount from the submitted Baladiya and delivery type before persisting the order. The UI never supplies the trusted shipping amount.
+- Algerian city/state snapshots are derived from the selected local Baladiya/Wilaya records on the server; submissions must keep the selected Baladiya within the selected Wilaya.
 - `composer lint:check`, `composer types:check`, `npm run types:check`, `npm run check` must pass; `composer ci:check` from Phase 01 onward.
 
 (End of file)

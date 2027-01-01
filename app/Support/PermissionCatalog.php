@@ -20,6 +20,7 @@ final class PermissionCatalog
             'inventory.manage_own' => ['label' => 'Manage inventory for own products', 'group' => 'products'],
             'owner_notifications.view' => ['label' => 'View own product purchase notifications', 'group' => 'dashboard'],
             'cards.manage' => ['label' => 'Manage cards', 'group' => 'products'],
+            'orders.create' => ['label' => 'Create orders', 'group' => 'orders'],
             'orders.view' => ['label' => 'View orders', 'group' => 'orders'],
             'orders.manage' => ['label' => 'Manage orders', 'group' => 'orders'],
             'orders.refund' => ['label' => 'Refund orders', 'group' => 'orders'],

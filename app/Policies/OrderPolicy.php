@@ -7,6 +7,11 @@ use App\Models\User;
 
 class OrderPolicy
 {
+    public function create(User $user): bool
+    {
+        return $user->hasPermission('orders.create');
+    }
+
     public function view(User $user, Order $order): bool
     {
         return $user->id === $order->user_id || $user->can('orders.view');
