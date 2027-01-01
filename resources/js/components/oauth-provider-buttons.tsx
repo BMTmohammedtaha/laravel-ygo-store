@@ -1,4 +1,3 @@
-import { Link } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 
 const labels: Record<string, string> = {
@@ -16,15 +15,10 @@ export default function OAuthProviderButtons({
     return (
         <div className="grid gap-2 border-t pt-5">
             {providers.map((provider) => (
-                <Button
-                    key={provider}
-                    asChild
-                    variant="outline"
-                    className="w-full"
-                >
-                    <Link href={`/login/oauth/${provider}`}>
+                <Button key={provider} variant="outline" className="w-full">
+                    <a href={`/login/oauth/${provider}`}>
                         Continue with {labels[provider] ?? provider}
-                    </Link>
+                    </a>
                 </Button>
             ))}
         </div>
