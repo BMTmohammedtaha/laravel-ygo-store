@@ -231,9 +231,8 @@ export default function StorefrontLayout({
                             [t('nav.accessories'), '/accessories'],
                             [t('nav.cards'), '/cards'],
                             [t('nav.card_sets'), '/card-sets'],
-                            [t('nav.advanced_search'), '/advanced-search'],
-                            [t('nav.contact'), '/contact'],
-                        ].map(([label, href]) => (
+            [t('nav.advanced_search'), '/advanced-search'],
+        ].map(([label, href]) => (
                             <Link
                                 key={href}
                                 href={href}
