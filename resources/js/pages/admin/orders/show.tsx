@@ -375,57 +375,90 @@ export default function AdminOrderShow({ order, can }: Props) {
                     <div className="space-y-6">
                         <section className="rounded-xl border border-border p-5">
                             <h2 className="font-semibold">Items</h2>
-                            <div className="mt-3 divide-y divide-border">
-                                {order.items.map((item) => (
-                                    <div
-                                        key={item.id}
-                                        className="flex items-center gap-3 py-3 text-sm"
-                                    >
-                                        {item.image_path ? (
-                                            <img
-                                                src={`/storage/${item.image_path}`}
-                                                alt={item.name}
-                                                className="h-12 w-12 shrink-0 rounded border object-cover"
-                                                loading="lazy"
-                                            />
-                                        ) : (
-                                            <div
-                                                role="img"
-                                                aria-label={`No image for ${item.name}`}
-                                                className="flex h-12 w-12 shrink-0 items-center justify-center rounded border bg-muted text-[10px] text-muted-foreground"
+                            <div className="mt-3 overflow-x-auto rounded-lg border">
+                                <table className="w-full text-left text-sm">
+                                    <thead className="bg-muted/50">
+                                        <tr>
+                                            <th className="p-3">Image</th>
+                                            <th className="p-3">Product</th>
+                                            <th className="p-3">SKU</th>
+                                            <th className="p-3">Type</th>
+                                            <th className="p-3 text-right">
+                                                Qty
+                                            </th>
+                                            <th className="p-3 text-right">
+                                                Unit price
+                                            </th>
+                                            <th className="p-3 text-right">
+                                                Line total
+                                            </th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-border">
+                                        {order.items.map((item) => (
+                                            <tr
+                                                key={item.id}
+                                                className="text-sm"
                                             >
-                                                No image
-                                            </div>
-                                        )}
-                                        <div>
-                                            <p className="font-medium">
-                                                {item.name}
-                                            </p>
-                                            <p className="text-muted-foreground">
-                                                SKU {item.sku} ·{' '}
-                                                {statusLabel(item.product_type)}{' '}
-                                                · Qty {item.quantity} ·{' '}
-                                                {item.unit_price_formatted} each
-                                            </p>
-                                            <p className="mt-1 text-xs text-muted-foreground">
-                                                Owner: {item.owner_name} ·{' '}
-                                                {item.owner_email}
-                                            </p>
-                                            {(item.product_status ||
-                                                item.card_status) && (
-                                                <p className="text-xs text-muted-foreground">
-                                                    Product:{' '}
-                                                    {item.product_status ?? '—'}{' '}
-                                                    · Card:{' '}
-                                                    {item.card_status ?? '—'}
-                                                </p>
-                                            )}
-                                        </div>
-                                        <span className="font-medium whitespace-nowrap ml-auto">
-                                            {item.line_total_formatted}
-                                        </span>
-                                    </div>
-                                ))}
+                                                <td className="p-3">
+                                                    {item.image_path ? (
+                                                        <img
+                                                            src={`/storage/${item.image_path}`}
+                                                            alt={item.name}
+                                                            className="h-12 w-12 shrink-0 rounded border object-cover"
+                                                            loading="lazy"
+                                                        />
+                                                    ) : (
+                                                        <div
+                                                            role="img"
+                                                            aria-label={`No image for ${item.name}`}
+                                                            className="flex h-12 w-12 shrink-0 items-center justify-center rounded border bg-muted text-[10px] text-muted-foreground"
+                                                        >
+                                                            No image
+                                                        </div>
+                                                    )}
+                                                </td>
+                                                <td className="p-3">
+                                                    <p className="font-medium">
+                                                        {item.name}
+                                                    </p>
+                                                    <p className="mt-1 text-xs text-muted-foreground">
+                                                        Owner: {item.owner_name}{' '}
+                                                        · {item.owner_email}
+                                                    </p>
+                                                    {(item.product_status ||
+                                                        item.card_status) && (
+                                                        <p className="text-xs text-muted-foreground">
+                                                            Product:{' '}
+                                                            {item.product_status ??
+                                                                '—'}{' '}
+                                                            · Card:{' '}
+                                                            {item.card_status ??
+                                                                '—'}
+                                                        </p>
+                                                    )}
+                                                </td>
+                                                <td className="p-3 text-muted-foreground">
+                                                    {item.sku}
+                                                </td>
+                                                <td className="p-3 text-muted-foreground capitalize">
+                                                    {statusLabel(
+                                                        item.product_type,
+                                                    )}
+                                                </td>
+                                                <td className="p-3 text-right font-medium">
+                                                    {item.quantity}
+                                                </td>
+                                                <td className="p-3 text-right">
+                                                    {item.unit_price_formatted}
+                                                </td>
+                                                <td className="p-3 text-right font-medium">
+                                                    {item.line_total_formatted}
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
                             </div>
                         </section>
 
