@@ -53,12 +53,16 @@ class SendProductOwnerOrderNotifications implements ShouldBeUnique, ShouldQueue
                 ],
             );
 
-            $notificationItems = $items->map(fn ($item): array => [
-                'name' => $item->product_name,
-                'quantity' => (int) $item->quantity,
-            ])->values()->all();
+            $notificationItems = $items->map(function ($item): array {
+                $notificationItem = ['name' => $item->product_name, 'quantity' => (int) $item->quantity];
+                if (($item->product_snapshot['product_status'] ?? null) === 'pre-release') {
+                    $notificationItem['release_date'] = $item->product_snapshot['release_date'] ?? null;
+                }
+
+                return $notificationItem;
+            })->values()->all();
             $notificationItems = array_values($notificationItems);
-            $notification = new ProductOwnerOrderPlaced($order->order_number, $order->ulid, $notificationItems);
+            $notification = new ProductOwnerOrderPlaced($order->order_number, $order->ulid, $notificationItems, $order->id);
 
             if ($ownerId === null && $ledger->dashboard_notified_at === null) {
                 $administrators = User::query()
@@ -76,6 +80,33 @@ class SendProductOwnerOrderNotifications implements ShouldBeUnique, ShouldQueue
 
             if ($ledger->email_sent_at === null) {
                 Notification::sendNow(Notification::route('mail', $email), $notification, ['mail']);
+                $ledger->forceFill(['email_sent_at' => now()])->save();
+            }
+        }
+
+        $preReleaseItems = $order->items
+            ->filter(fn ($item): bool => ($item->product_snapshot['product_status'] ?? null) === 'pre-release')
+            ->map(fn ($item): array => [
+                'name' => $item->product_name,
+                'quantity' => (int) $item->quantity,
+                'release_date' => $item->product_snapshot['release_date'] ?? null,
+            ])->values()->all();
+
+        if ($preReleaseItems !== []) {
+            $ledger = OrderOwnerNotification::query()->firstOrCreate(
+                ['order_id' => $order->id, 'owner_key' => 'pre-release-admin'],
+                ['owner_user_id' => null, 'recipient_email' => $platformEmail, 'recipient_name' => 'Platform Admin'],
+            );
+            $notification = new ProductOwnerOrderPlaced($order->order_number, $order->ulid, $preReleaseItems, $order->id);
+            if ($ledger->dashboard_notified_at === null) {
+                $administrators = User::query()->where('is_active', true)->whereHas('roles', fn ($query) => $query->where('name', 'admin'))->get();
+                if ($administrators->isNotEmpty()) {
+                    Notification::sendNow($administrators, $notification, ['database']);
+                    $ledger->forceFill(['dashboard_notified_at' => now()])->save();
+                }
+            }
+            if ($ledger->email_sent_at === null && filter_var($platformEmail, FILTER_VALIDATE_EMAIL) !== false) {
+                Notification::sendNow(Notification::route('mail', $platformEmail), $notification, ['mail']);
                 $ledger->forceFill(['email_sent_at' => now()])->save();
             }
         }

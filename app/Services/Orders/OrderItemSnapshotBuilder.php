@@ -35,6 +35,8 @@ class OrderItemSnapshotBuilder
         $snapshot = [
             'product_type' => $product->type->value,
             'image_path' => $imagePath,
+            'product_status' => $product->status->value,
+            'release_date' => $product->release_date?->toDateString(),
         ];
 
         return array_merge($snapshot, match ($product->type->value) {

@@ -530,6 +530,7 @@ source.
 | 16 | `add_ygoprodeck_id_to_cards` (`cards.ygoprodeck_id`, unique nullable provider ID); `add_ygoprodeck_card_fields` (`cards.scale`, `cards.link_markers`) |
 | 17 | `change_product_weight_grams_to_decimal` (`products.weight_grams`: nullable decimal(8,2), previously unsigned integer) |
 | 18 | `add_product_ownership_and_order_owner_snapshots` (`products.owner_id`, order-item owner snapshots, `order_owner_notifications`); `create_notifications_table` (database notifications) |
+| 21 | `add_phase_21_shipping_and_pre_release` (`orders.delivery_type`, `orders.zr_stopdesk_snapshot`, `products.release_date`, `idx_products_on_release_date`, `zr_desks` destination registry); shipping settings use existing `store_settings` key/value rows |
 
 Migrations must be reversible (`down()` drops FKs/tables in reverse order) and SQLite-compatible
 (no raw `ALTER` statements, no MySQL-only syntax outside conditional driver checks).

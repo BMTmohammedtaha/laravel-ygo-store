@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Schedule;
 
 Schedule::command('carts:prune')->daily();
 Schedule::command('orders:expire-unpaid')->everyFifteenMinutes()->withoutOverlapping();
+Schedule::command('products:promote-pre-release')->daily()->withoutOverlapping();
 
 Schedule::call(function () {
     TeamInvitation::query()

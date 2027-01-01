@@ -39,6 +39,7 @@ type Props = {
             payments_manual_instructions: string;
         };
         zr_express?: { configured: boolean };
+        shipping?: { free_wilaya_ids: string; store_wilaya_id: number | null; wilayas: { id: number; label: string }[] };
     };
     can_manage_payment_methods: boolean;
 };
@@ -51,7 +52,18 @@ const groupLabels: Record<string, string> = {
     notifications: 'Notifications',
     payments: 'Payment instructions',
     zr_express: 'ZR Express API',
+    shipping: 'Shipping regions',
 };
+
+function ShippingTab({ initial }: { initial: NonNullable<Props['values']['shipping']> }) {
+    const form = useForm({ group: 'shipping', free_wilaya_ids: initial.free_wilaya_ids, store_wilaya_id: initial.store_wilaya_id ?? '' as number | '' });
+    const selectedWilayas = new Set(form.data.free_wilaya_ids.split(',').map((id) => id.trim()).filter(Boolean));
+    return <form onSubmit={(event) => { event.preventDefault(); form.patch('/admin/settings'); }} className="space-y-4">
+        <fieldset className="space-y-2"><legend className="text-sm font-medium">Free shipping wilayas</legend><div className="grid max-h-64 gap-2 overflow-auto rounded-md border p-3 sm:grid-cols-2">{initial.wilayas.map((wilaya) => <label key={wilaya.id} className="flex items-center gap-2 text-sm"><Checkbox checked={selectedWilayas.has(String(wilaya.id))} onCheckedChange={(checked) => { const next = new Set(selectedWilayas); if (checked === true) next.add(String(wilaya.id)); else next.delete(String(wilaya.id)); form.setData('free_wilaya_ids', [...next].join(',')); }} />{wilaya.label}</label>)}</div><InputError message={form.errors.free_wilaya_ids} /></fieldset>
+        <div className="space-y-1.5"><Label htmlFor="store_wilaya_id">Store origin wilaya</Label><select id="store_wilaya_id" className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={form.data.store_wilaya_id} onChange={(event) => form.setData('store_wilaya_id', event.target.value === '' ? '' : Number(event.target.value))}><option value="">Not configured</option>{initial.wilayas.map((wilaya) => <option key={wilaya.id} value={wilaya.id}>{wilaya.label}</option>)}</select><InputError message={form.errors.store_wilaya_id} /></div>
+        <Button type="submit" disabled={form.processing}>Save shipping settings</Button>
+    </form>;
+}
 
 function GeneralTab({
     initial,
@@ -652,6 +664,7 @@ export default function AdminSettingsEdit({
                             configured={values.zr_express.configured}
                         />
                     )}
+                    {active_group === 'shipping' && values.shipping && <ShippingTab initial={values.shipping} />}
                 </section>
             </main>
         </>

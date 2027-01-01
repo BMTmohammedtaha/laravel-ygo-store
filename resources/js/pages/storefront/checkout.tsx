@@ -82,6 +82,7 @@ type Quote = {
 type ActiveZrQuote = {
     id: string;
     baladiya_id: number;
+    delivery_type: string;
 };
 
 type ZrDestination = {
@@ -99,6 +100,9 @@ type Props = {
     user: { name: string; email: string };
     selectedShippingMethodId: number | null;
     zrExpressQuote: ActiveZrQuote | null;
+    freeShippingEligible: boolean;
+    deliveryDesks: { id: number; name: string; hub_id: string }[];
+    selectedDeskId: number | null;
 };
 
 const emptyAddress = (): AddressForm => emptyAddressForm();
@@ -152,6 +156,9 @@ export default function CheckoutShow({
     user,
     selectedShippingMethodId,
     zrExpressQuote,
+    freeShippingEligible,
+    deliveryDesks,
+    selectedDeskId,
 }: Props) {
     const [quoteReady, setQuoteReady] = useState(false);
     const [quoteProcessing, setQuoteProcessing] = useState(false);
@@ -176,6 +183,8 @@ export default function CheckoutShow({
             selectedShippingMethodId ?? shippingMethods[0]?.id ?? '',
         payment_method: paymentMethods[0]?.key ?? 'manual',
         customer_note: '',
+        delivery_type: 'home_delivery',
+        zr_desk_id: selectedDeskId,
         shipping_address_id:
             shippingMode === 'saved' && defaultAddressId !== null
                 ? defaultAddressId
@@ -194,6 +203,11 @@ export default function CheckoutShow({
     const selectedShippingMethod = shippingMethods.find(
         (method) => method.id === form.data.shipping_method_id,
     );
+    useEffect(() => {
+        if (!shippingMethods.some((method) => method.id === form.data.shipping_method_id)) {
+            form.setData('shipping_method_id', selectedShippingMethodId ?? shippingMethods[0]?.id ?? '');
+        }
+    }, [selectedShippingMethodId, shippingMethods]);
     const selectedSavedAddress = addresses.find(
         (address) => address.id === form.data.shipping_address_id,
     );
@@ -230,7 +244,7 @@ export default function CheckoutShow({
             : null;
     const quoteKey =
         zrMethodId !== null && destinationKey !== null
-            ? `${zrMethodId}:${destinationKey}`
+            ? `${zrMethodId}:${destinationKey}:${form.data.delivery_type}`
             : null;
     const activeQuoteId = zrExpressQuote?.id ?? null;
     const currentDestinationBaladiyaId = zrDestination?.baladiya_id ?? null;
@@ -239,6 +253,7 @@ export default function CheckoutShow({
         zrMethodId !== null &&
         currentDestinationBaladiyaId !== null &&
         zrExpressQuote?.baladiya_id === currentDestinationBaladiyaId;
+    const quoteMatchesDelivery = zrExpressQuote?.delivery_type === (form.data.delivery_type === 'stopdesk' ? 'pickup-point' : 'home');
 
     const resetQuoteState = () => {
         setQuoteReady(false);
@@ -264,6 +279,7 @@ export default function CheckoutShow({
                     shipping_method_id: zrMethodId,
                     shipping_address_id: destination.shipping_address_id,
                     baladiya_id: destination.baladiya_id,
+                    delivery_type: form.data.delivery_type === 'stopdesk' ? 'pickup-point' : 'home',
                 },
                 {
                     preserveScroll: true,
@@ -293,18 +309,24 @@ export default function CheckoutShow({
                 },
             );
         },
-        [zrMethodId],
+        [zrMethodId, form.data.delivery_type],
     );
 
     useEffect(() => {
-        if (activeQuoteMatchesDestination) {
+        if (activeQuoteMatchesDestination && quoteMatchesDelivery) {
             setQuoteReady(true);
             setQuoteError(null);
             setFailedQuoteKey(null);
         } else {
             setQuoteReady(false);
         }
-    }, [activeQuoteId, activeQuoteMatchesDestination]);
+    }, [activeQuoteId, activeQuoteMatchesDestination, quoteMatchesDelivery]);
+
+    useEffect(() => {
+        if (form.data.zr_desk_id !== null && !deliveryDesks.some((desk) => desk.id === form.data.zr_desk_id)) {
+            form.setData('zr_desk_id', selectedDeskId ?? deliveryDesks[0]?.id ?? null);
+        }
+    }, [deliveryDesks, selectedDeskId, form.data.zr_desk_id]);
 
     useEffect(() => {
         if (
@@ -345,7 +367,7 @@ export default function CheckoutShow({
         form.setData('shipping_method_id', id);
         router.get(
             '/checkout',
-            { shipping_method_id: id },
+            { shipping_method_id: id, ...(savedDestinationId !== null ? { shipping_address_id: savedDestinationId } : newDestinationBaladiyaId !== null ? { baladiya_id: newDestinationBaladiyaId } : {}) },
             {
                 only: [
                     'quote',
@@ -369,6 +391,7 @@ export default function CheckoutShow({
             shipping_address_id: id,
             shipping: emptyAddress(),
         }));
+        router.get('/checkout', { shipping_address_id: id, shipping_method_id: form.data.shipping_method_id }, { only: ['shippingMethods', 'selectedShippingMethodId', 'quote', 'freeShippingEligible', 'deliveryDesks', 'selectedDeskId'], preserveState: true, preserveScroll: true, replace: true });
     };
 
     const selectNewShipping = () => {
@@ -506,13 +529,26 @@ export default function CheckoutShow({
                                         value={form.data.shipping}
                                         onChange={(value) => {
                                             resetQuoteState();
+                                            const baladiyaChanged = value.baladiya_id !== form.data.shipping.baladiya_id;
                                             form.setData('shipping', value);
+                                            if (baladiyaChanged) router.get('/checkout', { baladiya_id: value.baladiya_id, shipping_method_id: form.data.shipping_method_id }, { only: ['shippingMethods', 'selectedShippingMethodId', 'quote', 'freeShippingEligible', 'deliveryDesks', 'selectedDeskId'], preserveState: true, preserveScroll: true, replace: true });
                                         }}
                                         errors={errors}
                                         showSave
                                     />
                                 </div>
                             )}
+                        </section>
+
+                        <section className="rounded-xl border border-border p-5">
+                            <h2 className="text-lg font-semibold">Delivery type</h2>
+                            <div className="mt-3 flex gap-2">
+                                <Button type="button" variant={form.data.delivery_type === 'home_delivery' ? 'default' : 'outline'} onClick={() => form.setData((data) => ({ ...data, delivery_type: 'home_delivery', zr_desk_id: null }))}>Home delivery</Button>
+                                <Button type="button" variant={form.data.delivery_type === 'stopdesk' ? 'default' : 'outline'} disabled={deliveryDesks.length === 0 || selectedShippingMethod?.code !== 'zr-express'} onClick={() => form.setData((data) => ({ ...data, delivery_type: 'stopdesk', zr_desk_id: selectedDeskId ?? deliveryDesks[0]?.id ?? null }))}>ZR stop desk</Button>
+                            </div>
+                            {form.data.delivery_type === 'stopdesk' && <div className="mt-3"><Label htmlFor="zr_desk_id">Pickup point</Label><select id="zr_desk_id" className="mt-1 h-10 w-full rounded-md border bg-background px-3 text-sm" value={form.data.zr_desk_id ?? ''} onChange={(event) => form.setData('zr_desk_id', event.target.value ? Number(event.target.value) : null)}>{deliveryDesks.map((desk) => <option key={desk.id} value={desk.id}>{desk.name}</option>)}</select>{errors.zr_desk_id && <p className="mt-1 text-xs text-destructive">{errors.zr_desk_id}</p>}</div>}
+                            {deliveryDesks.length === 0 && <p className="mt-2 text-xs text-muted-foreground">Stop desk delivery is not available for this destination.</p>}
+                            {freeShippingEligible && <p className="mt-2 text-xs text-muted-foreground">Free shipping is available for this wilaya.</p>}
                         </section>
 
                         <section className="rounded-xl border border-border p-5">

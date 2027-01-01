@@ -48,7 +48,7 @@ class ProductController extends Controller
             'singleDetail.condition',
         ]);
 
-        abort_unless($product->status === ProductStatus::Active, 404);
+        abort_unless($product->status->isPurchasable(), 404);
 
         $card = $product->card();
 

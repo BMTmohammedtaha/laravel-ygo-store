@@ -19,6 +19,7 @@ use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\ShippingMethod;
 use App\Models\User;
+use App\Models\ZrDesk;
 use App\Notifications\OrderConfirmation;
 use App\Services\ActivityLogger;
 use App\Services\Checkout\AddressService;
@@ -87,7 +88,7 @@ class PlaceOrder
                 $card = $product->card();
                 $quantity = (int) $cartItem->quantity;
 
-                if ($product->status !== ProductStatus::Active || $product->stock_quantity <= 0) {
+                if (! $product->status->isPurchasable() || $product->stock_quantity <= 0) {
                     throw ValidationException::withMessages([
                         'cart' => "{$product->name} is no longer available for purchase.",
                     ]);
@@ -135,13 +136,32 @@ class PlaceOrder
             $shipping = $resolved['shipping'];
             $billing = $resolved['billing'];
 
+            $baladiyaId = $payload->shippingAddressId !== null
+                ? (int) Address::query()->where('user_id', $user->id)->whereKey($payload->shippingAddressId)->value('baladiya_id')
+                : (int) ($payload->shipping['baladiya_id'] ?? 0);
+            $wilayaId = $baladiyaId > 0 ? (int) \App\Models\Baladiya::query()->whereKey($baladiyaId)->value('wilaya_id') : 0;
+            if ($method->code === 'free-shipping') {
+                $eligibleWilayas = array_map('intval', (array) app(StoreSettingService::class)->get('shipping.free_wilaya_ids', []));
+                if ($wilayaId === 0 || ! in_array($wilayaId, $eligibleWilayas, true)) {
+                    throw ValidationException::withMessages(['shipping_method_id' => 'Free shipping is not available for this destination.']);
+                }
+            }
+            $deskSnapshot = null;
+            if ($payload->deliveryType === 'stopdesk') {
+                $desk = $payload->zrDeskId === null ? null : ZrDesk::query()->whereKey($payload->zrDeskId)->where('active', true)->where('wilaya_id', $wilayaId)->where(fn ($query) => $query->whereNull('baladiya_id')->orWhere('baladiya_id', $baladiyaId))->first();
+                if ($desk === null || $method->code !== 'zr-express') {
+                    throw ValidationException::withMessages(['zr_desk_id' => 'Choose an available ZR Express stop desk for this destination.']);
+                }
+                $deskSnapshot = ['id' => $desk->id, 'zr_hub_id' => $desk->zr_hub_id, 'pickup_point_name' => $desk->pickup_point_name, 'wilaya_id' => $desk->wilaya_id, 'baladiya_id' => $desk->baladiya_id, 'active' => $desk->active, 'synced_at' => $desk->synced_at?->toISOString()];
+            }
+
             $shippingOverride = null;
             if ($method->code === 'zr-express') {
                 $baladiyaId = $payload->shippingAddressId !== null
                     ? (int) Address::query()->where('user_id', $user->id)->whereKey($payload->shippingAddressId)->value('baladiya_id')
                     : (int) ($payload->shipping['baladiya_id'] ?? 0);
 
-                $shippingOverride = $this->zrQuotes->activeForOrder($user, $lockedCart, $method, $baladiyaId);
+                $shippingOverride = $this->zrQuotes->activeForOrder($user, $lockedCart, $method, $baladiyaId, $payload->deliveryType === 'stopdesk' ? 'pickup-point' : 'home');
             }
 
             $coupon = null;
@@ -173,7 +193,7 @@ class PlaceOrder
                 ]);
             }
 
-            $order = $this->createOrder($user, $lockedCart, $payload, $quote, $shipping, $method, $coupon);
+            $order = $this->createOrder($user, $lockedCart, $payload, $quote, $shipping, $method, $coupon, $deskSnapshot);
 
             OrderAddress::query()->create([
                 'order_id' => $order->id,
@@ -283,6 +303,7 @@ class PlaceOrder
         array $shipping,
         ShippingMethod $method,
         ?Coupon $coupon,
+        ?array $deskSnapshot,
     ): Order {
         $attributes = [
             'user_id' => $user->id,
@@ -300,6 +321,8 @@ class PlaceOrder
             'coupon_code' => $coupon?->code,
             'shipping_method_id' => $method->id,
             'shipping_method_name' => $method->name,
+            'delivery_type' => $payload->deliveryType,
+            'zr_stopdesk_snapshot' => $deskSnapshot,
             'customer_note' => $payload->customerNote,
             'placed_at' => now(),
         ];

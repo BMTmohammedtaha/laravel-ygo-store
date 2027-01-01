@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Account;
 
-use App\Enums\ProductStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Models\WishlistItem;
@@ -59,7 +58,7 @@ class WishlistController extends Controller
 
     public function store(Request $request, Product $product): RedirectResponse
     {
-        abort_unless($product->status === ProductStatus::Active, 404);
+        abort_unless($product->status->isPurchasable(), 404);
 
         $user = $request->user();
         abort_if($user === null, 401);
@@ -95,7 +94,7 @@ class WishlistController extends Controller
         $unavailable = ! $canAddToCart;
         $availability = $canAddToCart
             ? 'available'
-            : ($product !== null && ! $product->trashed() && $product->status->value === 'active'
+            : ($product !== null && ! $product->trashed() && $product->status->isPurchasable()
                 ? 'out_of_stock'
                 : 'unavailable');
 

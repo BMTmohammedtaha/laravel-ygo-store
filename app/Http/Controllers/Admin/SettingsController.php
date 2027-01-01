@@ -21,7 +21,7 @@ use InvalidArgumentException;
 class SettingsController extends Controller
 {
     /** @var list<string> */
-    private const GROUPS = ['general', 'currency', 'tax', 'checkout', 'notifications', 'payments', 'zr_express'];
+    private const GROUPS = ['general', 'currency', 'tax', 'checkout', 'notifications', 'payments', 'shipping', 'zr_express'];
 
     public function edit(Request $request, StoreSettingService $settings, ZRExpressCredentials $zrCredentials): Response
     {
@@ -77,6 +77,13 @@ class SettingsController extends Controller
                 'payments_manual_instructions' => (string) ($all['payments.manual.instructions'] ?? ''),
             ];
         }
+        if (in_array('shipping', $allowedGroups, true)) {
+            $values['shipping'] = [
+                'free_wilaya_ids' => implode(',', array_map('strval', $all['shipping.free_wilaya_ids'] ?? [])),
+                'store_wilaya_id' => $all['shipping.store_wilaya_id'] ?? null,
+                'wilayas' => \App\Models\Wilaya::query()->orderBy('code')->get(['id', 'code', 'name_fr'])->map(fn ($wilaya): array => ['id' => $wilaya->id, 'label' => $wilaya->code.' — '.$wilaya->name_fr])->all(),
+            ];
+        }
         if (in_array('zr_express', $allowedGroups, true)) {
             $values['zr_express'] = ['configured' => $zrCredentials->configured()];
         }
@@ -105,6 +112,7 @@ class SettingsController extends Controller
             'checkout' => $this->validateCheckout($request),
             'notifications' => $this->validateNotifications($request),
             'payments' => $this->validatePayments($request),
+            'shipping' => $this->validateShipping($request),
             'zr_express' => $this->validateZRExpress($request),
             default => abort(422),
         };
@@ -178,7 +186,7 @@ class SettingsController extends Controller
         }
 
         if (Gate::allows('settings.manage')) {
-            array_push($groups, 'checkout', 'notifications', 'payments', 'zr_express');
+            array_push($groups, 'checkout', 'notifications', 'payments', 'shipping', 'zr_express');
         }
 
         return $groups;
@@ -301,6 +309,23 @@ class SettingsController extends Controller
         return [
             'payments.manual.instructions' => trim((string) ($data['payments_manual_instructions'] ?? '')),
         ];
+    }
+
+    /** @return array<string, mixed> */
+    private function validateShipping(Request $request): array
+    {
+        $data = $request->validate([
+            'free_wilaya_ids' => ['nullable', 'string', 'max:1000'],
+            'store_wilaya_id' => ['nullable', 'integer', Rule::exists('wilayas', 'id')],
+        ]);
+        $ids = collect(explode(',', (string) ($data['free_wilaya_ids'] ?? '')))
+            ->map(fn (string $id): int => (int) trim($id))->filter(fn (int $id): bool => $id > 0)->unique()->values()->all();
+        $validCount = \App\Models\Wilaya::query()->whereIn('id', $ids)->count();
+        if ($validCount !== count($ids)) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['free_wilaya_ids' => 'Choose valid wilaya IDs separated by commas.']);
+        }
+
+        return ['shipping.free_wilaya_ids' => $ids, 'shipping.store_wilaya_id' => isset($data['store_wilaya_id']) ? (int) $data['store_wilaya_id'] : null];
     }
 
     /** @return array<string, mixed> */

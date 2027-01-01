@@ -11,6 +11,10 @@ class ShippingMethodSeeder extends Seeder
     {
         $methods = [
             [
+                'name' => 'Free shipping', 'code' => 'free-shipping', 'description' => 'Free delivery to eligible wilayas.',
+                'rate_cents' => 0, 'free_over_cents' => null, 'is_active' => true, 'sort_order' => 0,
+            ],
+            [
                 'name' => 'Standard Shipping',
                 'code' => 'standard',
                 'description' => 'Tracked delivery within 5–8 business days.',

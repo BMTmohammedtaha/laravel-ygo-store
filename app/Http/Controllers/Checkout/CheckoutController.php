@@ -10,6 +10,8 @@ use App\Models\Baladiya;
 use App\Models\Cart;
 use App\Models\Order;
 use App\Models\ShippingMethod;
+use App\Models\ZrDesk;
+use App\Services\Content\StoreSettingService;
 use App\Services\Cart\CartCalculator;
 use App\Services\Checkout\CheckoutCalculator;
 use App\Services\Checkout\CouponService;
@@ -33,6 +35,7 @@ class CheckoutController extends Controller
         private readonly PaymentGatewayManager $gateways,
         private readonly ZRExpressCredentials $zrCredentials,
         private readonly ZRExpressShippingQuotes $zrQuotes,
+        private readonly StoreSettingService $settings,
     ) {}
 
     public function show(Request $request): Response|RedirectResponse
@@ -60,8 +63,13 @@ class CheckoutController extends Controller
             ->orderByDesc('id')
             ->get();
 
+        $selectedDestinationBaladiyaId = $this->selectedDestinationBaladiyaId($request, (int) $user->id);
+        $wilayaId = $selectedDestinationBaladiyaId === null ? null : Baladiya::query()->whereKey($selectedDestinationBaladiyaId)->value('wilaya_id');
+        $freeWilayaIds = array_map('intval', (array) $this->settings->get('shipping.free_wilaya_ids', []));
+        $freeEligible = $wilayaId !== null && in_array((int) $wilayaId, $freeWilayaIds, true);
         $shippingMethods = ShippingMethod::query()
             ->where('is_active', true)
+            ->when(! $freeEligible, fn ($query) => $query->where('code', '!=', 'free-shipping'))
             ->when(! $this->zrCredentials->configured(), fn ($query) => $query->where('code', '!=', 'zr-express'))
             ->orderBy('sort_order')
             ->orderBy('id')
@@ -93,7 +101,8 @@ class CheckoutController extends Controller
             }
         }
 
-        $selectedDestinationBaladiyaId = $this->selectedDestinationBaladiyaId($request, (int) $user->id);
+        $selectedDesk = $request->integer('zr_desk_id');
+        $desks = $wilayaId === null ? collect() : ZrDesk::query()->where('active', true)->where('wilaya_id', $wilayaId)->when($selectedDestinationBaladiyaId !== null, fn ($query) => $query->where(fn ($q) => $q->whereNull('baladiya_id')->orWhere('baladiya_id', $selectedDestinationBaladiyaId)))->orderBy('pickup_point_name')->get();
         $zrCheckoutQuote = $selectedMethod?->code === 'zr-express'
             ? $this->zrQuotes->activeForCheckout($user, $cart, $selectedMethod, $selectedDestinationBaladiyaId)
             : null;
@@ -160,10 +169,14 @@ class CheckoutController extends Controller
                 'email' => $user->email,
             ],
             'selectedShippingMethodId' => $selectedMethod?->id,
+            'freeShippingEligible' => $freeEligible,
+            'deliveryDesks' => $desks->map(fn (ZrDesk $desk): array => ['id' => $desk->id, 'name' => $desk->pickup_point_name, 'hub_id' => $desk->zr_hub_id])->all(),
+            'selectedDeskId' => $selectedDesk > 0 ? $desks->firstWhere('id', $selectedDesk)?->id : null,
             'zrExpressConfigured' => $this->zrCredentials->configured(),
             'zrExpressQuote' => $zrCheckoutQuote === null ? null : [
                 'id' => $zrCheckoutQuote['id'],
                 'baladiya_id' => $zrCheckoutQuote['baladiya_id'],
+                'delivery_type' => $zrCheckoutQuote['delivery_type'],
             ],
             'meta' => [
                 'title' => 'Checkout',
@@ -175,6 +188,9 @@ class CheckoutController extends Controller
     private function selectedDestinationBaladiyaId(Request $request, int $userId): ?int
     {
         $addressId = $request->integer('shipping_address_id');
+        if ($addressId <= 0) {
+            $addressId = Address::query()->where('user_id', $userId)->where('is_default_shipping', true)->value('id') ?? 0;
+        }
         if ($addressId > 0) {
             $address = Address::query()
                 ->where('user_id', $userId)
@@ -196,6 +212,7 @@ class CheckoutController extends Controller
             'shipping_method_id' => ['required', 'integer', 'exists:shipping_methods,id'],
             'shipping_address_id' => ['nullable', 'integer'],
             'baladiya_id' => ['nullable', 'integer', 'exists:baladiyas,id'],
+            'delivery_type' => ['nullable', 'string', 'in:home,pickup-point'],
         ]);
         $method = ShippingMethod::query()
             ->whereKey($data['shipping_method_id'])
@@ -223,6 +240,7 @@ class CheckoutController extends Controller
             Cart::forUser($request->user()),
             $method,
             $baladiya,
+            (string) ($data['delivery_type'] ?? 'home'),
         );
 
         $destination = ! empty($data['shipping_address_id'])

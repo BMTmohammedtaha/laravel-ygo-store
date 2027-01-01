@@ -15,7 +15,7 @@ class PlaceOrderRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $merge = [];
+        $merge = $this->exists('delivery_type') ? [] : ['delivery_type' => 'home_delivery'];
 
         foreach (['shipping', 'billing'] as $group) {
             $address = $this->input($group);
@@ -89,6 +89,8 @@ class PlaceOrderRequest extends FormRequest
                 'integer',
                 Rule::exists('shipping_methods', 'id')->where('is_active', true),
             ],
+            'delivery_type' => ['required', Rule::in(['home_delivery', 'stopdesk'])],
+            'zr_desk_id' => ['nullable', 'integer', 'exists:zr_desks,id', Rule::requiredIf($this->input('delivery_type') === 'stopdesk')],
             'payment_method' => ['required', 'string', Rule::in($gateways)],
             'customer_note' => ['nullable', 'string', 'max:1000'],
         ];

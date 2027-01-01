@@ -295,6 +295,7 @@ the recipient/request locale; catalogs have parity; tests and required checks pa
 ### Phase 21 — Shipping Regions, Delivery Type, and Pre‑Release Products (L)
 **Deliverables**: admin‑configurable free‑shipping wilayas (new `shipping` settings group and reserved `free-shipping` method), a store origin wilaya for ZR quotes, required checkout `delivery_type` (`home_delivery`/`stopdesk`) with ZR stop‑desk selection and snapshot, and a `pre-release` product status with `release_date`, scheduled promotion to `Active`, and an admin order notification.
 **Exit**: free‑shipping appears only for eligible wilayas and evaluates to a zero rate; origin changes invalidate cached ZR quotes; orders store delivery type/desk snapshot; pre‑release products are purchasable and promoted by a scheduled idempotent command; notification fires once per order containing pre‑release items; tests and required checks pass.
+**Status**: Core paths implemented 2027-01-01. ZR desk sync and automated verification remain open; stop-desk stays unavailable until provider desk data is populated through a verified contract.
 
 ### Phase 20 — Cart Checkout Button and Customer Panel Fixes (S)
 **Deliverables**: primary `Proceed to checkout` CTA on the cart page (enabled for eligible carts,

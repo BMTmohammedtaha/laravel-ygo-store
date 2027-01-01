@@ -78,6 +78,7 @@ class ProductController extends Controller
             'products' => $products->through(fn (Product $product): array => [
                 'id' => $product->id, 'ulid' => $product->ulid, 'name' => $product->name, 'sku' => $product->sku,
                 'type' => $product->type->value, 'status' => $product->status->value, 'price_cents' => $product->price_cents,
+                'release_date' => $product->release_date?->toDateString(),
                 'stock_quantity' => $product->stock_quantity, 'availability' => $product->availability()->value,
                 'category' => $product->category?->name, 'images_count' => $product->images_count,
                 'owner_id' => $product->owner_id, 'owner_name' => $product->owner?->name,
@@ -328,6 +329,7 @@ class ProductController extends Controller
             'price_cents' => $product->price_cents, 'original_price_cents' => $product->original_price_cents,
             'stock_quantity' => $product->stock_quantity, 'low_stock_threshold' => $product->low_stock_threshold,
             'status' => $product->status->value, 'is_featured' => $product->is_featured,
+            'release_date' => $product->release_date?->toDateString(),
             'weight_grams' => $product->weight_grams, 'meta_title' => $product->meta_title, 'meta_description' => $product->meta_description,
             'detail' => $product->resolveDetail()?->toArray() ?? [], 'deck_cards' => $product->deck?->deckCards->map(fn ($row): array => ['card_id' => $row->card_id, 'card_printing_id' => $row->card_printing_id, 'zone' => $row->zone->value, 'quantity' => $row->quantity])->all() ?? [],
             'lot_items' => $product->lotItems->map(fn ($row): array => ['card_id' => $row->card_id, 'description' => $row->description, 'quantity' => $row->quantity])->all(),

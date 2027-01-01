@@ -47,8 +47,8 @@ class CheckoutCalculator
 
         if ($method !== null) {
             $shippingIsFree = $shippingAmountOverride === null
-                && $method->free_over_cents !== null
-                && $discountedMerchandise >= $method->free_over_cents;
+                && ($method->code === 'free-shipping'
+                    || ($method->free_over_cents !== null && $discountedMerchandise >= $method->free_over_cents));
             $shipping = $shippingAmountOverride !== null
                 ? max(0, $shippingAmountOverride)
                 : ($shippingIsFree ? 0 : max(0, (int) $method->rate_cents));

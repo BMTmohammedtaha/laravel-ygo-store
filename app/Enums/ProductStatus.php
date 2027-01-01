@@ -10,6 +10,7 @@ enum ProductStatus: string
 
     case Draft = 'draft';
     case Active = 'active';
+    case PreRelease = 'pre-release';
     case PendingPurchase = 'pending_purchase';
     case Archived = 'archived';
 
@@ -22,11 +23,11 @@ enum ProductStatus: string
     /** @return list<string> */
     public static function publicValues(): array
     {
-        return [self::Active->value];
+        return [self::Active->value, self::PreRelease->value];
     }
 
     public function isPurchasable(): bool
     {
-        return $this === self::Active;
+        return $this === self::Active || $this === self::PreRelease;
     }
 }

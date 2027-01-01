@@ -54,3 +54,7 @@ Add admin‑configurable free‑shipping wilayas, a store origin wilaya for ZR r
 5. Legacy orders without `delivery_type` are treated as `home_delivery`.
 6. Stop‑desk desks resolved per baladiya/wilaya; order persists `delivery_type = stopdesk` and correct snapshot.
 7. Pre‑release product status, release date, promotion command, and notification all work end‑to‑end.
+
+## Implementation status (2027-01-01)
+
+Core application paths are implemented: regional free-shipping configuration and filtering, ZR quote invalidation when store origin changes, home/stop-desk delivery values and order snapshots, pre-release product editing/visibility/purchase, and scheduled activation. Verification is still pending. Stop-desk selection is wired to a local `zr_desks` registry, but this repository has no verified ZR hub-sync client or payload contract; the option stays unavailable until desk rows are populated through a trusted source.

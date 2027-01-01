@@ -7,6 +7,10 @@
 - **Larastan** (`composer types:check`) has 3 pre‑existing errors in `app/Actions/Products/CreateProduct.php:67` and `app/Services/Checkout/AddressService.php:260-261`. Unrelated to Phase 21 but must be fixed before running full suite.
 - Frontend checks: `npm run check`, `npm run build` pass.
 
+## Implementation verification state
+
+No Phase 21 tests or quality commands have been run in this implementation pass. The existing baseline above is historical context, not a current verification result. The desk selection path also needs provider-sync verification before it can be accepted end-to-end.
+
 ## New tests to add (suggested)
 
 ### Free‑shipping wilaya

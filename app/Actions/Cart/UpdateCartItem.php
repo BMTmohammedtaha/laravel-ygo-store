@@ -2,7 +2,6 @@
 
 namespace App\Actions\Cart;
 
-use App\Enums\ProductStatus;
 use App\Models\Cart;
 use App\Models\CartItem;
 use App\Models\Product;
@@ -33,7 +32,7 @@ class UpdateCartItem
             if (
                 $product === null
                 || $product->trashed()
-                || $product->status !== ProductStatus::Active
+                || ! $product->status->isPurchasable()
                 || ! $product->isPurchasable()
             ) {
                 throw ValidationException::withMessages([

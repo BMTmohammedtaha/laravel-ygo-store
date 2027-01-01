@@ -2,7 +2,6 @@
 
 namespace App\Services\Cart;
 
-use App\Enums\ProductStatus;
 use App\Models\Cart;
 use App\Models\CartItem;
 use App\Models\Product;
@@ -74,7 +73,7 @@ class CartCalculator
             $availability = 'ok';
             $availabilityMessage = null;
 
-            if ($product === null || $product->trashed() || $product->status !== ProductStatus::Active) {
+            if ($product === null || $product->trashed() || ! $product->status->isPurchasable()) {
                 $availability = 'unavailable';
                 $availabilityMessage = 'This product is no longer available.';
             } elseif ($product->stock_quantity <= 0) {

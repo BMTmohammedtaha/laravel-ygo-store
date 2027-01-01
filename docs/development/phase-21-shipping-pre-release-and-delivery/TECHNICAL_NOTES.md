@@ -111,3 +111,12 @@
 - Desk selection requires at least one desk in baladiya or wilaya; otherwise stop‑desk option is unavailable and checkout falls back to home_delivery.
 - Pre‑release products are purchasable immediately; the release date only affects status transition, not cart blocking.
 - The application timezone is UTC; release date comparison uses `now()` at UTC.
+
+## Implementation update (2027-01-01)
+
+- The existing `store_settings` key/value table is used for both shipping settings, so no settings-table migration is needed. Admin entry is a checkbox multi-select of wilayas plus an origin-wilaya select.
+- One additive migration adds order delivery fields, product release date/index, and the local `zr_desks` registry.
+- ZR quote context now records origin wilaya and selected provider delivery type (`home` or `pickup-point`). The provider rate URL remains destination-only.
+- The local desk registry is destination-filtered and order placement revalidates it before persisting a snapshot. No import/sync endpoint is implemented because the current client has no hub API method and the provider request/response shape is not established in this codebase. Stop-desk remains disabled until desks are loaded by a verified path.
+- Pre-release rows are visible and purchasable, are snapshotted on order items, and are promoted by the daily command. Order owner notifications include the release date for those snapshots.
+- Regression tests and quality checks remain pending; see `TASKS.md` and `TESTING.md`.

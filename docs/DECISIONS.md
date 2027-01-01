@@ -416,7 +416,7 @@ quotes are rejected at order placement. Covered by `tests/Feature/ZRExpressCheck
 
 ## ADR-029 — Shipping regions, delivery type, stop-desk selection, and pre-release products
 
-- **Status**: Proposed (Phase 21 plan, 2027-01-01)
+- **Status**: Accepted (core implementation, 2027-01-01; provider desk sync remains open)
 - **Context**: The store lacks admin-configurable free-shipping regions and an origin wilaya for
   ZR rate quotes. Checkout does not expose a `delivery_type` or stop-desk selection, and products
   have no pre-release status with scheduled activation or owner notification.
@@ -437,5 +437,7 @@ quotes are rejected at order placement. Covered by `tests/Feature/ZRExpressCheck
 - **Consequences**: Adds settings group `shipping`, new order/delivery columns, new product
   column/index, new ZR desks table, scheduled command, new quote fingerprint logic, and new
   notification path. Active-only integration points (cart add/update, checkout, wishlist,
-  storefront) must accept `PreRelease` as purchasable. Free-shipping auto-selection vs manual
-  selection, desk sync strategy, and origin API support remain open checks.
+  storefront) must accept `PreRelease` as purchasable. The existing settings key/value table stores
+  shipping configuration. The provider rate API remains destination-only. The local `zr_desks`
+  registry is validated at checkout, but stop-desk remains unavailable until a verified provider
+  hub-sync contract populates it. Automated regression and quality checks remain pending.

@@ -64,6 +64,7 @@ type ProductData = {
     stock_quantity: number;
     low_stock_threshold: number | null;
     status: string;
+    release_date: string | null;
     is_featured: boolean;
     weight_grams: number | string | null;
     meta_title: string | null;
@@ -102,6 +103,7 @@ type ProductForm = {
     initial_stock: number;
     low_stock_threshold: number | '';
     status: string;
+    release_date: string;
     is_featured: boolean;
     weight_grams: number | string;
     meta_title: string;
@@ -142,6 +144,7 @@ const emptyForm: ProductForm = {
     initial_stock: 0,
     low_stock_threshold: '',
     status: 'draft',
+    release_date: '',
     is_featured: false,
     weight_grams: '1.65',
     meta_title: '',
@@ -178,6 +181,7 @@ export default function ProductFormPage(props: Props) {
                   initial_stock: 0,
                   low_stock_threshold: product.low_stock_threshold ?? '',
                   status: product.status,
+                  release_date: product.release_date ?? '',
                   is_featured: product.is_featured,
                   weight_grams: product.weight_grams ?? '',
                   meta_title: product.meta_title ?? '',
@@ -719,6 +723,7 @@ export default function ProductFormPage(props: Props) {
                                 'number',
                             )}
                             {field('weight_grams', 'Weight in grams', 'number')}
+                            <label className="text-sm font-medium">Release date<input type="date" value={form.data.release_date} onChange={(event) => form.setData('release_date', event.target.value)} className="mt-1 block w-full rounded-md border bg-background px-3 py-2" /></label>
                             <label className="text-sm font-medium">
                                 Status
                                 <select

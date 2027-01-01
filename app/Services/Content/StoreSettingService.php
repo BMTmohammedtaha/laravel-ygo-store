@@ -45,6 +45,8 @@ class StoreSettingService
             'notifications.low_stock_enabled' => ['value' => true, 'type' => self::TYPE_BOOL, 'group' => 'notifications'],
             'payments.enabled_methods' => ['value' => ['manual', 'cash_on_delivery'], 'type' => self::TYPE_JSON, 'group' => 'payments'],
             'payments.manual.instructions' => ['value' => 'Bank transfer to the store account.', 'type' => self::TYPE_STRING, 'group' => 'payments'],
+            'shipping.free_wilaya_ids' => ['value' => [], 'type' => self::TYPE_JSON, 'group' => 'shipping'],
+            'shipping.store_wilaya_id' => ['value' => null, 'type' => self::TYPE_INT, 'group' => 'shipping'],
         ];
     }
 
@@ -147,7 +149,7 @@ class StoreSettingService
     {
         return match ($type) {
             'bool' => $value ? '1' : '0',
-            'int' => (string) (int) $value,
+            'int' => $value === null ? null : (string) (int) $value,
             'json' => json_encode($value, JSON_THROW_ON_ERROR),
             default => $value === null ? null : (string) $value,
         };
@@ -157,7 +159,7 @@ class StoreSettingService
     {
         return match ($type) {
             'bool' => filter_var($raw, FILTER_VALIDATE_BOOL),
-            'int' => (int) $raw,
+            'int' => $raw === null ? null : (int) $raw,
             'json' => $raw === null ? null : json_decode($raw, true),
             default => $raw,
         };

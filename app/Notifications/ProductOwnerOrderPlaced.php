@@ -10,11 +10,12 @@ class ProductOwnerOrderPlaced extends Notification
 {
     use Queueable;
 
-    /** @param list<array{name: string, quantity: int}> $items */
+    /** @param list<array{name: string, quantity: int, release_date?: string|null}> $items */
     public function __construct(
         public readonly string $orderNumber,
         public readonly string $orderUlid,
         public readonly array $items,
+        public readonly ?int $orderId = null,
     ) {}
 
     /** @return list<string> */
@@ -32,6 +33,9 @@ class ProductOwnerOrderPlaced extends Notification
 
         foreach ($this->items as $item) {
             $mail->line($item['name'].' × '.$item['quantity']);
+            if (! empty($item['release_date'])) {
+                $mail->line('Pre-release date: '.$item['release_date']);
+            }
         }
 
         return $mail->line('Sign in to the admin dashboard to review your purchase notification.');
@@ -44,6 +48,7 @@ class ProductOwnerOrderPlaced extends Notification
             'event' => 'product_order_placed',
             'order_number' => $this->orderNumber,
             'order_ulid' => $this->orderUlid,
+            'order_id' => $this->orderId,
             'items' => $this->items,
         ];
     }

@@ -59,6 +59,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'coupon_id', 'coupon_code', 'shipping_method_id', 'shipping_method_name', 'customer_note', 'admin_note', 'placed_at',
     'confirmed_at', 'processing_at', 'packed_at', 'shipped_at', 'delivered_at',
     'cancelled_at', 'refunded_at', 'restocked_at',
+    'delivery_type', 'zr_stopdesk_snapshot',
 ])]
 class Order extends Model
 {
@@ -165,6 +166,7 @@ class Order extends Model
     {
         return [
             'status' => OrderStatus::class,
+            'zr_stopdesk_snapshot' => 'array',
             'payment_status' => PaymentStatus::class,
             'subtotal_cents' => 'integer',
             'discount_total_cents' => 'integer',

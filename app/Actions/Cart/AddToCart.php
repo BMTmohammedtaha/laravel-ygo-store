@@ -2,7 +2,6 @@
 
 namespace App\Actions\Cart;
 
-use App\Enums\ProductStatus;
 use App\Models\Cart;
 use App\Models\CartItem;
 use App\Models\Product;
@@ -95,7 +94,7 @@ class AddToCart
 
     private function assertProductAvailable(?Product $product): void
     {
-        if ($product === null || $product->trashed() || $product->status !== ProductStatus::Active) {
+        if ($product === null || $product->trashed() || ! $product->status->isPurchasable()) {
             throw ValidationException::withMessages([
                 'product_id' => 'This product is not available for purchase.',
             ]);

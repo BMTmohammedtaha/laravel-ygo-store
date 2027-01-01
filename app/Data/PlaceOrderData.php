@@ -17,6 +17,8 @@ final readonly class PlaceOrderData
         public ?int $billingAddressId = null,
         public ?array $billing = null,
         public ?string $customerNote = null,
+        public string $deliveryType = 'home_delivery',
+        public ?int $zrDeskId = null,
     ) {}
 
     /**
@@ -39,6 +41,8 @@ final readonly class PlaceOrderData
             customerNote: isset($data['customer_note']) && trim((string) $data['customer_note']) !== ''
                 ? trim((string) $data['customer_note'])
                 : null,
+            deliveryType: (string) ($data['delivery_type'] ?? 'home_delivery'),
+            zrDeskId: isset($data['zr_desk_id']) ? (int) $data['zr_desk_id'] : null,
         );
     }
 
@@ -56,6 +60,8 @@ final readonly class PlaceOrderData
             'billing_address_id' => $this->billingAddressId,
             'billing' => $this->billing,
             'customer_note' => $this->customerNote,
+            'delivery_type' => $this->deliveryType,
+            'zr_desk_id' => $this->zrDeskId,
         ];
     }
 }

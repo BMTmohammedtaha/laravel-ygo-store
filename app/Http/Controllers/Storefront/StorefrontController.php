@@ -338,7 +338,7 @@ class StorefrontController extends Controller
             'sealed_promotions' => $this->productRows(Product::query()->visible()->with($this->productRelations())->where('type', ProductType::Sealed)->orderByDesc('is_featured')->latest()->limit($limit)->get()),
             'accessories' => $this->productRows(Product::query()->visible()->with($this->productRelations())->where('type', ProductType::Accessory)->latest()->limit($limit)->get()),
             'custom_products' => $this->customProducts(is_array($config['product_ids'] ?? null) ? $config['product_ids'] : [], $limit),
-            'popular_cards' => Card::query()->visible()->withCount(['printings as listings_count' => fn ($query) => $query->whereHas('singleDetail.product', fn ($products) => $products->where('status', 'active')->where('stock_quantity', '>', 0))])->orderByDesc('listings_count')->limit($limit)->get()->map(fn (Card $card): array => ['id' => $card->id, 'name' => $card->name, 'url' => '/cards/'.$card->slug, 'image_path' => $card->image_path, 'count' => $card->listings_count])->values()->all(),
+            'popular_cards' => Card::query()->visible()->withCount(['printings as listings_count' => fn ($query) => $query->whereHas('singleDetail.product', fn ($products) => $products->whereIn('status', [ProductStatus::Active->value, ProductStatus::PreRelease->value])->where('stock_quantity', '>', 0))])->orderByDesc('listings_count')->limit($limit)->get()->map(fn (Card $card): array => ['id' => $card->id, 'name' => $card->name, 'url' => '/cards/'.$card->slug, 'image_path' => $card->image_path, 'count' => $card->listings_count])->values()->all(),
             'featured_sets' => CardSet::query()->where('is_active', true)->withCount('cards')->orderByDesc('release_date')->limit($limit)->get()->map(fn (CardSet $set): array => ['id' => $set->id, 'name' => $set->name, 'code' => $set->code, 'image_path' => $set->image_path, 'count' => $set->cards_count, 'url' => '/advanced-search?card_set='.$set->id])->values()->all(),
             'category_nav' => $this->categories(),
             'best_sellers' => $this->bestSellers($limit),
@@ -352,7 +352,7 @@ class StorefrontController extends Controller
             ->join('orders', 'orders.id', '=', 'order_items.order_id')
             ->whereNotNull('order_items.product_id')
             ->whereNotIn('orders.status', [OrderStatus::Cancelled->value, OrderStatus::Refunded->value])
-            ->whereHas('product', fn (Builder $query) => $query->where('status', ProductStatus::Active))
+            ->whereHas('product', fn (Builder $query) => $query->whereIn('status', [ProductStatus::Active->value, ProductStatus::PreRelease->value]))
             ->selectRaw('order_items.product_id, SUM(order_items.quantity) as sold_qty')
             ->groupBy('order_items.product_id')
             ->orderByDesc('sold_qty')
@@ -381,7 +381,7 @@ class StorefrontController extends Controller
     /** @return array<int, array<string, mixed>> */
     private function categories(): array
     {
-        return ProductCategory::query()->where('is_active', true)->whereNull('parent_id')->withCount(['products' => fn ($query) => $query->where('status', 'active')])->orderBy('sort_order')->limit(12)->get()->map(fn (ProductCategory $category): array => ['id' => $category->id, 'name' => $category->name, 'slug' => $category->slug, 'count' => $category->products_count, 'url' => '/products?category='.$category->id, 'image_path' => $category->image_path])->values()->all();
+        return ProductCategory::query()->where('is_active', true)->whereNull('parent_id')->withCount(['products' => fn ($query) => $query->whereIn('status', [ProductStatus::Active->value, ProductStatus::PreRelease->value])])->orderBy('sort_order')->limit(12)->get()->map(fn (ProductCategory $category): array => ['id' => $category->id, 'name' => $category->name, 'slug' => $category->slug, 'count' => $category->products_count, 'url' => '/products?category='.$category->id, 'image_path' => $category->image_path])->values()->all();
     }
 
     /**

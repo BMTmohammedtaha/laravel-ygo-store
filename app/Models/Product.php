@@ -48,7 +48,7 @@ use Illuminate\Support\Str;
     'category_id', 'owner_id', 'type', 'name', 'search_name', 'slug', 'sku', 'short_description',
     'description', 'price_cents', 'original_price_cents',
     'low_stock_threshold', 'status', 'is_featured', 'weight_grams', 'published_at',
-    'meta_title', 'meta_description',
+    'meta_title', 'meta_description', 'release_date',
 ])]
 class Product extends Model
 {
@@ -76,7 +76,7 @@ class Product extends Model
     public function scopeVisible(Builder $query): Builder
     {
         return $query
-            ->where('status', ProductStatus::Active)
+            ->whereIn('status', [ProductStatus::Active->value, ProductStatus::PreRelease->value])
             ->whereDoesntHave(
                 'singleDetail.cardPrinting.card',
                 fn (Builder $cardQuery) => $cardQuery->where('status', '!=', Card::STATUS_ACTIVE),
@@ -118,7 +118,7 @@ class Product extends Model
 
     public function isPurchasable(): bool
     {
-        if ($this->trashed() || $this->status !== ProductStatus::Active || $this->stock_quantity <= 0) {
+        if ($this->trashed() || ! $this->status->isPurchasable() || $this->stock_quantity <= 0) {
             return false;
         }
 
@@ -138,6 +138,11 @@ class Product extends Model
         $printing = $detail->cardPrinting;
 
         return $printing->card;
+    }
+
+    public function isPreRelease(): bool
+    {
+        return $this->status === ProductStatus::PreRelease;
     }
 
     /**
@@ -312,6 +317,7 @@ class Product extends Model
             'is_featured' => 'boolean',
             'weight_grams' => 'decimal:2',
             'published_at' => 'datetime',
+            'release_date' => 'date',
         ];
     }
 }

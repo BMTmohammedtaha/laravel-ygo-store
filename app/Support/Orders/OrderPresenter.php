@@ -3,7 +3,6 @@
 namespace App\Support\Orders;
 
 use App\Enums\PaymentStatus;
-use App\Enums\ProductStatus;
 use App\Models\Order;
 use App\Models\OrderAddress;
 use App\Models\OrderItem;
@@ -158,7 +157,7 @@ class OrderPresenter
         $product = $item->product;
         $productUrl = null;
 
-        if ($product !== null && ! $product->trashed() && $product->status === ProductStatus::Active) {
+        if ($product !== null && ! $product->trashed() && $product->status->isPurchasable()) {
             $productUrl = '/products/'.$product->ulid;
         }
 
