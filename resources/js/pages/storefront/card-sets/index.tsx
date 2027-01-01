@@ -1,4 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
+import Pagination from '@/components/store/pagination';
 import StorefrontLayout from '@/layouts/storefront-layout';
 import { useT } from '@/lib/i18n';
 type Set = {
@@ -17,6 +18,11 @@ export default function CardSetsIndex({
     sets: {
         data: Set[];
         links: { url: string | null; label: string; active: boolean }[];
+        current_page: number;
+        last_page: number;
+        from: number | null;
+        to: number | null;
+        total: number;
     };
     meta: { title: string; description: string };
 }) {
@@ -33,7 +39,7 @@ export default function CardSetsIndex({
                 <p className="mt-2 text-muted-foreground">
                     {t('public.release_info')}
                 </p>
-                <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
                     {sets.data.map((set) => (
                         <Link
                             key={set.id}
@@ -44,7 +50,7 @@ export default function CardSetsIndex({
                                 <img
                                     src={`/storage/${set.image_path}`}
                                     alt={set.name}
-                                    className="aspect-[16/8] w-full object-cover"
+                                    className="block h-[150px] w-full object-contain p-3"
                                 />
                             ) : (
                                 <div className="flex aspect-[16/8] items-center justify-center bg-gradient-to-br from-muted to-muted/20 text-lg font-semibold">
@@ -70,6 +76,7 @@ export default function CardSetsIndex({
                         </Link>
                     ))}
                 </div>
+                <Pagination paginator={sets} className="mt-6" />
                 {sets.data.length === 0 && (
                     <p className="mt-8 rounded-xl border border-dashed p-10 text-center text-muted-foreground">
                         {t('public.no_active_sets')}

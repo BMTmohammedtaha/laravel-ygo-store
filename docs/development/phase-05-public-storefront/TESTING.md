@@ -1,5 +1,11 @@
 # Phase 05 — Testing & Acceptance
 
+## Pagination follow-up (2027-01-01)
+
+- `StorefrontPhaseFiveTest`: 8 tests / 148 assertions passed.
+- Covers card-set pagination, independent search result pagination, and preservation of each search group's current page and card-detail listing/printing pages.
+- TypeScript passes; the changed public pages pass targeted `vp check`.
+
 ## Implementation verification (2026-12-31)
 
 - `composer test`: pass — 153 tests, 882 assertions; includes six Phase 05 feature tests for

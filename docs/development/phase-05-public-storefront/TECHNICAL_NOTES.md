@@ -2,6 +2,13 @@
 
 ## Implemented storefront (2026-12-31)
 
+### Public listing pagination follow-up (2027-01-01)
+
+- Product, card, and card-set index queries are server-paginated. Card-set UI now renders the shared pagination control.
+- Global search paginates products, cards, and sets independently with `products_page`, `cards_page`, and `sets_page` query parameters.
+- Card detail pages paginate listings and printings independently with `listings_page` and `printings_page` instead of loading every row.
+- Home sections and related-product rows remain intentionally capped as curated small collections.
+
 - `2026_12_31_000004_create_content_tables` adds banners, ordered homepage sections, published
   Markdown pages, and contact messages. `ContentSeeder` uses `firstOrCreate` so reseeding does not
   overwrite content edited after setup. Legal pages are explicitly labeled as drafts for owner and

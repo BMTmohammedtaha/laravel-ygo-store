@@ -54,6 +54,8 @@
 
 ## Recent updates
 
+- 2027-01-01 — Public pagination follow-up: added card-set page controls, independent server pagination for product/card/set search results, and separate pagination for card-detail listings and printings. Storefront tests pass (8 tests / 148 assertions), TypeScript and targeted frontend checks pass.
+
 - 2027-01-01 — Phase 22 implementation: added `sets:sync-yugioh-official`, cached/retried YGOPRODeck set metadata retrieval, locally processed set artwork, protected `/admin/card-sets/sync` endpoint and admin button, and mocked HTTP tests for idempotency, curated data, image failures, local storage, and authorization. Focused tests pass (4 tests / 15 assertions); full suite and required quality gates remain pending. No database schema changes.
 
 - 2027-01-01 — Phase 14 checkout calculation fix: added `baladiyas.zr_parent_territory_id`, direct-commune→provider-parent→local-wilaya rate fallback, destination-matched session quote activation/order validation, stale-quote clearing, paginated alias/Arabic-aware territory sync (live local result 1541 matched / 0 unavailable), and automatic checkout quote calculation with manual retry. Added 11 ZR feature tests (97 assertions) and 2 frontend auto-quote tests; full suite passes (233 tests / 2,052 assertions), Pint/TypeScript/vp check/Vitest/Vite build pass, and 3 pre-existing Larastan errors remain outside Phase 14. Phase 14 docs, database design, roadmap, and ADR-028 updated.

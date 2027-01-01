@@ -139,43 +139,42 @@ class StorefrontController extends Controller
         abort_unless($product->isPurchasable() || ($product->status->value === 'active' && $product->stock_quantity === 0), 404);
         abort_if(($product->card()?->isVisiblePublicly() ?? true) === false, 404);
 
-        $detail = $product->resolveDetail();
-        $detailData = $detail?->toArray() ?? [];
-        if ($product->type === ProductType::Single) {
-            $detailData['condition'] = $product->singleDetail?->condition?->name;
-        }
+        $productData = $this->presentProduct($product, true);
         $related = Product::query()->visible()->whereKeyNot($product->getKey())
             ->where(fn (Builder $query) => $query->where('type', $product->type)->orWhere('category_id', $product->category_id))
             ->with($this->productRelations())->orderByDesc('stock_quantity')->limit(8)->get();
         $user = $request->user();
 
         return Inertia::render('storefront/products/show', [
-            'product' => $this->presentProduct($product, true),
-            'detail' => $detailData,
+            'product' => $productData,
+            'detail' => $productData['detail'] ?? [],
             'related' => $this->productRows($related),
             'wishlisted' => $user instanceof User ? app(WishlistManager::class)->has($user, $product) : false,
             'meta' => ['title' => $product->name, 'description' => $product->meta_description ?: $product->short_description ?: $product->name],
         ]);
     }
 
-    public function card(Card $card): Response
+    public function card(Request $request, Card $card): Response
     {
         abort_unless($card->isVisiblePublicly(), 404);
-        $card->load(['archetype', 'printings.set', 'printings.rarity', 'printings.language']);
+        $card->load('archetype');
         $listings = Product::query()->visible()->whereHas('singleDetail.cardPrinting', fn (Builder $query) => $query->where('card_id', $card->id))
-            ->with($this->productRelations())->orderByRaw('CASE WHEN stock_quantity > 0 THEN 0 ELSE 1 END')->orderBy('price_cents')->get();
+            ->with($this->productRelations())->orderByRaw('CASE WHEN stock_quantity > 0 THEN 0 ELSE 1 END')->orderBy('price_cents')
+            ->paginate(12, ['*'], 'listings_page')->withQueryString()->through(fn (Product $product): array => $this->presentProduct($product, true));
+        $printings = $card->printings()->with(['set', 'rarity', 'language'])->orderBy('set_code')
+            ->paginate(12, ['*'], 'printings_page')->withQueryString()->through(fn ($printing): array => ['set' => $printing->set?->name, 'set_code' => $printing->set_code, 'card_number' => $printing->card_number, 'rarity' => $printing->rarity?->name, 'language' => $printing->language?->name, 'edition' => $printing->edition->value]);
 
         return Inertia::render('storefront/cards/show', [
             'card' => ['id' => $card->id, 'name' => $card->name, 'slug' => $card->slug, 'card_type' => $card->card_type->value, 'monster_type' => $card->monster_type, 'attribute' => $card->attribute?->value, 'level' => $card->level, 'rank' => $card->rank, 'link_rating' => $card->link_rating, 'atk' => $card->atk, 'def' => $card->def, 'card_text' => $card->card_text, 'description' => $card->description, 'image_path' => $card->image_path, 'archetype' => $card->archetype?->name],
-            'printings' => $card->printings->map(fn ($printing): array => ['set' => $printing->set?->name, 'set_code' => $printing->set_code, 'card_number' => $printing->card_number, 'rarity' => $printing->rarity?->name, 'language' => $printing->language?->name, 'edition' => $printing->edition->value]),
-            'listings' => $this->productRows($listings, true),
+            'printings' => $printings,
+            'listings' => $listings,
             'meta' => ['title' => $card->name, 'description' => $card->description ?: $card->card_text ?: $card->name],
         ]);
     }
 
     public function cardSets(): Response
     {
-        $sets = CardSet::query()->where('is_active', true)->withCount('cards')->orderByDesc('release_date')->paginate(24);
+        $sets = CardSet::query()->where('is_active', true)->withCount('cards')->orderByDesc('release_date')->paginate(24)->withQueryString();
 
         return Inertia::render('storefront/card-sets/index', ['sets' => $sets, 'meta' => ['title' => 'Card Sets', 'description' => 'Browse Yu-Gi-Oh! card sets and releases.']]);
     }
@@ -192,11 +191,11 @@ class StorefrontController extends Controller
     {
         $term = mb_substr(trim($request->string('q')->toString()), 0, 100);
         $like = '%'.mb_strtolower($term).'%';
-        $products = Product::query()->visible()->with($this->productRelations())->when($term === '', fn (Builder $query) => $query->whereRaw('1 = 0'))->when($term !== '', fn (Builder $query) => $query->where(fn (Builder $q) => $q->where('search_name', 'like', $like)->orWhere('sku', 'like', '%'.$term.'%')->orWhereHas('singleDetail.cardPrinting', fn (Builder $printing) => $printing->where('set_code', 'like', '%'.$term.'%')->orWhere('card_number', 'like', '%'.$term.'%')->orWhereHas('set', fn (Builder $set) => $set->where('name', 'like', $like)))))->latest()->limit(24)->get();
-        $cards = Card::query()->visible()->when($term === '', fn (Builder $query) => $query->whereRaw('1 = 0'))->when($term !== '', fn (Builder $query) => $query->where(fn (Builder $q) => $q->where('search_name', 'like', $like)->orWhereHas('archetype', fn (Builder $archetype) => $archetype->where('name', 'like', $like))->orWhereHas('printings', fn (Builder $printing) => $printing->where('set_code', 'like', '%'.$term.'%')->orWhere('card_number', 'like', '%'.$term.'%')->orWhereHas('set', fn (Builder $set) => $set->where('name', 'like', $like)))))->limit(24)->get();
-        $sets = CardSet::query()->where('is_active', true)->when($term === '', fn (Builder $query) => $query->whereRaw('1 = 0'))->when($term !== '', fn (Builder $query) => $query->where(fn (Builder $q) => $q->where('name', 'like', '%'.$term.'%')->orWhere('code', 'like', '%'.$term.'%')))->limit(24)->get();
+        $sets = CardSet::query()->where('is_active', true)->when($term === '', fn (Builder $query) => $query->whereRaw('1 = 0'))->when($term !== '', fn (Builder $query) => $query->where(fn (Builder $q) => $q->where('name', 'like', '%'.$term.'%')->orWhere('code', 'like', '%'.$term.'%')))->paginate(12, ['*'], 'sets_page')->withQueryString()->through(fn (CardSet $set): array => ['id' => $set->id, 'name' => $set->name, 'code' => $set->code, 'slug' => $set->slug]);
+        $cards = Card::query()->visible()->when($term === '', fn (Builder $query) => $query->whereRaw('1 = 0'))->when($term !== '', fn (Builder $query) => $query->where(fn (Builder $q) => $q->where('search_name', 'like', $like)->orWhereHas('archetype', fn (Builder $archetype) => $archetype->where('name', 'like', $like))->orWhereHas('printings', fn (Builder $printing) => $printing->where('set_code', 'like', '%'.$term.'%')->orWhere('card_number', 'like', '%'.$term.'%')->orWhereHas('set', fn (Builder $set) => $set->where('name', 'like', $like)))))->with('archetype')->paginate(12, ['*'], 'cards_page')->withQueryString()->through(fn (Card $card): array => ['name' => $card->name, 'slug' => $card->slug, 'image_path' => $card->image_path]);
+        $products = Product::query()->visible()->with($this->productRelations())->when($term === '', fn (Builder $query) => $query->whereRaw('1 = 0'))->when($term !== '', fn (Builder $query) => $query->where(fn (Builder $q) => $q->where('search_name', 'like', $like)->orWhere('sku', 'like', '%'.$term.'%')->orWhereHas('singleDetail.cardPrinting', fn (Builder $printing) => $printing->where('set_code', 'like', '%'.$term.'%')->orWhere('card_number', 'like', '%'.$term.'%')->orWhereHas('set', fn (Builder $set) => $set->where('name', 'like', $like)))))->latest()->paginate(12, ['*'], 'products_page')->withQueryString()->through(fn (Product $product): array => $this->presentProduct($product));
 
-        return Inertia::render('storefront/search', ['term' => $term, 'products' => $this->productRows($products), 'cards' => $cards->map(fn (Card $card): array => ['name' => $card->name, 'slug' => $card->slug, 'image_path' => $card->image_path]), 'sets' => $sets->map(fn (CardSet $set): array => ['id' => $set->id, 'name' => $set->name, 'code' => $set->code, 'slug' => $set->slug]), 'meta' => ['title' => 'Search', 'description' => 'Search cards, products, and sets.'], 'noindex' => true]);
+        return Inertia::render('storefront/search', ['term' => $term, 'products' => $products, 'cards' => $cards, 'sets' => $sets, 'meta' => ['title' => 'Search', 'description' => 'Search cards, products, and sets.'], 'noindex' => true]);
     }
 
     public function suggestions(Request $request): JsonResponse
@@ -432,7 +431,7 @@ class StorefrontController extends Controller
         $result['short_description'] = $product->short_description;
         $result['images'] = $product->images->map(fn ($item): array => ['path' => $item->path, 'thumb_path' => $item->thumb_path, 'alt' => $item->alt ?? $product->name, 'is_primary' => $item->is_primary])->all();
         $result['detail'] = match ($product->type) {
-            ProductType::Single => ['card' => $card?->only(['name', 'slug', 'card_type', 'monster_type', 'attribute', 'level', 'rank', 'link_rating', 'atk', 'def', 'card_text', 'description', 'image_path']), 'set' => $printing?->set?->only(['name', 'code', 'release_date', 'total_cards']), 'set_code' => $printing?->set_code, 'card_number' => $printing?->card_number, 'rarity' => $printing?->rarity?->name, 'language' => $printing?->language?->name, 'edition' => $printing?->edition?->value, 'condition' => $detail?->condition?->name],
+            ProductType::Single => ['card' => $card?->only(['name', 'slug', 'card_type', 'monster_type', 'attribute', 'level', 'rank', 'link_rating', 'atk', 'def', 'card_text', 'description', 'image_path']), 'set' => $printing?->set?->only(['name', 'code', 'release_date', 'total_cards', 'image_path']), 'set_code' => $printing?->set_code, 'card_number' => $printing?->card_number, 'rarity' => $printing?->rarity?->name, 'language' => $printing?->language?->name, 'edition' => $printing?->edition?->value, 'condition' => $detail?->condition?->name],
             ProductType::Deck => ['description' => $product->deck?->description, 'format' => $product->deck?->format, 'cards' => $product->deck?->deckCards->map(fn ($row): array => ['zone' => $row->zone->value, 'quantity' => $row->quantity, 'card' => $row->card?->only(['name', 'slug', 'image_path']), 'printing' => $row->cardPrinting?->only(['set_code', 'card_number'])])->all() ?? []],
             ProductType::Set => $this->presentSetDetail($product),
             ProductType::Sealed => $this->presentSealedDetail($product),
@@ -470,6 +469,6 @@ class StorefrontController extends Controller
         }
         $set = $detail->cardSet;
 
-        return ['sealed_type' => $detail->sealed_type->value, 'edition' => $detail->edition->value, 'release_date' => $detail->release_date?->toDateString(), 'manufacturer' => $detail->manufacturer, 'language' => $detail->language?->name, 'card_set' => $set === null ? null : ['name' => $set->name, 'code' => $set->code, 'image_path' => $set->image_path]];
+        return ['sealed_type' => $detail->sealed_type->value, 'edition' => $detail->edition->value, 'release_date' => $detail->release_date?->toDateString(), 'manufacturer' => $detail->manufacturer, 'language' => $detail->language?->name, 'card_set' => $set === null ? null : ['name' => $set->name, 'code' => $set->code, 'release_date' => $set->release_date?->toDateString(), 'total_cards' => $set->total_cards, 'image_path' => $set->image_path]];
     }
 }

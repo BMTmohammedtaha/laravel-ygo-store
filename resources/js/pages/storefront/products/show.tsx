@@ -199,47 +199,127 @@ function DetailView({ type, detail }: { type: string; detail: Detail }) {
         const card = detail.card as Record<string, unknown> | null;
         const set = detail.set as Record<string, unknown> | null;
         return (
-            <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
-                {[
-                    [t('product.card'), card?.name],
-                    [t('product.card_type'), card?.card_type],
-                    [t('product.attribute'), card?.attribute],
-                    [
-                        t('product.level_rank'),
-                        card?.level ?? card?.rank ?? card?.link_rating,
-                    ],
-                    [t('product.atk'), card?.atk],
-                    [t('product.def'), card?.def],
-                    [t('product.set'), set?.name],
-                    [t('product.set_code'), detail.set_code],
-                    [t('product.card_number'), detail.card_number],
-                    [t('product.rarity'), detail.rarity],
-                    [t('product.edition'), detail.edition],
-                    [t('product.language'), detail.language],
-                    [t('product.condition'), detail.condition],
-                ]
-                    .filter(
-                        ([, value]) =>
-                            value !== undefined &&
-                            value !== null &&
-                            value !== '',
-                    )
-                    .map(([label, value]) => (
-                        <div key={String(label)}>
-                            <p className="text-xs text-muted-foreground">
-                                {String(label)}
-                            </p>
-                            <p className="mt-1 font-medium">
-                                {label === 'Language' ? (
-                                    <LanguageFlag language={String(value)} />
-                                ) : label === 'Rarity' ? (
-                                    <RarityBadge rarity={String(value)} />
-                                ) : (
-                                    String(value)
+            <div className="mt-4 space-y-4 text-sm">
+                {(card || set) && (
+                    <div className="grid gap-3 sm:grid-cols-2">
+                        {card && (
+                            <div className="overflow-hidden rounded-lg border">
+                                {typeof card.image_path === 'string' && (
+                                    <img
+                                        src={`/storage/${card.image_path}`}
+                                        alt={
+                                            typeof card.name === 'string'
+                                                ? card.name
+                                                : ''
+                                        }
+                                        className="h-32 w-full bg-muted object-contain p-2"
+                                    />
                                 )}
-                            </p>
-                        </div>
-                    ))}
+                                <div className="p-3">
+                                    <p className="text-xs text-muted-foreground">
+                                        {t('product.card')}
+                                    </p>
+                                    {typeof card.slug === 'string' ? (
+                                        <Link
+                                            href={`/cards/${card.slug}`}
+                                            className="mt-1 inline-block font-semibold text-primary hover:underline"
+                                        >
+                                            {typeof card.name === 'string'
+                                                ? card.name
+                                                : t('product.card')}
+                                        </Link>
+                                    ) : (
+                                        <p className="mt-1 font-semibold">
+                                            {typeof card.name === 'string'
+                                                ? card.name
+                                                : t('product.card')}
+                                        </p>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+                        {set && (
+                            <div className="overflow-hidden rounded-lg border">
+                                {typeof set.image_path === 'string' && (
+                                    <img
+                                        src={`/storage/${set.image_path}`}
+                                        alt={
+                                            typeof set.name === 'string'
+                                                ? set.name
+                                                : ''
+                                        }
+                                        className="h-32 w-full bg-muted object-contain p-2"
+                                    />
+                                )}
+                                <div className="p-3">
+                                    <p className="text-xs text-muted-foreground">
+                                        {t('product.set')}
+                                    </p>
+                                    <p className="mt-1 font-semibold">
+                                        {typeof set.name === 'string'
+                                            ? set.name
+                                            : ''}
+                                        {typeof set.code === 'string'
+                                            ? ` · ${set.code}`
+                                            : ''}
+                                    </p>
+                                    {typeof set.release_date === 'string' && (
+                                        <p className="mt-1 text-xs text-muted-foreground">
+                                            {set.release_date}
+                                            {typeof set.total_cards === 'number'
+                                                ? ` · ${set.total_cards} cards`
+                                                : ''}
+                                        </p>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                )}
+                <div className="grid grid-cols-2 gap-3">
+                    {[
+                        [t('product.card'), card?.name],
+                        [t('product.card_type'), card?.card_type],
+                        [t('product.attribute'), card?.attribute],
+                        [
+                            t('product.level_rank'),
+                            card?.level ?? card?.rank ?? card?.link_rating,
+                        ],
+                        [t('product.atk'), card?.atk],
+                        [t('product.def'), card?.def],
+                        [t('product.set'), set?.name],
+                        [t('product.set_code'), detail.set_code],
+                        [t('product.card_number'), detail.card_number],
+                        [t('product.rarity'), detail.rarity],
+                        [t('product.edition'), detail.edition],
+                        [t('product.language'), detail.language],
+                        [t('product.condition'), detail.condition],
+                    ]
+                        .filter(
+                            ([, value]) =>
+                                value !== undefined &&
+                                value !== null &&
+                                value !== '',
+                        )
+                        .map(([label, value]) => (
+                            <div key={String(label)}>
+                                <p className="text-xs text-muted-foreground">
+                                    {String(label)}
+                                </p>
+                                <p className="mt-1 font-medium">
+                                    {label === 'Language' ? (
+                                        <LanguageFlag
+                                            language={String(value)}
+                                        />
+                                    ) : label === 'Rarity' ? (
+                                        <RarityBadge rarity={String(value)} />
+                                    ) : (
+                                        String(value)
+                                    )}
+                                </p>
+                            </div>
+                        ))}
+                </div>
                 {typeof card?.slug === 'string' && (
                     <Link
                         href={`/cards/${card.slug}`}
@@ -251,6 +331,11 @@ function DetailView({ type, detail }: { type: string; detail: Detail }) {
                 {typeof card?.card_text === 'string' && (
                     <p className="col-span-2 mt-2 whitespace-pre-wrap text-muted-foreground">
                         {card.card_text}
+                    </p>
+                )}
+                {typeof card?.description === 'string' && (
+                    <p className="col-span-2 mt-2 text-muted-foreground">
+                        {card.description}
                     </p>
                 )}
             </div>
@@ -343,7 +428,7 @@ function DetailView({ type, detail }: { type: string; detail: Detail }) {
                             <img
                                 src={`/storage/${cardSet.image_path}`}
                                 alt=""
-                                className="h-14 w-20 rounded object-cover"
+                                className="h-20 w-28 rounded bg-background object-contain p-1"
                             />
                         )}
                         <div>
@@ -416,6 +501,8 @@ function DetailView({ type, detail }: { type: string; detail: Detail }) {
         const cardSet = detail.card_set as {
             name: string;
             code: string;
+            release_date: string | null;
+            total_cards: number;
             image_path: string | null;
         } | null;
         return (
@@ -436,9 +523,26 @@ function DetailView({ type, detail }: { type: string; detail: Detail }) {
                         </p>
                     ))}
                 {cardSet && (
-                    <p className="font-medium">
-                        {cardSet.name} · {cardSet.code}
-                    </p>
+                    <div className="overflow-hidden rounded-lg border">
+                        {cardSet.image_path && (
+                            <img
+                                src={`/storage/${cardSet.image_path}`}
+                                alt={cardSet.name}
+                                className="h-32 w-full bg-muted object-contain p-2"
+                            />
+                        )}
+                        <div className="p-3">
+                            <p className="font-semibold">
+                                {cardSet.name} · {cardSet.code}
+                            </p>
+                            <p className="mt-1 text-xs text-muted-foreground">
+                                {cardSet.total_cards} cards
+                                {cardSet.release_date
+                                    ? ` · ${cardSet.release_date}`
+                                    : ''}
+                            </p>
+                        </div>
+                    </div>
                 )}
             </div>
         );

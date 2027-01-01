@@ -108,6 +108,12 @@ Legend: `[x]` complete · `[ ]` pending · `[~]` in progress · `[-]` deferred.
 
 ## Implementation snapshot (2026-12-31)
 
+### Public pagination follow-up (2027-01-01)
+- [x] Add visible pagination to the card-set index.
+- [x] Paginate global search result groups independently while preserving their page parameters.
+- [x] Paginate card detail listings and printings independently.
+- [x] Verify pagination behavior with feature tests and frontend type/targeted lint checks.
+
 Implemented the content schema and seeder; homepage resolvers and scheduled banners; shared
 responsive storefront navigation with debounced accessible suggestions; all product catalog paths
 with whitelisted filters, sorts, and pagination; product/card/card-set detail pages; global and

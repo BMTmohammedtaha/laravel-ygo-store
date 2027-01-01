@@ -8,6 +8,7 @@ use App\Models\Banner;
 use App\Models\Card;
 use App\Models\CardCondition;
 use App\Models\CardPrinting;
+use App\Models\CardSet;
 use App\Models\ContactMessage;
 use App\Models\HomepageSection;
 use App\Models\Page;
@@ -79,7 +80,26 @@ class StorefrontPhaseFiveTest extends TestCase
         $this->get('/cards/'.$card->slug)->assertOk()->assertInertia(fn (Assert $page) => $page
             ->component('storefront/cards/show')
             ->where('card.name', 'Test Magician')
-            ->where('listings.0.ulid', $product->ulid));
+            ->where('listings.data.0.ulid', $product->ulid));
+    }
+
+    public function test_single_product_detail_includes_card_and_set_artwork_metadata(): void
+    {
+        $card = Card::factory()->create(['name' => 'Illustrated Dragon', 'image_path' => 'cards/dragon.webp']);
+        $set = CardSet::factory()->create(['name' => 'Illustration Set', 'image_path' => 'sets/illustration.webp']);
+        $printing = CardPrinting::factory()->create(['card_id' => $card->id, 'card_set_id' => $set->id]);
+        $product = Product::factory()->create();
+        ProductSingleDetail::query()->create([
+            'product_id' => $product->id,
+            'card_printing_id' => $printing->id,
+            'condition_id' => CardCondition::factory()->create()->id,
+        ]);
+
+        $this->get('/products/'.$product->ulid)->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('detail.card.name', 'Illustrated Dragon')
+            ->where('detail.card.image_path', 'cards/dragon.webp')
+            ->where('detail.set.name', 'Illustration Set')
+            ->where('detail.set.image_path', 'sets/illustration.webp'));
     }
 
     public function test_global_search_matches_card_printing_identifiers_and_suggestions_are_limited(): void
@@ -88,8 +108,41 @@ class StorefrontPhaseFiveTest extends TestCase
         CardPrinting::factory()->create(['card_id' => $card->id, 'set_code' => 'QWER-EN007', 'card_number' => '007']);
 
         $this->get('/search?q=QWER-EN007')->assertOk()->assertInertia(fn (Assert $page) => $page
-            ->component('storefront/search')->where('cards.0.name', 'Searchable Spell'));
+            ->component('storefront/search')->where('cards.data.0.name', 'Searchable Spell'));
         $this->getJson('/search/suggestions?q=search')->assertOk()->assertJsonPath('suggestions.0.type', 'card');
+    }
+
+    public function test_public_catalog_pages_and_search_groups_are_paginated_independently(): void
+    {
+        CardSet::factory()->count(25)->create();
+        Card::factory()->count(14)->create(['name' => 'Pagination Dragon']);
+        Product::factory()->count(14)->create(['name' => 'Pagination Dragon']);
+
+        $this->get('/card-sets')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('storefront/card-sets/index')->where('sets.total', 25)->has('sets.data', 24));
+        $this->get('/search?q=Pagination')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('storefront/search')->where('products.total', 14)->has('products.data', 12)
+            ->where('cards.total', 14)->has('cards.data', 12)->where('sets.total', 0));
+        $this->get('/search?q=Pagination&products_page=2')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('products.current_page', 2)->where('cards.current_page', 1));
+    }
+
+    public function test_card_detail_listings_and_printings_have_separate_page_parameters(): void
+    {
+        $card = Card::factory()->create();
+        foreach (CardPrinting::factory()->count(13)->create(['card_id' => $card->id]) as $printing) {
+            $product = Product::factory()->create();
+            ProductSingleDetail::query()->create([
+                'product_id' => $product->id,
+                'card_printing_id' => $printing->id,
+                'condition_id' => CardCondition::factory()->create()->id,
+            ]);
+        }
+
+        $this->get('/cards/'.$card->slug.'?listings_page=2')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('listings.current_page', 2)->has('listings.data', 1)->where('printings.current_page', 1));
+        $this->get('/cards/'.$card->slug.'?printings_page=2')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('printings.current_page', 2)->has('printings.data', 1)->where('listings.current_page', 1));
     }
 
     public function test_published_static_page_is_markdown_rendered_and_contact_is_persisted_and_notified(): void

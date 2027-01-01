@@ -1,5 +1,8 @@
 import { Head, Link } from '@inertiajs/react';
 import AddToCartButton from '@/components/store/add-to-cart-button';
+import Pagination, {
+    type PaginationPaginator,
+} from '@/components/store/pagination';
 import StorefrontLayout from '@/layouts/storefront-layout';
 import { formatAmount } from '@/lib/format';
 import { useT } from '@/lib/i18n';
@@ -23,9 +26,9 @@ export default function Search({
     noindex,
 }: {
     term: string;
-    products: Product[];
-    cards: Card[];
-    sets: Set[];
+    products: PaginationPaginator & { data: Product[] };
+    cards: PaginationPaginator & { data: Card[] };
+    sets: PaginationPaginator & { data: Set[] };
     meta: { title: string; description: string };
     noindex: boolean;
 }) {
@@ -50,13 +53,13 @@ export default function Search({
                         {t('public.search_hint')}
                     </p>
                 )}
-                {cards.length > 0 && (
+                {cards.data.length > 0 && (
                     <section className="mt-10">
                         <h2 className="text-xl font-semibold">
                             {t('public.cards')}
                         </h2>
                         <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
-                            {cards.map((card) => (
+                            {cards.data.map((card) => (
                                 <Link
                                     key={card.slug}
                                     href={`/cards/${card.slug}`}
@@ -77,13 +80,14 @@ export default function Search({
                         </div>
                     </section>
                 )}
-                {products.length > 0 && (
+                <Pagination paginator={cards} />
+                {products.data.length > 0 && (
                     <section className="mt-10">
                         <h2 className="text-xl font-semibold">
                             {t('public.products')}
                         </h2>
                         <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-                            {products.map((product) => (
+                            {products.data.map((product) => (
                                 <article
                                     key={product.id}
                                     className="overflow-hidden rounded-xl border"
@@ -121,13 +125,14 @@ export default function Search({
                         </div>
                     </section>
                 )}
-                {sets.length > 0 && (
+                <Pagination paginator={products} />
+                {sets.data.length > 0 && (
                     <section className="mt-10">
                         <h2 className="text-xl font-semibold">
                             {t('public.card_sets')}
                         </h2>
                         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                            {sets.map((set) => (
+                            {sets.data.map((set) => (
                                 <Link
                                     key={set.slug}
                                     href={`/advanced-search?card_set=${set.id}`}
@@ -144,16 +149,21 @@ export default function Search({
                         </div>
                     </section>
                 )}
-                {term && products.length + cards.length + sets.length === 0 && (
-                    <div className="mt-8 rounded-2xl border border-dashed p-10 text-center">
-                        <h2 className="font-semibold">
-                            {t('public.no_matches')}
-                        </h2>
-                        <p className="mt-2 text-sm text-muted-foreground">
-                            {t('public.no_matches_hint')}
-                        </p>
-                    </div>
-                )}
+                <Pagination paginator={sets} />
+                {term &&
+                    products.data.length +
+                        cards.data.length +
+                        sets.data.length ===
+                        0 && (
+                        <div className="mt-8 rounded-2xl border border-dashed p-10 text-center">
+                            <h2 className="font-semibold">
+                                {t('public.no_matches')}
+                            </h2>
+                            <p className="mt-2 text-sm text-muted-foreground">
+                                {t('public.no_matches_hint')}
+                            </p>
+                        </div>
+                    )}
             </main>
         </StorefrontLayout>
     );

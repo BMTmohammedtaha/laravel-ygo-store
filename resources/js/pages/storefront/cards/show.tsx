@@ -1,6 +1,9 @@
 import { Head, Link } from '@inertiajs/react';
 import AddToCartButton from '@/components/store/add-to-cart-button';
 import LanguageFlag from '@/components/store/language-flag';
+import Pagination, {
+    type PaginationPaginator,
+} from '@/components/store/pagination';
 import RarityBadge from '@/components/store/rarity-badge';
 import StorefrontLayout from '@/layouts/storefront-layout';
 import { formatAmount } from '@/lib/format';
@@ -44,15 +47,17 @@ export default function CardShow({
     meta,
 }: {
     card: Card;
-    printings: {
-        set: string | null;
-        set_code: string;
-        card_number: string;
-        rarity: string | null;
-        language: string | null;
-        edition: string;
-    }[];
-    listings: Listing[];
+    printings: PaginationPaginator & {
+        data: {
+            set: string | null;
+            set_code: string;
+            card_number: string;
+            rarity: string | null;
+            language: string | null;
+            edition: string;
+        }[];
+    };
+    listings: PaginationPaginator & { data: Listing[] };
     meta: { title: string; description: string };
 }) {
     const t = useT();
@@ -135,7 +140,7 @@ export default function CardShow({
                     <h2 className="text-2xl font-semibold">
                         {t('card.available_listings')}
                     </h2>
-                    {listings.length ? (
+                    {listings.data.length ? (
                         <div className="mt-4 overflow-x-auto rounded-2xl border">
                             <table className="w-full min-w-[700px] text-left text-sm">
                                 <thead className="bg-muted/60 text-xs tracking-wide text-muted-foreground uppercase">
@@ -161,7 +166,7 @@ export default function CardShow({
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {listings.map((listing) => (
+                                    {listings.data.map((listing) => (
                                         <tr
                                             key={listing.id}
                                             className="border-t"
@@ -220,14 +225,15 @@ export default function CardShow({
                             {t('card.no_listings')}
                         </p>
                     )}
+                    <Pagination paginator={listings} className="mt-4" />
                 </section>
                 <section className="mt-12">
                     <h2 className="text-2xl font-semibold">
                         {t('card.printings')}
                     </h2>
-                    {printings.length ? (
+                    {printings.data.length ? (
                         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                            {printings.map((printing, index) => (
+                            {printings.data.map((printing, index) => (
                                 <article
                                     key={`${printing.set_code}-${index}`}
                                     className="rounded-xl border p-4"
@@ -258,6 +264,7 @@ export default function CardShow({
                             {t('card.no_printings')}
                         </p>
                     )}
+                    <Pagination paginator={printings} className="mt-4" />
                 </section>
             </main>
         </StorefrontLayout>

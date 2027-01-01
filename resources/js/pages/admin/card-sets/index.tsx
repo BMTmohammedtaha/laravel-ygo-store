@@ -11,6 +11,8 @@ type SetRow = {
     total_cards: number;
     is_active: boolean;
     printings_count: number;
+    image_path: string | null;
+    image_thumb_path: string | null;
 };
 type FormData = {
     id: number | null;
@@ -117,6 +119,7 @@ export default function CardSetsIndex({
                     <table className="w-full min-w-[760px] text-left text-sm">
                         <thead className="bg-muted/50">
                             <tr>
+                                <th className="p-3">Image</th>
                                 <th className="p-3">Set</th>
                                 <th className="p-3">Code</th>
                                 <th className="p-3">Release</th>
@@ -128,6 +131,24 @@ export default function CardSetsIndex({
                         <tbody className="divide-y">
                             {sets.data.map((set) => (
                                 <tr key={set.id}>
+                                    <td className="p-3">
+                                        {set.image_path ? (
+                                            <img
+                                                src={`/storage/${set.image_path}`}
+                                                alt={set.name}
+                                                className="h-16 w-16 shrink-0 rounded border object-cover"
+                                                loading="lazy"
+                                            />
+                                        ) : (
+                                            <div
+                                                role="img"
+                                                aria-label={`No image for ${set.name}`}
+                                                className="flex h-16 w-16 shrink-0 items-center justify-center rounded border bg-muted text-[10px] text-muted-foreground"
+                                            >
+                                                No image
+                                            </div>
+                                        )}
+                                    </td>
                                     <td className="p-3">
                                         <SetForm
                                             initial={{
