@@ -41,6 +41,8 @@ erDiagram
     ROLES ||--o{ PERMISSION_ROLE : grants
     PERMISSIONS ||--o{ PERMISSION_ROLE : in
     USERS ||--o{ ADDRESSES : saves
+    WILAYAS ||--o{ BALADIYAS : contains
+    BALADIYAS ||--o{ ADDRESSES : located_in
     USERS ||--o{ ORDERS : places
     USERS ||--o{ CARTS : owns
     USERS ||--o{ WISHLISTS : owns
@@ -267,12 +269,14 @@ timestamps. Unique: `[wishlist_id, product_id]`.
 `last_name`; `company` nullable; `phone` nullable string(30); `line_1`; `line_2` nullable;
 `city`; `state` nullable string(100); `postal_code` string(20); `country` char(2);
 `is_default_shipping` bool default false; `is_default_billing` bool default false; timestamps.
-Index: `user_id`.
+Index: `user_id`. **Phase 14 adds**: `baladiya_id` nullable FK `baladiyas` nullOnDelete (sets the
+Algerian commune; `city`/`state` are still snapshotted on order addresses).
 
 **shipping_methods** — id; `name` string unique; `code` string(50) unique; `description` nullable
 string(255); `rate_cents` unsignedBigInteger default 0; `free_over_cents` nullable
 unsignedBigInteger (merchandise subtotal after discounts threshold; null = never free);
-`is_active` bool default true; `sort_order` unsigned smallint default 0; timestamps.
+`is_active` bool default true; `sort_order` unsigned smallint default 0; timestamps. Seeded
+`zr-express` method uses live provider rates instead of `rate_cents`.
 
 **coupons** — id; `code` string(50) unique (stored uppercase); `description` nullable string(255);
 `type` string(20) (enum `CouponType`: fixed/percentage); `value` unsignedBigInteger (cents for
@@ -401,6 +405,21 @@ string(500); `subject_type` nullable string(100); `subject_id` nullable unsigned
 `user_agent` nullable string(500); `created_at` timestamp.
 Indexes: `[user_id, created_at]`, `[subject_type, subject_id]`, `[event]`.
 
+### 4.8 Algerian locations (Phase 14)
+
+**wilayas** — id; `code` char(2) unique (official wilaya code); `name_fr` string(120); `name_ar`
+nullable string(120); `zr_territory_id` nullable uuid unique (ZR Express wilaya-level territory
+mapping from sync); timestamps. Seeded with 69 wilayas from
+`database/seeders/data/algeria-wilayas-2026.json`.
+
+**baladiyas** — id; `code` char(6) unique (wilaya code + commune sequence); `wilaya_id` FK
+`wilayas` cascadeOnDelete; `name_fr` string(160); `name_ar` nullable string(160);
+`zr_territory_id` nullable uuid unique (direct provider commune mapping);
+`zr_parent_territory_id` nullable uuid (provider parent wilaya/local parent territory used for
+rate fallback; multiple baladiyas may share a parent, added 2027-01-01); timestamps.
+Indexes: `[wilaya_id, name_fr]`, `[wilaya_id, name_ar]`. Seeded with 1541 baladiyas from the same
+source.
+
 ## 5. Key Relationships
 
 - `Card` 1─* `CardPrinting` *─1 `CardSet`, `CardRarity`, `Language`; `Card` *─1 `Archetype`.
@@ -412,6 +431,8 @@ Indexes: `[user_id, created_at]`, `[subject_type, subject_id]`, `[event]`.
 - `Order` 1─* `OrderItem`, 1─* `OrderAddress` (max 2, one per type), 1─* `Payment`, 1─* `Shipment`,
   0..1 `CouponUsage`.
 - `Coupon` *─* `Product` / `ProductCategory` (scope), 1─* `CouponUsage`.
+- `Wilaya` 1─* `Baladiya`; `Baladiya` 1─* `Address` (nullable, `nullOnDelete`); checkout and
+  address forms validate `baladiya_id` against this reference data.
 
 ## 6. Enum Reference
 
@@ -461,6 +482,10 @@ Indexes: `[user_id, created_at]`, `[subject_type, subject_id]`, `[event]`.
 10. A pending-purchase order hides its card and linked products publicly (`cards.status =
     pending_purchase`, `products.status = pending_purchase`) until the order is approved or
     cancelled; only active cards/products are publicly visible (ADR-024).
+11. ZR Express territory mappings are one-to-one per provider ID (unique nullable columns); a
+    baladiya may share a provider parent via `zr_parent_territory_id`. Territory sync clears old
+    mappings and repopulates them transactionally so removed provider coverage does not leave
+    stale IDs.
 
 ## 8. Query & Index Strategy
 
@@ -487,6 +512,7 @@ Indexes: `[user_id, created_at]`, `[subject_type, subject_id]`, `[event]`.
 | 06 | `create_carts_tables` (`carts`, `cart_items`); `create_wishlists_tables` (`wishlists`, `wishlist_items`) |
 | 07 | `create_addresses_table`; `create_shipping_methods_table`; `create_coupons_tables` (`coupons`, `coupon_product`, `coupon_category`, `coupon_usages`); `create_orders_tables` (`orders`, `order_addresses`, `order_items`, `payments`, `shipments`) |
 | 08–12 | No new core tables (reporting uses existing data; indexes added only if profiling requires) |
+| 14 | `create_algerian_locations_tables` (`wilayas`, `baladiyas`); `add_baladiya_to_addresses` (`addresses.baladiya_id`); `set_primary_currency_to_dzd` (DZD defaults + active cart currency); `add_zr_parent_territory_id_to_baladiyas` (`baladiyas.zr_parent_territory_id`) |
 | 16 | `add_ygoprodeck_id_to_cards` (`cards.ygoprodeck_id`, unique nullable provider ID); `add_ygoprodeck_card_fields` (`cards.scale`, `cards.link_markers`) |
 | 17 | `change_product_weight_grams_to_decimal` (`products.weight_grams`: nullable decimal(8,2), previously unsigned integer) |
 | 18 | `add_product_ownership_and_order_owner_snapshots` (`products.owner_id`, order-item owner snapshots, `order_owner_notifications`); `create_notifications_table` (database notifications) |
@@ -500,8 +526,12 @@ Migrations must be reversible (`down()` drops FKs/tables in reverse order) and S
 - `ReferenceDataSeeder`: conditions, rarities (Common, Rare, Super Rare, Ultra Rare, Secret Rare,
   Ultimate Rare, Ghost Rare, Gold Rare, Platinum Secret Rare, Quarter Century Secret Rare,
   Starlight Rare, Collector's Rare), languages, sample archetypes (Phase 03/04).
-- `StoreSettingSeeder`: default settings (store name from `config('app.name')`, currency USD,
-  tax disabled, low stock threshold 3, unpaid expiry 48h, notifications defaults) (Phase 01).
+- `StoreSettingSeeder`: default settings (store name from `config('app.name')`, currency DZD with
+  `DA`/`fr_DZ`, tax disabled, low stock threshold 3, unpaid expiry 48h, notifications defaults)
+  (Phase 01; currency updated Phase 14).
+- `AlgerianLocationSeeder`: 69 wilayas and 1541 baladiyas from
+  `database/seeders/data/algeria-wilayas-2026.json`, idempotent by code (Phase 14).
+- `ShippingMethodSeeder`: seeds standard/express methods plus the `zr-express` method using live provider rating (Phase 14).
 - `PageSeeder`: default Markdown content for about/FAQ/shipping/returns/privacy/terms with
   "draft/review required" notices for legal text (Phase 05).
 - `DemoCatalogSeeder` (local/testing only, explicit flag / separate seeder): realistic sample

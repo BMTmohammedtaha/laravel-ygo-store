@@ -386,3 +386,30 @@
   catalog maintenance; new UI strings must be added to all three locales or fall back to English.
   Arabic requires ongoing RTL layout review for new components. Automated key-parity and localized
   rendering tests become required quality gates.
+
+## ADR-028 — ZR Express territory mapping and rate fallback
+
+- **Status**: Accepted (implemented 2027-01-01)
+- **Context**: ZR Express exposes 58 wilayas and 1541 communes while the local dataset has 69
+  wilayas and 1541 baladiyas. Only 22 local communes have a direct provider rate; many direct
+  commune lookups return 404 even though the parent wilaya has a valid home-delivery rate. The
+  previous checkout also required a manual quote and could not tell whether a cached quote matched
+  the selected destination.
+- **Decision**: Store the provider parent territory on `baladiyas.zr_parent_territory_id` during
+  sync. Sync follows provider pagination, maps renamed wilaya aliases (`El M'Ghair` → `El Meghaier`,
+  `El Meniaa` → `El Menia`), matches communes by provider parent + normalized French/Arabic name,
+  then by a unique normalized French/Arabic name when unambiguous, rejects duplicate remote
+  mappings, and clears/repopulates mappings transactionally. Quotes try deduplicated candidates in
+  order: direct commune territory, provider parent territory, local wilaya territory. The first
+  valid `home` delivery price wins; a missing mapping avoids provider calls, and every quote
+  attempt clears the previous session quote before resolving. Session quotes bind user, cart,
+  shipping method, destination baladiya, DZD currency, amount, and five-minute expiry; checkout
+  and order placement only activate a quote whose baladiya matches the selected destination.
+  Checkout calculates quotes automatically after destination selection (debounced) with a manual
+  retry button and explicit error feedback.
+- **Consequences**: Mapped destinations can use the provider parent or wilaya fallback instead of
+  failing when a commune lacks its own rate. Provider coverage changes require a territory resync;
+  if a provider parent is removed, quotes fall back to the local wilaya mapping when present.
+  Checkout must pass destination context through quote redirects and props, and stale or mismatched
+  quotes are rejected at order placement. Covered by `tests/Feature/ZRExpressCheckoutTest.php` and
+  `tests/frontend/checkout-zr-express.test.tsx`.

@@ -1,6 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { Loader2, ShieldCheck, Tag, Truck } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -79,6 +79,16 @@ type Quote = {
     coupon: { code: string; description: string | null } | null;
 };
 
+type ActiveZrQuote = {
+    id: string;
+    baladiya_id: number;
+};
+
+type ZrDestination = {
+    shipping_address_id: number | null;
+    baladiya_id: number | null;
+};
+
 type Props = {
     addresses: Address[];
     shippingMethods: ShippingMethod[];
@@ -88,7 +98,7 @@ type Props = {
     cart: CartPayload;
     user: { name: string; email: string };
     selectedShippingMethodId: number | null;
-    zrExpressQuoteActive: boolean;
+    zrExpressQuote: ActiveZrQuote | null;
 };
 
 const emptyAddress = (): AddressForm => emptyAddressForm();
@@ -141,14 +151,12 @@ export default function CheckoutShow({
     cart,
     user,
     selectedShippingMethodId,
-    zrExpressQuoteActive,
+    zrExpressQuote,
 }: Props) {
-    const [quoteReady, setQuoteReady] = useState(zrExpressQuoteActive);
+    const [quoteReady, setQuoteReady] = useState(false);
+    const [quoteProcessing, setQuoteProcessing] = useState(false);
     const [quoteError, setQuoteError] = useState<string | null>(null);
-    useEffect(
-        () => setQuoteReady(zrExpressQuoteActive),
-        [zrExpressQuoteActive],
-    );
+    const [failedQuoteKey, setFailedQuoteKey] = useState<string | null>(null);
     const [shippingMode, setShippingMode] = useState<'saved' | 'new'>(
         addresses.length > 0 ? 'saved' : 'new',
     );
@@ -186,8 +194,154 @@ export default function CheckoutShow({
     const selectedShippingMethod = shippingMethods.find(
         (method) => method.id === form.data.shipping_method_id,
     );
+    const selectedSavedAddress = addresses.find(
+        (address) => address.id === form.data.shipping_address_id,
+    );
+    const savedDestinationId =
+        shippingMode === 'saved' &&
+        selectedSavedAddress !== undefined &&
+        selectedSavedAddress.baladiya_id !== null
+            ? selectedSavedAddress.id
+            : null;
+    const newDestinationBaladiyaId =
+        shippingMode === 'new' && form.data.shipping.baladiya_id
+            ? Number(form.data.shipping.baladiya_id)
+            : null;
+    const zrDestination: ZrDestination | null =
+        savedDestinationId !== null
+            ? {
+                  shipping_address_id: savedDestinationId,
+                  baladiya_id: selectedSavedAddress?.baladiya_id ?? null,
+              }
+            : newDestinationBaladiyaId !== null
+              ? {
+                    shipping_address_id: null,
+                    baladiya_id: newDestinationBaladiyaId,
+                }
+              : null;
+    const destinationKey = zrDestination
+        ? zrDestination.shipping_address_id !== null
+            ? `address:${zrDestination.shipping_address_id}`
+            : `baladiya:${zrDestination.baladiya_id}`
+        : null;
+    const zrMethodId =
+        selectedShippingMethod?.code === 'zr-express'
+            ? selectedShippingMethod.id
+            : null;
+    const quoteKey =
+        zrMethodId !== null && destinationKey !== null
+            ? `${zrMethodId}:${destinationKey}`
+            : null;
+    const activeQuoteId = zrExpressQuote?.id ?? null;
+    const currentDestinationBaladiyaId = zrDestination?.baladiya_id ?? null;
+    const activeQuoteMatchesDestination =
+        activeQuoteId !== null &&
+        zrMethodId !== null &&
+        currentDestinationBaladiyaId !== null &&
+        zrExpressQuote?.baladiya_id === currentDestinationBaladiyaId;
+
+    const resetQuoteState = () => {
+        setQuoteReady(false);
+        setQuoteError(null);
+        setFailedQuoteKey(null);
+    };
+
+    const requestZrQuote = useCallback(
+        (destination: ZrDestination, key: string) => {
+            if (zrMethodId === null) {
+                return;
+            }
+
+            setQuoteError(null);
+            setFailedQuoteKey(null);
+            setQuoteProcessing(true);
+            let succeeded = false;
+            let failed = false;
+
+            router.post(
+                '/checkout/zr-express-quote',
+                {
+                    shipping_method_id: zrMethodId,
+                    shipping_address_id: destination.shipping_address_id,
+                    baladiya_id: destination.baladiya_id,
+                },
+                {
+                    preserveScroll: true,
+                    preserveState: true,
+                    onSuccess: () => {
+                        succeeded = true;
+                        setFailedQuoteKey(null);
+                    },
+                    onError: (validationErrors) => {
+                        failed = true;
+                        setFailedQuoteKey(key);
+                        setQuoteError(
+                            validationErrors.shipping_method_id ??
+                                validationErrors['shipping.baladiya_id'] ??
+                                'Could not calculate ZR Express shipping. Try again.',
+                        );
+                    },
+                    onFinish: () => {
+                        setQuoteProcessing(false);
+                        if (!succeeded && !failed) {
+                            setFailedQuoteKey(key);
+                            setQuoteError(
+                                'Could not calculate ZR Express shipping. Try again.',
+                            );
+                        }
+                    },
+                },
+            );
+        },
+        [zrMethodId],
+    );
+
+    useEffect(() => {
+        if (activeQuoteMatchesDestination) {
+            setQuoteReady(true);
+            setQuoteError(null);
+            setFailedQuoteKey(null);
+        } else {
+            setQuoteReady(false);
+        }
+    }, [activeQuoteId, activeQuoteMatchesDestination]);
+
+    useEffect(() => {
+        if (
+            zrMethodId === null ||
+            quoteKey === null ||
+            selectedShippingMethodId !== zrMethodId ||
+            quoteReady ||
+            quoteProcessing ||
+            failedQuoteKey === quoteKey
+        ) {
+            return;
+        }
+
+        const destination: ZrDestination = {
+            shipping_address_id: savedDestinationId,
+            baladiya_id:
+                savedDestinationId === null ? newDestinationBaladiyaId : null,
+        };
+        const timeout = window.setTimeout(() => {
+            requestZrQuote(destination, quoteKey);
+        }, 350);
+
+        return () => window.clearTimeout(timeout);
+    }, [
+        failedQuoteKey,
+        newDestinationBaladiyaId,
+        quoteKey,
+        quoteProcessing,
+        quoteReady,
+        requestZrQuote,
+        savedDestinationId,
+        selectedShippingMethodId,
+        zrMethodId,
+    ]);
 
     const changeShippingMethod = (id: number) => {
+        resetQuoteState();
         form.setData('shipping_method_id', id);
         router.get(
             '/checkout',
@@ -199,6 +353,7 @@ export default function CheckoutShow({
                     'shippingMethods',
                     'selectedShippingMethodId',
                     'cart',
+                    'zrExpressQuote',
                 ],
                 preserveState: true,
                 preserveScroll: true,
@@ -208,7 +363,7 @@ export default function CheckoutShow({
     };
 
     const selectShippingAddress = (id: number) => {
-        setQuoteReady(false);
+        resetQuoteState();
         form.setData((data) => ({
             ...data,
             shipping_address_id: id,
@@ -217,7 +372,7 @@ export default function CheckoutShow({
     };
 
     const selectNewShipping = () => {
-        setQuoteReady(false);
+        resetQuoteState();
         setShippingMode('new');
         form.setData((data) => ({
             ...data,
@@ -227,7 +382,7 @@ export default function CheckoutShow({
     };
 
     const selectSavedShipping = () => {
-        setQuoteReady(false);
+        resetQuoteState();
         setShippingMode('saved');
         form.setData((data) => ({
             ...data,
@@ -350,7 +505,7 @@ export default function CheckoutShow({
                                         prefix="shipping"
                                         value={form.data.shipping}
                                         onChange={(value) => {
-                                            setQuoteReady(false);
+                                            resetQuoteState();
                                             form.setData('shipping', value);
                                         }}
                                         errors={errors}
@@ -504,55 +659,44 @@ export default function CheckoutShow({
                                         <p className="text-muted-foreground">
                                             ZR Express calculates delivery from
                                             your selected baladiya. The quote is
-                                            valid for five minutes.
+                                            valid for five minutes and
+                                            recalculates automatically when the
+                                            destination changes.
                                         </p>
                                         <Button
                                             type="button"
                                             variant="outline"
                                             className="mt-3"
+                                            disabled={
+                                                quoteProcessing ||
+                                                zrDestination === null
+                                            }
                                             onClick={() => {
-                                                setQuoteError(null);
-                                                router.post(
-                                                    '/checkout/zr-express-quote',
-                                                    {
-                                                        shipping_method_id:
-                                                            selectedShippingMethod.id,
-                                                        shipping_address_id:
-                                                            shippingMode ===
-                                                            'saved'
-                                                                ? form.data
-                                                                      .shipping_address_id
-                                                                : null,
-                                                        baladiya_id:
-                                                            shippingMode ===
-                                                            'new'
-                                                                ? form.data
-                                                                      .shipping
-                                                                      .baladiya_id
-                                                                : null,
-                                                    },
-                                                    {
-                                                        preserveScroll: true,
-                                                        onError: (
-                                                            validationErrors,
-                                                        ) =>
-                                                            setQuoteError(
-                                                                validationErrors.shipping_method_id ??
-                                                                    validationErrors[
-                                                                        'shipping.baladiya_id'
-                                                                    ] ??
-                                                                    'Could not calculate ZR Express shipping. Try again.',
-                                                            ),
-                                                    },
-                                                );
+                                                if (
+                                                    zrDestination !== null &&
+                                                    quoteKey !== null
+                                                ) {
+                                                    requestZrQuote(
+                                                        zrDestination,
+                                                        quoteKey,
+                                                    );
+                                                }
                                             }}
                                         >
-                                            Calculate ZR Express shipping
+                                            {quoteProcessing && (
+                                                <Loader2 className="size-4 animate-spin" />
+                                            )}
+                                            {quoteProcessing
+                                                ? 'Calculating ZR Express shipping'
+                                                : quoteReady
+                                                  ? 'Recalculate ZR Express shipping'
+                                                  : 'Calculate ZR Express shipping'}
                                         </Button>
-                                        {!quoteReady && (
+                                        {!quoteReady && !quoteProcessing && (
                                             <p className="mt-2 text-xs text-muted-foreground">
-                                                Calculate shipping before
-                                                placing your order.
+                                                {zrDestination === null
+                                                    ? 'Choose a wilaya and baladiya or a saved address to calculate ZR Express shipping.'
+                                                    : 'Shipping will calculate automatically for the selected destination, or use the button above to retry.'}
                                             </p>
                                         )}
                                         {errors['shipping.baladiya_id'] && (

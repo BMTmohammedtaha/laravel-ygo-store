@@ -14,13 +14,13 @@
 | Application code changes | Phase 00 baseline remediation, ad-hoc pending-purchase lifecycle slice (ADR-024), Phases 01–08, Phase 09 advanced admin features, Phase 13 UI shell/admin account fixes, Phase 14 DZD/ZR Express implementation, Phase 15 admin product workflow improvements, Phase 16 YGOPRODeck catalog import, Phase 17 product identifiers/defaults, and Phase 18 product ownership/notifications |
 | Ad-hoc feature | **Implemented** — purchase holds card/product as `pending_purchase` and hides them publicly until admin approve/cancel; approve decrements stock, cancel restores |
 | Roadmap approval | **Approved** (2026-12-30) |
-| Test suite | **Pass** — 211 tests, 1,871 assertions |
-| Static checks | Pint, `tsc --noEmit`, and `vp check` pass; current Larastan run reports 6 existing errors outside Phase 18 |
+| Test suite | **Pass** — 233 tests, 2,052 assertions |
+| Static checks | Pint, `tsc --noEmit`, `vp check`, Vitest, and Vite build pass; current Larastan run reports 3 pre-existing errors outside Phase 14 (`CreateProduct`, `AddressService`) |
 | Frontend deps installed | Yes — 236 packages; `package-lock.json` created |
-| Frontend build | **Pass** — Phase 09 production bundle generated; optional fontaine and large chunk warnings remain non-blocking |
+| Frontend build | **Pass** — production bundle generated; optional fontaine and large chunk warnings remain non-blocking |
 | Storage link | Present (`public/storage -> storage/app/public`) |
 | Git repository | Initialized (`main`, baseline commit `e49cce1`) |
-| Local DB | SQLite; Phase 14 migrations are pending and must be applied before using the new location tables and address fields |
+| Local DB | SQLite; Phase 14 migrations applied, locations and shipping methods seeded, and ZR territory mappings synced locally (58/69 wilayas mapped, 1541/1541 baladiyas mapped); target environment setup remains |
 
 ## 2. Phase Status
 
@@ -36,11 +36,11 @@
 | 07 | Checkout and Orders | Not started | |
 | 08 | Customer Dashboard | Not started | |
 | 09 | Advanced Admin Features | Not started | |
-| 10 | Testing and Quality Assurance | In progress | Vitest/Testing Library configured; 4 component tests and 211 PHP tests pass. Full Composer gate blocked by 13 Larastan errors. Coverage audit, concurrency, responsive, accessibility, and sign-off remain open |
+| 10 | Testing and Quality Assurance | In progress | Vitest/Testing Library configured; 6 component tests and 233 PHP tests pass. Full Composer gate blocked by 3 pre-existing Larastan errors outside Phase 14. Coverage audit, concurrency, responsive, accessibility, and sign-off remain open |
 | 11 | Performance and Security | In progress | Security headers, exception input redaction, recursive Monolog context redaction, static-page cache invalidation, and non-production lazy-load detection implemented. Focused tests pass; performance dataset/benchmark, broad cache invalidation, query budgets, and full security audit remain open |
 | 12 | Production Readiness | In progress | Admin bootstrap, safe-seeder verification, env/SSR/proxy guidance, cache-command verification, and deployment examples/runbook implemented. MySQL install, restore, SMTP/proxy/browser checks, and owner sign-off remain open |
 | 13 | UI Shell and Admin Account | Implemented | Duplicate storefront shell removed; admin account destination/menu links added; manual browser review pending |
-| 14 | ZR Express Shipping Integration | Implemented | DZD defaults, 69 wilayas/1541 baladiyas, address selectors, encrypted provider settings, territory sync, live quotes, and customer tracking implemented. Migration/seed, merchant credentials, catalog DZD price review, and acceptance checks remain |
+| 14 | ZR Express Shipping Integration | Implemented | DZD defaults, 69 wilayas/1541 baladiyas, address selectors, encrypted provider settings, alias/Arabic-aware territory sync with parent mapping, direct-commune→parent→wilaya quote fallback, destination-matched quotes, automatic checkout calculation, and customer tracking implemented. Local migration/seed/sync complete; target deployment, merchant credentials, catalog DZD price review, and acceptance checks remain |
 | 15 | Admin Product Workflow Improvements | In progress | Product image previews, bulk quantity/status actions, and inline archetype selection/creation implemented. Automated tests and phase checks remain pending |
 | 16 | YGOPRODeck Card Catalog Import | In progress | Lookup, staging, local card/set/printing creation, image processing, and create-form integration implemented. Tests and phase checks remain pending |
 | 17 | Admin Product Identifiers and Defaults | In progress | Unique SKU/slug suggestions, 50 DZD default, and 1.65 g single-card weight with decimal persistence implemented. Tests and phase checks remain pending |
@@ -49,6 +49,8 @@
 | 20 | Cart Checkout Button and Customer Panel Fixes | Not started | Plan documented; cart checkout CTA, customer login 403/intended-redirect fixes, account address edit/security pages, and starter UI removal pending |
 
 ## Recent updates
+
+- 2027-01-01 — Phase 14 checkout calculation fix: added `baladiyas.zr_parent_territory_id`, direct-commune→provider-parent→local-wilaya rate fallback, destination-matched session quote activation/order validation, stale-quote clearing, paginated alias/Arabic-aware territory sync (live local result 1541 matched / 0 unavailable), and automatic checkout quote calculation with manual retry. Added 11 ZR feature tests (97 assertions) and 2 frontend auto-quote tests; full suite passes (233 tests / 2,052 assertions), Pint/TypeScript/vp check/Vitest/Vite build pass, and 3 pre-existing Larastan errors remain outside Phase 14. Phase 14 docs, database design, roadmap, and ADR-028 updated.
 
 - 2027-01-01 — Phase 20 plan: documented the cart `Proceed to checkout` CTA, safe post-login intended-URL handling to prevent customer 403s, unverified-account redirect verification, the missing account address edit page, the `/account/security` page, and removal of starter UI links/pages from customer-facing flows while preserving Teams/admin compatibility. No application code changed.
 
@@ -128,6 +130,7 @@ Status vocabulary: `Not started`, `In progress`, `Blocked`, `Awaiting approval`,
 
 | Date | Change |
 |---|---|
+| 2027-01-01 | Phase 14 checkout fix and docs: added parent territory migration and fallback quote resolution, destination-aware checkout/order quote validation, stale quote clearing, automatic checkout calculation, expanded territory sync matching, ZR tests, and updated Phase 14/DATABASE_DESIGN/PROGRESS/ROADMAP/ADR-028 documentation. Full PHPUnit suite passes (233 tests / 2,052 assertions); 3 pre-existing Larastan errors remain. |
 | 2027-01-01 | Phase 20 plan: documented cart-to-checkout CTA, customer post-login 403/intended-redirect fixes, unverified/inactive access handling, missing address edit page, account security page, and customer panel UI cleanup removing starter UI links/pages. No application code changed. |
 | 2027-01-01 | Phase 19 plan: documented English, French, and Arabic UI translation phase covering public storefront, admin panel, and customer account, with locale switcher/persistence, RTL support, translation catalog parity, and acceptance criteria. No application code changed. |
 | 2026-12-31 | Phase 10 start: added Vitest 5, jsdom, React Testing Library, four PriceDisplay/QuantitySelector tests, and wired `test:frontend` into `composer ci:check`. Phase 10 remains in progress; full audit and manual QA are outstanding. |

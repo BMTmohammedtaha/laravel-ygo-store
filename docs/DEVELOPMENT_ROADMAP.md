@@ -1,6 +1,6 @@
 # Development Roadmap
 
-> Status: Roadmap approved by owner 2026-12-30. Phase 14 core implementation is in place; deployment and live provider setup remain.
+> Status: Roadmap approved by owner 2026-12-30. Phase 14 core implementation, rate fallback, and automatic checkout quote calculation are in place; deployment and live provider setup remain.
 > Each phase is implemented only after the previous phase's completion report is approved.
 > Last updated: 2027-01-01
 
@@ -40,7 +40,7 @@
 | 11 | `phase-11-performance-and-security` | Query tuning, caching, image optimization, security audit, perf tests | 10 | L |
 | 12 | `phase-12-production-readiness` | Env/build/MySQL/queue/storage/backups/deployment docs, final acceptance | 11 | M |
 | 13 | `phase-13-ui-shell-and-admin-account` | Remove duplicate storefront chrome and isolate admin account/settings navigation | 09 | S |
-| 14 | `phase-14-zr-express-shipping` | Make DZD primary, add 69-wilaya/baladiya data, and integrate ZR Express quotes and tracking | 07, 09 | Implemented; operational setup pending |
+| 14 | `phase-14-zr-express-shipping` | Make DZD primary, add 69-wilaya/baladiya data, and integrate ZR Express quotes and tracking | 07, 09 | Implemented incl. rate fallback/auto-calculation; operational setup pending |
 | 15 | `phase-15-admin-product-workflow-improvements` | Improve `/admin/products` bulk quantity/status actions, image visibility, and inline archetype creation for single-card products | 04 | Implemented; verification pending |
 | 16 | `phase-16-ygoprodeck-card-catalog-import` | Add YGOPRODeck-assisted card, printing, set, and image lookup; create/reuse the local card record on single-card product submission | 03, 04, 15 | In progress |
 | 17 | `phase-17-admin-product-identifiers-and-defaults` | Add unique SKU and name-based slug generators to product creation, default price to 50 DZD, and default single-card weight to 1.65 g | 04, 15, 16 | In progress |

@@ -15,13 +15,25 @@ class ZRExpressClient
     /** @return array<string, mixed> */
     public function rate(string $territoryId): array
     {
+        $rate = $this->rateOrNull($territoryId);
+
+        if ($rate === null) {
+            throw ValidationException::withMessages([
+                'shipping_method_id' => 'ZR Express does not offer a rate for this destination.',
+            ]);
+        }
+
+        return $rate;
+    }
+
+    /** @return array<string, mixed>|null */
+    public function rateOrNull(string $territoryId): ?array
+    {
         abort_unless(Str::isUuid($territoryId), 422);
         $response = $this->request()->get('/delivery-pricing/rates/'.$territoryId);
 
         if ($response->status() === 404) {
-            throw ValidationException::withMessages([
-                'shipping_method_id' => 'ZR Express does not offer a rate for this destination.',
-            ]);
+            return null;
         }
 
         $response->throw();
@@ -57,8 +69,23 @@ class ZRExpressClient
             throw new RuntimeException('ZR Express returned an invalid territory response.');
         }
 
+        $items = [];
+        foreach ($payload['items'] as $item) {
+            if (! is_array($item)) {
+                throw new RuntimeException('ZR Express returned an invalid territory response.');
+            }
+
+            $row = [];
+            foreach ($item as $key => $value) {
+                if (is_string($key)) {
+                    $row[$key] = $value;
+                }
+            }
+            $items[] = $row;
+        }
+
         return [
-            'items' => $payload['items'],
+            'items' => $items,
             'has_next' => (bool) ($payload['hasNext'] ?? false),
         ];
     }

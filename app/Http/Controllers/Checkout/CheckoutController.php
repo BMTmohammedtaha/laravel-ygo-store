@@ -93,9 +93,11 @@ class CheckoutController extends Controller
             }
         }
 
-        $shippingOverride = $selectedMethod?->code === 'zr-express'
-            ? $this->zrQuotes->activeForCheckout($user, $cart, $selectedMethod)
+        $selectedDestinationBaladiyaId = $this->selectedDestinationBaladiyaId($request, (int) $user->id);
+        $zrCheckoutQuote = $selectedMethod?->code === 'zr-express'
+            ? $this->zrQuotes->activeForCheckout($user, $cart, $selectedMethod, $selectedDestinationBaladiyaId)
             : null;
+        $shippingOverride = $zrCheckoutQuote['amount_cents'] ?? null;
         $quote = $this->calculator->quote($cart, $selectedMethod, $coupon, $shippingOverride);
         $currency = $cart->currency;
         $placeholderOrder = new Order(['currency' => $currency, 'grand_total_cents' => 0]);
@@ -159,12 +161,33 @@ class CheckoutController extends Controller
             ],
             'selectedShippingMethodId' => $selectedMethod?->id,
             'zrExpressConfigured' => $this->zrCredentials->configured(),
-            'zrExpressQuoteActive' => $shippingOverride !== null,
+            'zrExpressQuote' => $zrCheckoutQuote === null ? null : [
+                'id' => $zrCheckoutQuote['id'],
+                'baladiya_id' => $zrCheckoutQuote['baladiya_id'],
+            ],
             'meta' => [
                 'title' => 'Checkout',
                 'description' => 'Complete your order securely.',
             ],
         ]);
+    }
+
+    private function selectedDestinationBaladiyaId(Request $request, int $userId): ?int
+    {
+        $addressId = $request->integer('shipping_address_id');
+        if ($addressId > 0) {
+            $address = Address::query()
+                ->where('user_id', $userId)
+                ->find($addressId, ['id', 'baladiya_id']);
+
+            return $address?->baladiya_id !== null ? (int) $address->baladiya_id : null;
+        }
+
+        $baladiyaId = $request->integer('baladiya_id');
+
+        return $baladiyaId > 0 && Baladiya::query()->whereKey($baladiyaId)->exists()
+            ? $baladiyaId
+            : null;
     }
 
     public function quoteZRExpress(Request $request): RedirectResponse
@@ -202,7 +225,14 @@ class CheckoutController extends Controller
             $baladiya,
         );
 
-        return to_route('checkout.show', ['shipping_method_id' => $method->id]);
+        $destination = ! empty($data['shipping_address_id'])
+            ? ['shipping_address_id' => (int) $data['shipping_address_id']]
+            : ['baladiya_id' => $baladiya->id];
+
+        return to_route('checkout.show', [
+            'shipping_method_id' => $method->id,
+            ...$destination,
+        ]);
     }
 
     public function applyCoupon(Request $request): RedirectResponse
