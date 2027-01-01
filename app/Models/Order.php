@@ -30,6 +30,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $shipping_total_cents
  * @property int $tax_total_cents
  * @property int $grand_total_cents
+ * @property string|null $delivery_type
+ * @property array<string, mixed>|null $zr_stopdesk_snapshot
  * @property int|null $coupon_id
  * @property int|null $shipping_method_id
  * @property string|null $coupon_code

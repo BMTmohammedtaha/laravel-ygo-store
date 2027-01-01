@@ -1,5 +1,5 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { Download, Package, Printer, Truck } from 'lucide-react';
+import { Download, Package, Printer, RefreshCw, Truck } from 'lucide-react';
 import { useState } from 'react';
 import { formatAmount } from '@/lib/format';
 import { Badge } from '@/components/ui/badge';
@@ -93,6 +93,7 @@ type Order = {
     coupon_code: string | null;
     shipping_method_id: number | null;
     shipping_method_name: string | null;
+    shipping_method_code: string | null;
     customer_note: string | null;
     admin_note: string | null;
     placed_at: string | null;
@@ -116,9 +117,11 @@ const shipmentStatuses = ['pending', 'shipped', 'delivered', 'returned'];
 function ShipmentEditForm({
     order,
     shipment,
+    canManage,
 }: {
     order: Order;
     shipment: Shipment;
+    canManage: boolean;
 }) {
     const form = useForm({
         carrier: shipment.carrier ?? '',
@@ -128,6 +131,8 @@ function ShipmentEditForm({
         notes: shipment.notes ?? '',
         status: shipment.status,
     });
+    const syncForm = useForm({});
+    const syncErrors = syncForm.errors as Record<string, string | undefined>;
 
     return (
         <form
@@ -196,12 +201,40 @@ function ShipmentEditForm({
                         ? `Shipped ${new Date(shipment.shipped_at).toLocaleString()}`
                         : 'Not shipped yet'}
                 </p>
-                <Button type="submit" size="sm" disabled={form.processing}>
-                    Update shipment
-                </Button>
+                <div className="flex gap-2">
+                    {canManage &&
+                        shipment.carrier?.toLowerCase() === 'zr express' &&
+                        shipment.tracking_number && (
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                disabled={
+                                    syncForm.processing || form.processing
+                                }
+                                onClick={() =>
+                                    syncForm.post(
+                                        `/admin/orders/${order.ulid}/shipments/${shipment.id}/zr-express-sync`,
+                                        { preserveScroll: true },
+                                    )
+                                }
+                            >
+                                <RefreshCw className="mr-1 size-3" />
+                                Sync status
+                            </Button>
+                        )}
+                    <Button type="submit" size="sm" disabled={form.processing}>
+                        Update shipment
+                    </Button>
+                </div>
             </div>
             {form.errors.status && (
                 <p className="text-xs text-destructive">{form.errors.status}</p>
+            )}
+            {syncErrors.shipment && (
+                <p className="text-xs text-destructive">
+                    {syncErrors.shipment}
+                </p>
             )}
         </form>
     );
@@ -236,6 +269,16 @@ export default function AdminOrderShow({ order, can }: Props) {
         notes: '',
         status: 'shipped',
     });
+    const bookingForm = useForm({
+        amount: (order.grand_total_cents / 100).toFixed(2),
+    });
+    const bookingErrors = bookingForm.errors as Record<
+        string,
+        string | undefined
+    >;
+    const hasZrExpressShipment = order.shipments.some(
+        (shipment) => shipment.carrier?.toLowerCase() === 'zr express',
+    );
 
     const shipmentErrors = shipmentForm.errors as Record<
         string,
@@ -481,10 +524,76 @@ export default function AdminOrderShow({ order, can }: Props) {
                                             key={shipment.id}
                                             order={order}
                                             shipment={shipment}
+                                            canManage={can.manage}
                                         />
                                     ))}
                                 </div>
                             )}
+
+                            {can.manage &&
+                                order.shipping_method_code === 'zr-express' &&
+                                !hasZrExpressShipment &&
+                                ['processing', 'packed', 'shipped'].includes(
+                                    order.status,
+                                ) && (
+                                    <form
+                                        className="mt-4 space-y-3 rounded-lg border border-border p-3"
+                                        onSubmit={(event) => {
+                                            event.preventDefault();
+                                            bookingForm.post(
+                                                `/admin/orders/${order.ulid}/zr-express-booking`,
+                                                { preserveScroll: true },
+                                            );
+                                        }}
+                                    >
+                                        <h3 className="text-sm font-medium">
+                                            Book with ZR Express
+                                        </h3>
+                                        <label className="block space-y-1 text-sm">
+                                            <span>
+                                                Amount to collect (DZD,
+                                                including delivery fee)
+                                            </span>
+                                            <Input
+                                                type="number"
+                                                min="0.01"
+                                                max="150000"
+                                                step="0.01"
+                                                value={bookingForm.data.amount}
+                                                onChange={(event) =>
+                                                    bookingForm.setData(
+                                                        'amount',
+                                                        event.target.value,
+                                                    )
+                                                }
+                                            />
+                                        </label>
+                                        {bookingForm.errors.amount && (
+                                            <p className="text-xs text-destructive">
+                                                {bookingForm.errors.amount}
+                                            </p>
+                                        )}
+                                        {bookingErrors.shipment && (
+                                            <p className="text-xs text-destructive">
+                                                {bookingErrors.shipment}
+                                            </p>
+                                        )}
+                                        {bookingErrors.order && (
+                                            <p className="text-xs text-destructive">
+                                                {bookingErrors.order}
+                                            </p>
+                                        )}
+                                        <Button
+                                            type="submit"
+                                            size="sm"
+                                            disabled={bookingForm.processing}
+                                        >
+                                            {bookingForm.processing
+                                                ? 'Booking…'
+                                                : 'Book shipment'}
+                                        </Button>
+                                    </form>
+                                )}
 
                             {can.manage && (
                                 <form

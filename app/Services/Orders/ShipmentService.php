@@ -98,6 +98,10 @@ class ShipmentService
                 if ($newStatus === ShipmentStatus::Delivered && $lockedShipment->delivered_at === null) {
                     $lockedShipment->delivered_at = now();
                 }
+
+                if ($newStatus === ShipmentStatus::Delivered && $lockedShipment->shipped_at === null) {
+                    $lockedShipment->shipped_at = $lockedShipment->delivered_at;
+                }
             }
 
             foreach (['carrier', 'service', 'tracking_number', 'tracking_url', 'notes'] as $field) {
@@ -107,6 +111,17 @@ class ShipmentService
             }
 
             $lockedShipment->save();
+
+            if ($lockedShipment->status === ShipmentStatus::Shipped) {
+                $this->advanceOrderToShipped($order, $actor);
+            }
+
+            if ($lockedShipment->status === ShipmentStatus::Delivered) {
+                if (in_array($order->status, [OrderStatus::Processing, OrderStatus::Packed], true)) {
+                    $this->advanceOrderToShipped($order, $actor);
+                    $order->refresh();
+                }
+            }
 
             if ($lockedShipment->status === ShipmentStatus::Delivered && $order->status === OrderStatus::Shipped) {
                 $outstanding = Shipment::query()
@@ -127,6 +142,19 @@ class ShipmentService
 
             return $lockedShipment->fresh() ?? $lockedShipment;
         });
+    }
+
+    private function advanceOrderToShipped(Order $order, ?User $actor): void
+    {
+        if ($order->status === OrderStatus::Processing) {
+            $this->workflow->transition($order, OrderStatus::Packed, 'Shipment status synchronized', $actor);
+            $order->refresh();
+        }
+
+        if ($order->status === OrderStatus::Packed) {
+            $this->workflow->transition($order, OrderStatus::Shipped, 'Shipment status synchronized', $actor);
+            $order->refresh();
+        }
     }
 
     /**

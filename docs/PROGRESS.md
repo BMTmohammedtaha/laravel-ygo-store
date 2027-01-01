@@ -1,7 +1,7 @@
 # Progress Tracker
 
-> Last updated: 2027-01-01 (Phase 18 ownership implementation; Phase 19 and 20 plans added)
-> Current phase: **Phase 22 — Yu-Gi-Oh official sets sync implemented; verification remains. Phase 23 — OAuth social login core implemented; full quality checks and provider sandbox QA remain. Phase 24 — Admin order creation UI now has local Wilaya/Baladiya selection and live ZR Express rate calculation; broader phase verification remains. Phase 25 — Bulk product creation plan documented.**
+> Last updated: 2027-01-01 (Phase 26 booking and core tracking sync)
+> Current phase: **Phase 22 — Yu-Gi-Oh official sets sync implemented; verification remains. Phase 23 — OAuth social login core implemented; full quality checks and provider sandbox QA remain. Phase 24 — Admin order creation UI now has local Wilaya/Baladiya selection and live ZR Express rate calculation; broader phase verification remains. Phase 25 — Bulk product creation plan documented. Phase 26 — booking and core tracking sync implemented against official v1 docs; focused tests and build pass, repository checks retain known unrelated failures, and provider sandbox acceptance/returned-state fixtures remain.**
 > Earlier phases retain their remaining manual/acceptance follow-ups.
 
 - 2027-01-01 — On `refactor/account-customer-routes`, customer profile and security screens were consolidated under `/account/*`; legacy starter settings GET routes now redirect into the customer account panel, customer links were updated, and the old React settings pages were removed. Teams routes remain available. Verification has not been run.
@@ -12,8 +12,8 @@
 |---|---|
 | Discovery completed | Yes — full project inspection, baseline checks, risk list |
 | Architecture / DB / roadmap / ADRs | Approved by owner 2026-12-30; O-01…O-07 resolved (`docs/DECISIONS.md`) |
-| Phase docs | 25 folders × 4 docs present (100 files), including Phase 22 Yu-Gi-Oh official sets sync, Phase 23 OAuth social login system, Phase 24 admin order creation, and Phase 25 bulk product creation |
-| Application code changes | Phase 00 baseline remediation, ad-hoc pending-purchase lifecycle slice (ADR-024), Phases 01–08, Phase 09 advanced admin features, Phase 13 UI shell/admin account fixes, Phase 14 DZD/ZR Express implementation, Phase 15 admin product workflow improvements, Phase 16 YGOPRODeck catalog import, Phase 17 product identifiers/defaults, and Phase 18 product ownership/notifications |
+| Phase docs | 26 folders × 4 docs present (104 files), including Phase 22 Yu-Gi-Oh official sets sync, Phase 23 OAuth social login system, Phase 24 admin order creation, Phase 25 bulk product creation, and Phase 26 ZR Express shipment management |
+| Application code changes | Phase 00 baseline remediation, ad-hoc pending-purchase lifecycle slice (ADR-024), Phases 01–08, Phase 09 advanced admin features, Phase 13 UI shell/admin account fixes, Phase 14 DZD/ZR Express implementation, Phase 15 admin product workflow improvements, Phase 16 YGOPRODeck catalog import, Phase 17 product identifiers/defaults, Phase 18 product ownership/notifications, and Phase 26 ZR Express shipment booking/core-state sync |
 | Ad-hoc feature | **Implemented** — purchase holds card/product as `pending_purchase` and hides them publicly until admin approve/cancel; approve decrements stock, cancel restores |
 | Roadmap approval | **Approved** (2026-12-30) |
 | Test suite | **Pass** — 233 tests, 2,052 assertions |
@@ -54,6 +54,7 @@
 | 23 | OAuth Social Login System | Not started | Plan documented: Google/Facebook/TikTok "Log in with" OAuth, encrypted provider credentials on store settings page, account linking by provider subject ID/email, mocked HTTP tests only |
 | 24 | Admin Order Creation | Not started | Plan documented: permission-gated (`orders.create`) admin order-create form under `/admin/orders/create`, reuses `PlaceOrder` for transactional stock/ledger/snapshots, admin UI conventions |
 | 25 | Bulk Product Creation via YGOPRODeck | Not started | Plan documented: "Bulk create" button on `/admin/products/create` → `/admin/products/bulk-create`; dynamic rows (printing-code, price, status, quantity, image URL); flexible code parsing (`SDK-EN009`, `SDK-009`, `SDK-FR009`) resolving set/language/edition via YGOPRODeck; transactional bulk persist with local image processing and rollback on failure |
+| 26 | ZR Express Shipment Booking and Tracking | In progress | Admin booking and core-state sync implemented against official docs; focused suite passes (20 tests / 70 assertions), TypeScript and build pass, and no schema change was needed. Full suite has 4 unrelated existing failures; global Pint/PHPStan/frontend checks retain unrelated errors. Returned/cancelled tenant states and provider sandbox acceptance remain open |
 
 ## Recent updates
 
@@ -68,6 +69,8 @@
 - 2027-01-01 — Phase 24 order form enhancement: added real Wilaya/Baladiya selectors, a protected live ZR Express rate endpoint, server-side quote recalculation when creating an order, and canonical city/state snapshots; fixed payment-method selection state. Focused order tests pass (11 tests / 74 assertions) and ZR Express checkout regressions pass (11 tests / 97 assertions). Full suite: 266 tests / 2,333 assertions, 4 existing failures (two stale permission-count expectations, error-page capitalization, DZD formatting).
 
 - 2027-01-01 — Phase 25 plan: documented bulk product creation via YGOPRODeck with "Bulk create" button on `/admin/products/create` → `/admin/products/bulk-create`; dynamic rows (printing-code, price, status, quantity, image URL); flexible code parsing (`SDK-EN009`, `SDK-009`, `SDK-FR009`) resolving set/language/edition via YGOPRODeck; transactional bulk persist with local image processing and rollback on failure. No application code changed.
+
+- 2027-01-01 — Phase 26 implementation: captured the official ZR Express create/get/search/state docs; added duplicate-safe admin booking using unique order ULID `externalId`, order snapshot destination/contact, explicit DZD amount, stop-desk snapshot, and safe provider-success recovery. Added admin sync for documented provider core states, regression protection, shipment milestone timestamps/order workflow fixes, and 20 fake-HTTP feature/client tests (70 assertions). TypeScript and production build pass; full PHP suite has 4 existing unrelated failures, while global Pint/PHPStan/frontend check have unrelated baseline failures. Provider sandbox acceptance and exact returned/cancelled/custom tenant states remain open.
 
 - 2027-01-01 — Phase 14 checkout calculation fix: added `baladiyas.zr_parent_territory_id`, direct-commune→provider-parent→local-wilaya rate fallback, destination-matched session quote activation/order validation, stale-quote clearing, paginated alias/Arabic-aware territory sync (live local result 1541 matched / 0 unavailable), and automatic checkout quote calculation with manual retry. Added 11 ZR feature tests (97 assertions) and 2 frontend auto-quote tests; full suite passes (233 tests / 2,052 assertions), Pint/TypeScript/vp check/Vitest/Vite build pass, and 3 pre-existing Larastan errors remain outside Phase 14. Phase 14 docs, database design, roadmap, and ADR-028 updated.
 

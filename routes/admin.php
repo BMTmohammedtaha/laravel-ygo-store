@@ -54,6 +54,8 @@ Route::middleware(['auth', 'verified', 'admin'])
             Route::post('/orders/{order:ulid}/cancel', [OrderController::class, 'cancel'])->name('orders.cancel');
             Route::post('/orders/{order:ulid}/shipments', [OrderController::class, 'storeShipment'])->name('orders.shipments.store');
             Route::patch('/orders/{order:ulid}/shipments/{shipment}', [OrderController::class, 'updateShipment'])->name('orders.shipments.update');
+            Route::post('/orders/{order:ulid}/shipments/{shipment}/zr-express-sync', [OrderController::class, 'syncZrExpressShipment'])->name('orders.shipments.zr-express-sync');
+            Route::post('/orders/{order:ulid}/zr-express-booking', [OrderController::class, 'bookZrExpressShipment'])->name('orders.zr-express-booking');
         });
         Route::post('/orders/{order:ulid}/refund', [OrderController::class, 'refund'])
             ->middleware('can:orders.refund')

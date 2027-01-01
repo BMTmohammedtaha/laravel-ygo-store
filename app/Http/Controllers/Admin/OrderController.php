@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Admin;
 use App\Actions\Orders\ApproveOrder;
 use App\Actions\Orders\CancelOrder;
 use App\Actions\Orders\CreateOrder;
+use App\Actions\Orders\CreateZrExpressShipment;
 use App\Actions\Orders\RecordPayment;
 use App\Actions\Orders\RefundOrder;
+use App\Actions\Orders\SyncZrExpressShipment;
 use App\Actions\Orders\TransitionOrderStatus;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
@@ -282,6 +284,7 @@ class OrderController extends Controller
                 ],
                 'shipping_method_id' => $order->shipping_method_id,
                 'shipping_method_name' => $order->shipping_method_name,
+                'shipping_method_code' => $order->shippingMethod?->code,
                 'customer_note' => $order->customer_note,
                 'admin_note' => $order->admin_note,
                 'placed_at' => $order->placed_at?->toIso8601String(),
@@ -490,6 +493,26 @@ class OrderController extends Controller
         ]), $request->user());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Shipment updated.']);
+
+        return back();
+    }
+
+    public function bookZrExpressShipment(Request $request, Order $order, CreateZrExpressShipment $booking): RedirectResponse
+    {
+        $shipment = $booking->handle($order, $request->only(['amount']), $request->user());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'ZR Express shipment is recorded with tracking reference '.$shipment->tracking_number.'.']);
+
+        return back();
+    }
+
+    public function syncZrExpressShipment(Request $request, Order $order, Shipment $shipment, SyncZrExpressShipment $sync): RedirectResponse
+    {
+        abort_unless($shipment->order_id === $order->id, 404);
+
+        $sync->handle($order, $shipment, $request->user());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'ZR Express shipment status synchronized.']);
 
         return back();
     }
