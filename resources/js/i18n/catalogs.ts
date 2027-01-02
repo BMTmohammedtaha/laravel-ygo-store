@@ -439,6 +439,10 @@ export const en = {
     'settings.store_origin_wilaya': 'Store origin wilaya',
     'settings.not_configured': 'Not configured',
     'settings.save_shipping': 'Save shipping settings',
+    'cart.checkout_blocked':
+        'Resolve the item issues in your cart to continue to checkout.',
+    'cart.checkout_sign_in_hint':
+        'You will be asked to sign in to complete your order.',
 } as const;
 
 export type TranslationKey = keyof typeof en;
@@ -886,6 +890,10 @@ export const fr: Record<TranslationKey, string> = {
     'settings.store_origin_wilaya': 'Wilaya d’origine du magasin',
     'settings.not_configured': 'Non configuré',
     'settings.save_shipping': 'Enregistrer les paramètres de livraison',
+    'cart.checkout_blocked':
+        'Résolvez les problèmes des articles de votre panier pour continuer vers le paiement.',
+    'cart.checkout_sign_in_hint':
+        'Il vous sera demandé de vous connecter pour finaliser votre commande.',
 };
 
 export const ar: Record<TranslationKey, string> = {
@@ -1321,6 +1329,8 @@ export const ar: Record<TranslationKey, string> = {
     'settings.store_origin_wilaya': 'ولاية انطلاق المتجر',
     'settings.not_configured': 'غير مضبوط',
     'settings.save_shipping': 'حفظ إعدادات الشحن',
+    'cart.checkout_blocked': 'حل مشكلات المنتجات في سلتك للمتابعة إلى الدفع.',
+    'cart.checkout_sign_in_hint': 'سيُطلب منك تسجيل الدخول لإتمام طلبك.',
 };
 
 export const catalogs = { en, fr, ar };
