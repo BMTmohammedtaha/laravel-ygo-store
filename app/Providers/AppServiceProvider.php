@@ -68,7 +68,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('settings.view_any', fn (User $user): bool => $user->hasPermission('settings.manage') || $user->hasPermission('tax.manage'));
 
         RateLimiter::for('checkout', function (Request $request): Limit {
-            return Limit::perMinute(10)->by($request->user()?->id ?: $request->ip());
+            return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());
         });
         RateLimiter::for('contact', fn (Request $request): Limit => Limit::perMinute(5)->by($request->ip()));
         RateLimiter::for('search-suggestions', fn (Request $request): Limit => Limit::perMinute(30)->by($request->ip()));
