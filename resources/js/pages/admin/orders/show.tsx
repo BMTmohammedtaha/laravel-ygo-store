@@ -242,11 +242,9 @@ function ShipmentEditForm({
 }
 
 export default function AdminOrderShow({ order, can }: Props) {
-    const [selectedTransition, setSelectedTransition] = useState(
-        order.available_transitions[0] ?? '',
-    );
-
-    const transitionForm = useForm({ transition: selectedTransition });
+    const transitionForm = useForm({
+        transition: order.available_transitions[0] ?? '',
+    });
     const approveForm = useForm({});
     const cancelForm = useForm({ reason: '' });
     const paymentForm = useForm({});
@@ -843,12 +841,6 @@ export default function AdminOrderShow({ order, can }: Props) {
                                             className="mt-3 space-y-2"
                                             onSubmit={(event) => {
                                                 event.preventDefault();
-                                                transitionForm.transform(
-                                                    () => ({
-                                                        transition:
-                                                            selectedTransition,
-                                                    }),
-                                                );
                                                 transitionForm.patch(
                                                     `/admin/orders/${order.ulid}/status`,
                                                     { preserveScroll: true },
@@ -857,9 +849,13 @@ export default function AdminOrderShow({ order, can }: Props) {
                                         >
                                             <select
                                                 className="w-full rounded-md border bg-background px-3 py-2 text-sm"
-                                                value={selectedTransition}
+                                                value={
+                                                    transitionForm.data
+                                                        .transition
+                                                }
                                                 onChange={(event) =>
-                                                    setSelectedTransition(
+                                                    transitionForm.setData(
+                                                        'transition',
                                                         event.target.value,
                                                     )
                                                 }
