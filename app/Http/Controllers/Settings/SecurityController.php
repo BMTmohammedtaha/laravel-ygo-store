@@ -63,6 +63,7 @@ class SecurityController extends Controller
     {
         $request->user()->update([
             'password' => $request->password,
+            'is_oauth_user' => false,
         ]);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Password updated.')]);

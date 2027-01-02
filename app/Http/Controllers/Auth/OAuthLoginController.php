@@ -55,7 +55,9 @@ class OAuthLoginController extends Controller
             }
             $user = $oauth->resolveUser($provider, $profile);
             abort_unless($user->is_active && ! $user->isStaff(), 403);
-        } catch (Throwable) {
+        } catch (Throwable $exception) {
+            report($exception);
+
             return redirect()->route('login')->withErrors(['oauth' => 'Sign-in could not be completed. Please try again.']);
         }
 
@@ -101,6 +103,7 @@ class OAuthLoginController extends Controller
             'email' => mb_strtolower($data['email']),
             'password' => Str::random(64),
             'is_active' => true,
+            'is_oauth_user' => true,
         ]);
         $user->assignRole('customer');
         OAuthAccount::query()->create([

@@ -92,7 +92,7 @@ erDiagram
 
 | Table | Notes |
 |---|---|
-| `users` | id, name, email unique, email_verified_at, password, remember_token, two_factor_*, current_team_id FK teams nullOnDelete, timestamps. **Phase 02 adds**: `phone` nullable, `avatar_path` nullable, `is_active` boolean default true, `last_login_at` nullable timestamp. **Phase 19 adds**: `locale` nullable string(5), restricted in application to `en`, `fr`, or `ar` |
+| `users` | id, name, email unique, email_verified_at, password, remember_token, two_factor_*, current_team_id FK teams nullOnDelete, timestamps. **Phase 02 adds**: `phone` nullable, `avatar_path` nullable, `is_active` boolean default true, `last_login_at` nullable timestamp. **Phase 19 adds**: `locale` nullable string(5), restricted in application to `en`, `fr`, or `ar`. **OAuth addendum**: `is_oauth_user` boolean default false; true for accounts auto-created through OAuth until a password is set |
 | `password_reset_tokens`, `sessions`, `cache`, `cache_locks`, `jobs`, `job_batches`, `failed_jobs` | Laravel defaults |
 | `passkeys` | Fortify passkeys |
 | `teams`, `team_members`, `team_invitations` | Starter Teams feature, retained unchanged |

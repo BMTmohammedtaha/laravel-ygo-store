@@ -95,6 +95,7 @@ class OAuthLoginTest extends TestCase
         $this->assertAuthenticated();
         $user = User::query()->where('email', 'customer@example.com')->firstOrFail();
         $this->assertTrue($user->hasRole('customer'));
+        $this->assertTrue($user->is_oauth_user);
         $this->assertNotNull($user->email_verified_at);
         $this->assertDatabaseHas('oauth_accounts', ['user_id' => $user->id, 'provider' => 'google', 'provider_subject_id' => 'google-subject']);
 
@@ -147,6 +148,7 @@ class OAuthLoginTest extends TestCase
         $user = User::query()->where('email', 'tiktok@example.com')->firstOrFail();
         $this->assertAuthenticatedAs($user);
         $this->assertNull($user->email_verified_at);
+        $this->assertTrue($user->is_oauth_user);
         $this->assertTrue($user->hasRole('customer'));
         $this->assertDatabaseHas('oauth_accounts', ['provider' => 'tiktok', 'provider_subject_id' => 'tiktok-subject']);
     }

@@ -15,7 +15,12 @@ export default function OAuthProviderButtons({
     return (
         <div className="grid gap-2 border-t pt-5">
             {providers.map((provider) => (
-                <Button key={provider} variant="outline" className="w-full">
+                <Button
+                    key={provider}
+                    asChild
+                    variant="outline"
+                    className="w-full"
+                >
                     <a href={`/login/oauth/${provider}`}>
                         Continue with {labels[provider] ?? provider}
                     </a>

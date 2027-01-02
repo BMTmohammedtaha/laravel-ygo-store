@@ -5,9 +5,11 @@ use App\Http\Controllers\Account\DashboardController;
 use App\Http\Controllers\Account\OrderController;
 use App\Http\Controllers\Account\PasswordController;
 use App\Http\Controllers\Account\ProfileController;
+use App\Http\Controllers\Account\SetPasswordController;
 use App\Http\Controllers\Account\ShipmentTrackingController;
 use App\Http\Controllers\Account\WishlistController;
 use App\Http\Controllers\Settings\SecurityController;
+use App\Http\Middleware\RedirectOAuthUserToSetPassword;
 /* @chisel-password-confirmation */
 use Illuminate\Auth\Middleware\RequirePassword;
 /* @end-chisel-password-confirmation */
@@ -26,7 +28,10 @@ Route::middleware(['auth', 'verified'])
         Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
         Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
         Route::patch('/password', [PasswordController::class, 'update'])->name('password.update');
+        Route::get('/password/set', [SetPasswordController::class, 'edit'])->name('password.set');
+        Route::put('/password/set', [SetPasswordController::class, 'update'])->name('password.set.update');
         Route::get('/security', [SecurityController::class, 'edit'])
+            ->middleware(RedirectOAuthUserToSetPassword::class)
             /* @chisel-password-confirmation */
             ->middleware(RequirePassword::class)
             /* @end-chisel-password-confirmation */

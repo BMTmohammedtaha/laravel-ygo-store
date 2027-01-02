@@ -90,6 +90,7 @@ class OAuthService
                     'email_verified_at' => now(),
                     'password' => Str::random(64),
                     'is_active' => true,
+                    'is_oauth_user' => true,
                 ]);
                 $user->forceFill(['email_verified_at' => now()])->save();
                 $user->assignRole('customer');

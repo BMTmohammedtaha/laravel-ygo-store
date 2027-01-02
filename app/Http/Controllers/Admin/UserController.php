@@ -322,6 +322,7 @@ class UserController extends Controller
 
             if ($passwordChanged) {
                 $updates['password'] = (string) $data['password'];
+                $updates['is_oauth_user'] = false;
             }
 
             if ($emailChanged) {
