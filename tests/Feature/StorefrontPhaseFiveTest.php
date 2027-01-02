@@ -60,6 +60,30 @@ class StorefrontPhaseFiveTest extends TestCase
             ->where('products.data.0.id', $inStock->id));
     }
 
+    public function test_single_catalog_cards_use_product_image_instead_of_card_image(): void
+    {
+        $card = Card::factory()->create(['name' => 'Artwork Card', 'image_path' => 'cards/artwork.webp']);
+        $printing = CardPrinting::factory()->create(['card_id' => $card->id]);
+        $product = Product::factory()->create(['name' => $card->name]);
+        ProductSingleDetail::query()->create([
+            'product_id' => $product->id,
+            'card_printing_id' => $printing->id,
+            'condition_id' => CardCondition::factory()->create()->id,
+        ]);
+        $product->images()->create([
+            'path' => 'products/listing.webp',
+            'thumb_path' => 'products/listing-thumb.webp',
+            'alt' => 'Listing artwork',
+            'sort_order' => 0,
+            'is_primary' => true,
+        ]);
+
+        $this->get('/singles')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('storefront/products/index')
+            ->where('products.data.0.image_path', 'products/listing.webp')
+            ->where('products.data.0.image_alt', 'Listing artwork'));
+    }
+
     public function test_public_product_detail_hides_non_active_products_and_shows_active_items(): void
     {
         $product = Product::factory()->create(['name' => 'Available card']);

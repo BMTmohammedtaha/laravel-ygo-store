@@ -441,3 +441,38 @@ quotes are rejected at order placement. Covered by `tests/Feature/ZRExpressCheck
   shipping configuration. The provider rate API remains destination-only. The local `zr_desks`
   registry is validated at checkout, but stop-desk remains unavailable until a verified provider
   hub-sync contract populates it. Automated regression and quality checks remain pending.
+
+## ADR-030 — Queued bulk product creation with batch tracking
+
+- **Status**: Accepted (implemented 2027-01-02)
+- **Context**: The initial Phase 25 bulk product creation ran synchronously inside the HTTP request
+  and failed for real submissions because language lookup was case-sensitive against seeded
+  lowercase `languages.code` values (`en`, `fr`, ...). Provider lookups and image downloads can also
+  be slow, and long-running batches need visible progress and reproducible failure details without
+  partial product writes.
+- **Decision**:
+  - Keep the admin bulk page at `GET/POST /admin/products/bulk-create`, gated by
+    `products.bulk_create`. `POST` validates rows with `ProductBulkCreateRequest`, creates a
+    `BulkProductBatch` (`pending`, submitted rows, total rows, owner), dispatches
+    `BulkCreateProductsJob($batch->id)`, and redirects back to the bulk page with queued feedback.
+  - `BulkCreateProductsJob` (`$tries = 1`, `$timeout = 1800`) marks the batch `processing`, resolves
+    printing codes via YGOPRODeck server-side, and persists all products in one database transaction.
+    It records `completed` with created/failed counts, created-product summaries (`row`, `ulid`,
+    `name`, `sku`), and timestamps, or `failed` with validation/general errors and zero created rows.
+    Failures are logged via activity logging.
+  - Printing-code resolution requires the parsed set prefix and card number to match the provider
+    response; language lookup is case-insensitive with an `en` fallback. Cards are created/updated
+    active with full provider metadata and locally processed images. Provider card images and row
+    `image_url` values are stored locally (no hotlinking), duplicate single-card listings are
+    rejected, prices use exact cents parsing, and SKUs use collision-safe `YGO-` values.
+  - `bulk_product_batches` stores batch state, submitted rows, errors, and created-product summaries;
+    the bulk page lists the submitting user's latest 10 batches with manual status refresh. Batch
+    owner deletion nulls `user_id` and causes the job to fail gracefully. Global admins create
+    unowned products; product-owner admins own created products.
+  - Tests use `sync` queue and mocked YGOPRODeck/image HTTP only; local/production database queues
+    require `php artisan queue:work`. Frontend errors use Inertia page props with 0-based
+    `rows.{index}.{field}` keys.
+- **Consequences**: Adds the additive `bulk_product_batches` table and a production worker
+  requirement for bulk processing. Batch status is eventually consistent until refreshed or the
+  page is reloaded; failed batches remain recorded for diagnosis. Single-attempt jobs avoid duplicate
+  processing, while existing duplicate-listing guards protect against repeated catalog writes.

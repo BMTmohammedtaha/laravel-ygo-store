@@ -20,7 +20,6 @@ type Product = {
     image_alt: string;
     url: string;
     card: { name: string; slug: string } | null;
-    card_image_path: string | null;
     rarity: string | null;
     condition: string | null;
     set_name: string | null;
@@ -476,19 +475,10 @@ export default function ProductsIndex({
                                     className="group overflow-hidden rounded-2xl border bg-card transition hover:-translate-y-0.5 hover:shadow-lg"
                                 >
                                     <Link href={product.url} className="block">
-                                        {(
-                                            catalog === 'singles'
-                                                ? product.card_image_path
-                                                : product.image_path
-                                        ) ? (
+                                        {product.image_path ? (
                                             <img
-                                                src={`/storage/${catalog === 'singles' ? product.card_image_path : product.image_path}`}
-                                                alt={
-                                                    catalog === 'singles' &&
-                                                    product.card
-                                                        ? product.card.name
-                                                        : product.image_alt
-                                                }
+                                                src={`/storage/${product.image_path}`}
+                                                alt={product.image_alt}
                                                 className={`w-full bg-muted ${catalog === 'singles' ? 'aspect-[3/4] object-contain' : 'aspect-square object-cover'}`}
                                             />
                                         ) : (

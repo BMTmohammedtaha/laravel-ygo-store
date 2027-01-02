@@ -89,7 +89,9 @@ class YgoProDeckCatalogService
                 continue;
             }
             $setCode = strtoupper((string) ($matched['set_code'] ?? ''));
-            if (str_ends_with($setCode, $targetNumber)) {
+            if (preg_match('/^([A-Z0-9]+)-(?:EN|FR|DE|IT|PT|ES|JA|KO)?([A-Z0-9]+)$/', $setCode, $matches) === 1
+                && $matches[1] === $parsed['prefix']
+                && $matches[2] === $targetNumber) {
                 return ['card' => $card, 'printing' => $matched, 'parsed' => $parsed];
             }
         }
@@ -149,7 +151,7 @@ class YgoProDeckCatalogService
         $imagePath = null;
         $imageThumbPath = null;
         if ($imageUrl !== '') {
-            [$imagePath, $imageThumbPath] = $this->downloadImage($imageUrl, $cardId);
+            [$imagePath, $imageThumbPath] = $this->downloadCardImage($imageUrl, $cardId);
         } else {
             $imagePath = $local?->image_path;
             $imageThumbPath = $local?->image_thumb_path;
@@ -333,11 +335,11 @@ class YgoProDeckCatalogService
     }
 
     /** @return array{0: string, 1: string} */
-    private function downloadImage(string $url, int $cardId): array
+    public function downloadCardImage(string $url, int $cardId, string $errorKey = 'detail.ygoprodeck_card_id'): array
     {
         $parts = parse_url($url);
         if (($parts['scheme'] ?? '') !== 'https' || ($parts['host'] ?? '') !== 'images.ygoprodeck.com' || ! str_starts_with((string) ($parts['path'] ?? ''), '/images/cards/')) {
-            throw ValidationException::withMessages(['detail.ygoprodeck_card_id' => 'The selected card image URL is not allowed.']);
+            throw ValidationException::withMessages([$errorKey => 'The selected card image URL is not allowed.']);
         }
 
         $directory = 'cards/ygoprodeck/'.$cardId;

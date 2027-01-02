@@ -68,9 +68,10 @@ invitations) is retained for backward compatibility and is not part of the store
   order history/details/tracking, wishlist, cart management, account settings, password change.
 - **Administration**: dashboard KPIs and revenue chart, product CRUD per type, multi-image uploads,
   inventory ledger, card database + sets + rarities + archetypes + languages + conditions, import /
-  export / bulk update, orders (status, payment, tracking, cancel, refund, invoice, packing slip),
-  customers, coupons, banners, homepage sections, pages, shipping, tax, store settings, admin users,
-  roles/permissions, activity logs, reports.
+  export / bulk update / YGOPRODeck-assisted queued bulk product creation with batch status, orders
+  (status, payment, tracking, cancel, refund, invoice, packing slip), customers, coupons, banners,
+  homepage sections, pages, shipping, tax, store settings, admin users, roles/permissions, activity
+  logs, reports.
 - **Non-functional**: server-side validation and pricing, transactional inventory (no overselling),
   immutable order snapshots, indexes for filtering/search, rate limiting, secure uploads, caching,
   image optimization, automated tests, production deployment documentation.

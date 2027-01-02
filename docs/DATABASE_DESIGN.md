@@ -47,6 +47,7 @@ erDiagram
     USERS ||--o{ CARTS : owns
     USERS ||--o{ WISHLISTS : owns
     USERS ||--o{ ACTIVITY_LOGS : performs
+    USERS ||--o{ BULK_PRODUCT_BATCHES : submits
 
     ARCHETYPES ||--o{ CARDS : classifies
     CARD_SETS ||--o{ CARD_PRINTINGS : contains
@@ -442,6 +443,20 @@ source.
 
 **zr_desks** (new table) — id; `zr_hub_id`; `pickup_point_name`; `wilaya_id` FK; `baladiya_id` nullable FK; `active` boolean; `synced_at` timestamp. Used to resolve stop‑desk options for checkout; the selected desk is snapshotted on `orders.zr_stopdesk_snapshot`.
 
+### 4.10 Bulk product creation batches (Phase 25)
+
+**bulk_product_batches** — id; `user_id` nullable FK → `users.id` (`nullOnDelete`); `status`
+string(20) default `pending` (`pending`, `processing`, `completed`, `failed`); `rows` JSON of
+submitted row payloads (`printing_code`, optional `name`, `price`, `status`, `quantity`,
+`image_url`); `total_rows` unsigned integer default 0; `created_rows` unsigned integer default 0;
+`failed_rows` unsigned integer default 0; `errors` nullable JSON keyed by validation error key
+(e.g. `rows.0.printing_code` or `general`); `created_products` nullable JSON list of summaries
+(`row`, `ulid`, `name`, `sku`); `started_at` nullable timestamp; `completed_at` nullable timestamp;
+timestamps. Indexes: `(user_id, created_at)` for the submitting admin's recent-batch list and
+`(status, created_at)` for queue/failure inspection. Rows are processed by
+`BulkCreateProductsJob`; product/catalog/stock/image writes remain atomic in one DB transaction, and
+a failed batch leaves no partial product writes.
+
 ## 5. Key Relationships
 
 - `Card` 1─* `CardPrinting` *─1 `CardSet`, `CardRarity`, `Language`; `Card` *─1 `Archetype`.
@@ -455,6 +470,8 @@ source.
 - `Coupon` *─* `Product` / `ProductCategory` (scope), 1─* `CouponUsage`.
 - `Wilaya` 1─* `Baladiya`; `Baladiya` 1─* `Address` (nullable, `nullOnDelete`); checkout and
   address forms validate `baladiya_id` against this reference data.
+- `User` 1─* `BulkProductBatch` (nullable owner, deleted with `nullOnDelete`); batches record
+  queued bulk-creation requests, their status/counts/errors, and created-product summaries.
 
 ## 6. Enum Reference
 
@@ -462,6 +479,7 @@ source.
 |---|---|
 | `ProductType` | single, deck, set, sealed, lot, accessory |
 | `ProductStatus` | draft, active, archived |
+| `BulkProductBatch` status | pending, processing, completed, failed |
 | `ProductAvailability` (computed, not stored) | in_stock, low_stock, out_of_stock |
 | `CardType` | normal_monster, effect_monster, ritual_monster, fusion_monster, synchro_monster, xyz_monster, link_monster, spell, trap |
 | `CardAttribute` | light, dark, earth, water, fire, wind, divine |
@@ -508,6 +526,10 @@ source.
     baladiya may share a provider parent via `zr_parent_territory_id`. Territory sync clears old
     mappings and repopulates them transactionally so removed provider coverage does not leave
     stale IDs.
+12. `bulk_product_batches.status` follows `pending → processing → completed|failed`. Processing
+    writes products/catalog/stock/images in one transaction; failure (including validation errors
+    during provider resolution) marks the batch `failed` with error details and zero created rows,
+    leaving no partial products.
 
 ## 8. Query & Index Strategy
 
@@ -540,6 +562,7 @@ source.
 | 18 | `add_product_ownership_and_order_owner_snapshots` (`products.owner_id`, order-item owner snapshots, `order_owner_notifications`); `create_notifications_table` (database notifications) |
 | 21 | `add_phase_21_shipping_and_pre_release` (`orders.delivery_type`, `orders.zr_stopdesk_snapshot`, `products.release_date`, `idx_products_on_release_date`, `zr_desks` destination registry); shipping settings use existing `store_settings` key/value rows |
 | 23 | `create_oauth_accounts_table` (`oauth_accounts`); provider credentials are encrypted values in existing `store_settings` rows |
+| 25 | `create_bulk_product_batches_table` (`bulk_product_batches`) |
 
 Migrations must be reversible (`down()` drops FKs/tables in reverse order) and SQLite-compatible
 (no raw `ALTER` statements, no MySQL-only syntax outside conditional driver checks).

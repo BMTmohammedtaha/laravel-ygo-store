@@ -1,4 +1,4 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
 
 type BulkRow = {
@@ -10,27 +10,54 @@ type BulkRow = {
     image_url: string;
 };
 
+type CreatedProduct = {
+    row: number;
+    ulid: string;
+    name: string;
+    sku: string;
+};
+
+type BulkBatch = {
+    id: number;
+    status: string;
+    total_rows: number;
+    created_rows: number;
+    failed_rows: number;
+    errors: Record<string, string | string[]>;
+    created_products: CreatedProduct[];
+    created_at: string | null;
+    started_at: string | null;
+    completed_at: string | null;
+};
+
 type Props = {
     statuses: Record<string, string>;
     languages: { id: number; name: string; code: string }[];
     defaultStatus: string;
+    batches: BulkBatch[];
 };
 
-const emptyRow: BulkRow = {
+const newRow = (status: string): BulkRow => ({
     printing_code: '',
     name: '',
     price: '',
-    status: 'draft',
+    status,
     quantity: 0,
     image_url: '',
-};
+});
 
 export default function BulkCreatePage(props: Props) {
-    const [rows, setRows] = useState<BulkRow[]>([emptyRow]);
+    const [rows, setRows] = useState<BulkRow[]>([
+        newRow(props.defaultStatus || 'draft'),
+    ]);
     const [submitting, setSubmitting] = useState(false);
+    const { errors: pageErrors } = usePage().props as {
+        errors?: Record<string, string | string[]>;
+    };
+    const routerErrors = pageErrors ?? {};
 
     const addRow = () => {
-        setRows([...rows, emptyRow]);
+        setRows([...rows, newRow(props.defaultStatus || 'draft')]);
     };
 
     const removeRow = (index: number) => {
@@ -58,6 +85,7 @@ export default function BulkCreatePage(props: Props) {
             { rows },
             {
                 onSuccess: () => {
+                    setRows([newRow(props.defaultStatus || 'draft')]);
                     setSubmitting(false);
                 },
                 onError: () => {
@@ -72,13 +100,10 @@ export default function BulkCreatePage(props: Props) {
 
     const rowErrors = (index: number) => {
         const errors: Record<string, string> = {};
-        const routerErrors =
-            (router as { errors?: Record<string, string | string[]> }).errors ??
-            {};
+        const prefix = `rows.${index}.`;
         for (const [key, messages] of Object.entries(routerErrors)) {
-            const match = key.match(`^rows\\.${index + 1}\\.(.+)$`);
-            if (match) {
-                errors[match[1]] = Array.isArray(messages)
+            if (key.startsWith(prefix)) {
+                errors[key.slice(prefix.length)] = Array.isArray(messages)
                     ? messages[0]
                     : String(messages);
             }
@@ -86,11 +111,17 @@ export default function BulkCreatePage(props: Props) {
         return errors;
     };
 
-    const routerErrors =
-        (router as { errors?: Record<string, string | string[]> }).errors ?? {};
     const globalErrors = Object.values(routerErrors).flatMap((value) =>
         Array.isArray(value) ? value : [String(value)],
     );
+
+    const batchErrors = (batch: BulkBatch) =>
+        Object.entries(batch.errors ?? {}).flatMap(([key, value]) =>
+            (Array.isArray(value) ? value : [value]).map((message) => ({
+                key,
+                message: String(message),
+            })),
+        );
 
     return (
         <>
@@ -107,9 +138,9 @@ export default function BulkCreatePage(props: Props) {
                         Bulk create products
                     </h1>
                     <p className="mt-1 text-sm text-muted-foreground">
-                        Add multiple products at once from YGOPRODeck printing
-                        codes. Each row resolves the card, set, language, and
-                        image server-side.
+                        Queue multiple products at once from YGOPRODeck printing
+                        codes. Resolution and creation run in the background;
+                        each batch is atomic and reports its results below.
                     </p>
                 </div>
 
@@ -212,8 +243,17 @@ export default function BulkCreatePage(props: Props) {
                                                     }
                                                     placeholder="Auto-filled from card"
                                                     disabled={submitting}
-                                                    className="block w-full rounded-md border bg-transparent px-3 py-2 text-sm"
+                                                    className={`block w-full rounded-md border bg-transparent px-3 py-2 text-sm ${
+                                                        errors.name
+                                                            ? 'border-destructive'
+                                                            : ''
+                                                    }`}
                                                 />
+                                                {errors.name && (
+                                                    <p className="text-xs text-destructive">
+                                                        {errors.name}
+                                                    </p>
+                                                )}
                                             </div>
 
                                             <div className="space-y-2">
@@ -260,7 +300,11 @@ export default function BulkCreatePage(props: Props) {
                                                         )
                                                     }
                                                     disabled={submitting}
-                                                    className="block w-full rounded-md border bg-transparent px-3 py-2 text-sm"
+                                                    className={`block w-full rounded-md border bg-transparent px-3 py-2 text-sm ${
+                                                        errors.status
+                                                            ? 'border-destructive'
+                                                            : ''
+                                                    }`}
                                                 >
                                                     {Object.entries(
                                                         props.statuses,
@@ -273,6 +317,11 @@ export default function BulkCreatePage(props: Props) {
                                                         </option>
                                                     ))}
                                                 </select>
+                                                {errors.status && (
+                                                    <p className="text-xs text-destructive">
+                                                        {errors.status}
+                                                    </p>
+                                                )}
                                             </div>
 
                                             <div className="space-y-2">
@@ -292,8 +341,17 @@ export default function BulkCreatePage(props: Props) {
                                                     type="number"
                                                     min={0}
                                                     disabled={submitting}
-                                                    className="block w-full rounded-md border bg-transparent px-3 py-2 text-sm"
+                                                    className={`block w-full rounded-md border bg-transparent px-3 py-2 text-sm ${
+                                                        errors.quantity
+                                                            ? 'border-destructive'
+                                                            : ''
+                                                    }`}
                                                 />
+                                                {errors.quantity && (
+                                                    <p className="text-xs text-destructive">
+                                                        {errors.quantity}
+                                                    </p>
+                                                )}
                                             </div>
 
                                             <div className="space-y-2">
@@ -312,8 +370,17 @@ export default function BulkCreatePage(props: Props) {
                                                     }
                                                     placeholder="https://example.com/image.jpg"
                                                     disabled={submitting}
-                                                    className="block w-full rounded-md border bg-transparent px-3 py-2 text-sm"
+                                                    className={`block w-full rounded-md border bg-transparent px-3 py-2 text-sm ${
+                                                        errors.image_url
+                                                            ? 'border-destructive'
+                                                            : ''
+                                                    }`}
                                                 />
+                                                {errors.image_url && (
+                                                    <p className="text-xs text-destructive">
+                                                        {errors.image_url}
+                                                    </p>
+                                                )}
                                             </div>
                                         </div>
                                     </div>
@@ -328,10 +395,98 @@ export default function BulkCreatePage(props: Props) {
                             disabled={submitting}
                             className="rounded-md bg-primary px-6 py-2.5 text-sm text-primary-foreground disabled:opacity-50"
                         >
-                            {submitting ? 'Creating…' : 'Create bulk'}
+                            {submitting ? 'Queueing…' : 'Queue bulk create'}
                         </button>
                     </div>
                 </form>
+
+                <section className="space-y-3">
+                    <div className="flex items-center justify-between">
+                        <h2 className="font-semibold">Recent batches</h2>
+                        <button
+                            type="button"
+                            onClick={() => router.reload({ only: ['batches'] })}
+                            className="text-sm text-muted-foreground hover:underline"
+                        >
+                            Refresh statuses
+                        </button>
+                    </div>
+
+                    {props.batches.length === 0 ? (
+                        <p className="rounded-lg border p-4 text-sm text-muted-foreground">
+                            No bulk creation batches yet.
+                        </p>
+                    ) : (
+                        <div className="space-y-3">
+                            {props.batches.map((batch) => {
+                                const errors = batchErrors(batch);
+                                return (
+                                    <article
+                                        key={batch.id}
+                                        className="space-y-2 rounded-lg border p-4 text-sm"
+                                    >
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <span className="font-medium">
+                                                Batch #{batch.id}
+                                            </span>
+                                            <span className="rounded-full border px-2 py-0.5 text-xs capitalize">
+                                                {batch.status}
+                                            </span>
+                                            <span className="text-muted-foreground">
+                                                {batch.created_rows}/
+                                                {batch.total_rows} created
+                                                {batch.failed_rows > 0
+                                                    ? ` · ${batch.failed_rows} failed`
+                                                    : ''}
+                                            </span>
+                                            {batch.created_at && (
+                                                <span className="ml-auto text-xs text-muted-foreground">
+                                                    {new Date(
+                                                        batch.created_at,
+                                                    ).toLocaleString()}
+                                                </span>
+                                            )}
+                                        </div>
+
+                                        {batch.created_products.length > 0 && (
+                                            <ul className="list-inside list-disc space-y-1">
+                                                {batch.created_products.map(
+                                                    (product) => (
+                                                        <li key={product.ulid}>
+                                                            <Link
+                                                                href={`/admin/products/${product.ulid}`}
+                                                                className="underline"
+                                                            >
+                                                                {product.name}
+                                                            </Link>
+                                                            <span className="text-muted-foreground">
+                                                                {' '}
+                                                                · {product.sku}
+                                                            </span>
+                                                        </li>
+                                                    ),
+                                                )}
+                                            </ul>
+                                        )}
+
+                                        {errors.length > 0 && (
+                                            <ul className="space-y-1 rounded-md border border-destructive/50 bg-destructive/10 p-3 text-xs text-destructive">
+                                                {errors.map((error, index) => (
+                                                    <li key={index}>
+                                                        <span className="font-medium">
+                                                            {error.key}:
+                                                        </span>{' '}
+                                                        {error.message}
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        )}
+                                    </article>
+                                );
+                            })}
+                        </div>
+                    )}
+                </section>
             </main>
         </>
     );

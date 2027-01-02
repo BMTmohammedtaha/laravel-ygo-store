@@ -2,10 +2,13 @@
 
 namespace App\Actions\Products;
 
+use App\Enums\CardAttribute;
 use App\Enums\CardEdition;
+use App\Enums\CardType;
 use App\Enums\InventoryMovementType;
 use App\Enums\ProductStatus;
 use App\Enums\ProductType;
+use App\Models\Archetype;
 use App\Models\Card;
 use App\Models\CardCondition;
 use App\Models\CardPrinting;
@@ -17,8 +20,8 @@ use App\Models\ProductSingleDetail;
 use App\Models\User;
 use App\Services\ActivityLogger;
 use App\Services\Cards\YgoProDeckCatalogService;
-use App\Services\Images\RemoteImageImporter;
 use App\Services\Inventory\InventoryService;
+use App\Services\Products\ProductImageService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -26,7 +29,7 @@ use Illuminate\Validation\ValidationException;
 class BulkCreateProducts
 {
     /**
-     * @param list<array<string, mixed>> $rows
+     * @param  list<array<string, mixed>>  $rows
      * @return array{created: list<array<string, mixed>>, errors: array<string, mixed>}
      */
     public function handle(array $rows, User $user): array
@@ -44,9 +47,6 @@ class BulkCreateProducts
                 }
 
                 $price = $this->toCents((string) ($row['price'] ?? ''));
-                if ($price < 0) {
-                    throw new \Exception('Price must be zero or greater.');
-                }
 
                 $status = (string) ($row['status'] ?? ProductStatus::Draft->value);
                 if (! in_array($status, ProductStatus::values(), true)) {
@@ -106,35 +106,84 @@ class BulkCreateProducts
                         (string) ($cardData['type'] ?? ''),
                         (string) ($cardData['frameType'] ?? ''),
                     );
+                    $cardName = (string) ($cardData['name'] ?? '');
+                    if (trim($cardName) === '') {
+                        throw new \Exception('YGOPRODeck did not return a card name.');
+                    }
+
+                    $archetypeId = null;
+                    $archetypeName = trim((string) ($cardData['archetype'] ?? ''));
+                    if ($archetypeName !== '') {
+                        $archetype = Archetype::query()->whereRaw('LOWER(name) = ?', [mb_strtolower($archetypeName)])->first()
+                            ?? Archetype::query()->create(['name' => $archetypeName]);
+                        $archetypeId = $archetype->id;
+                    }
+
+                    $attribute = isset($cardData['attribute']) ? CardAttribute::tryFrom(strtolower((string) $cardData['attribute'])) : null;
+                    if (isset($cardData['attribute']) && $attribute === null) {
+                        throw new \Exception('YGOPRODeck returned an unsupported card attribute.');
+                    }
+
+                    $providerImageUrl = trim((string) data_get($cardData, 'card_images.0.image_url', ''));
+                    $imagePath = null;
+                    $imageThumbPath = null;
+                    if ($providerImageUrl !== '') {
+                        [$imagePath, $imageThumbPath] = app(YgoProDeckCatalogService::class)->downloadCardImage($providerImageUrl, $cardId);
+                    }
+
+                    $levelOrRank = isset($cardData['level']) ? (int) $cardData['level'] : null;
+                    $isXyz = str_contains(strtolower((string) ($cardData['type'] ?? '')), 'xyz');
+                    $cardValues = [
+                        'name' => $cardName,
+                        'card_type' => $cardType,
+                        'monster_type' => $cardData['race'] ?? null,
+                        'attribute' => $attribute,
+                        'level' => $isXyz ? null : $levelOrRank,
+                        'rank' => $isXyz ? $levelOrRank : null,
+                        'link_rating' => $cardData['linkval'] ?? null,
+                        'scale' => $cardData['scale'] ?? null,
+                        'link_markers' => $cardData['linkmarkers'] ?? null,
+                        'atk' => $cardData['atk'] ?? null,
+                        'def' => $cardData['def'] ?? null,
+                        'archetype_id' => $archetypeId,
+                        'card_text' => $cardData['desc'] ?? null,
+                        'image_path' => $imagePath,
+                        'image_thumb_path' => $imageThumbPath,
+                        'image_source_url' => $providerImageUrl !== '' ? $providerImageUrl : null,
+                    ];
 
                     $card = Card::query()->where('ygoprodeck_id', $cardId)->lockForUpdate()->first()
-                        ?? Card::query()->where('search_name', mb_strtolower((string) ($cardData['name'] ?? '')))
+                        ?? Card::query()->where('search_name', mb_strtolower($cardName))
                             ->where('card_type', $cardType)->lockForUpdate()->first();
 
                     if ($card === null) {
                         $card = Card::query()->create([
                             'ygoprodeck_id' => $cardId,
-                            'name' => (string) ($cardData['name'] ?? ''),
-                            'search_name' => mb_strtolower((string) ($cardData['name'] ?? '')),
-                            'slug' => Product::generateUniqueSlug((string) ($cardData['name'] ?? '')),
-                            'card_type' => $cardType,
-                            'card_text' => $cardData['desc'] ?? null,
-                            'image_source_url' => data_get($cardData, 'card_images.0.image_url'),
-                            'status' => ProductStatus::Draft,
-                        ]);
+                            'slug' => Card::generateUniqueSlug($cardName),
+                            'status' => Card::STATUS_ACTIVE,
+                        ] + $cardValues);
+                    } else {
+                        $card->ygoprodeck_id ??= $cardId;
+                        foreach ($cardValues as $field => $value) {
+                            $isProviderImage = in_array($field, ['image_source_url', 'image_path', 'image_thumb_path'], true);
+                            if ($value !== null && ($isProviderImage || $card->{$field} === null)) {
+                                $card->{$field} = $value;
+                            }
+                        }
+                        $card->save();
                     }
 
-                    $language = Language::query()->where('code', $parsed['language'])->first();
-                    if ($language === null) {
-                        $language = Language::query()->where('code', 'EN')->firstOrFail();
-                    }
+                    $language = $this->findLanguage($parsed['language']);
 
                     $setName = trim((string) ($printingData['set_name'] ?? ''));
+                    if ($setName === '') {
+                        throw new \Exception('YGOPRODeck did not return a set name.');
+                    }
                     $set = CardSet::query()->where('code', $parsed['prefix'])->lockForUpdate()->first();
                     if ($set === null) {
                         $set = CardSet::query()->create([
                             'name' => $setName,
-                            'slug' => Product::generateUniqueSlug($setName),
+                            'slug' => CardSet::generateUniqueSlug($setName),
                             'code' => $parsed['prefix'],
                             'is_active' => true,
                         ]);
@@ -174,7 +223,14 @@ class BulkCreateProducts
                         ]);
                     }
 
-                    $name = $data['name'] !== '' ? $data['name'] : (string) ($cardData['name'] ?? '');
+                    if (ProductSingleDetail::query()
+                        ->where('card_printing_id', $cardPrinting->id)
+                        ->where('condition_id', $condition->id)
+                        ->exists()) {
+                        throw new \Exception('A listing already exists for this printing and condition.');
+                    }
+
+                    $name = $data['name'] !== '' ? $data['name'] : $cardName;
                     $sku = $this->generateSku();
 
                     $product = Product::query()->create([
@@ -185,7 +241,6 @@ class BulkCreateProducts
                         'sku' => $sku,
                         'price_cents' => $data['price_cents'],
                         'status' => $data['status'],
-                        'stock_quantity' => 0,
                         'owner_id' => $user->isAdmin() ? null : $user->id,
                     ]);
 
@@ -207,11 +262,7 @@ class BulkCreateProducts
                     }
 
                     if ($data['image_url'] !== '') {
-                        app(RemoteImageImporter::class)->store(
-                            $data['image_url'],
-                            'products/'.$product->ulid,
-                            $base.'image_url',
-                        );
+                        app(ProductImageService::class)->storeFromUrl($product, $data['image_url']);
                     }
 
                     $created[] = [
@@ -238,6 +289,21 @@ class BulkCreateProducts
         return ['created' => $created, 'errors' => []];
     }
 
+    private function findLanguage(string $code): Language
+    {
+        $language = Language::query()->whereRaw('LOWER(code) = ?', [mb_strtolower($code)])->first();
+        if ($language !== null) {
+            return $language;
+        }
+
+        $fallback = Language::query()->whereRaw('LOWER(code) = ?', ['en'])->first();
+        if ($fallback !== null) {
+            return $fallback;
+        }
+
+        throw new \Exception('Language '.$code.' is not configured and the default EN language is missing.');
+    }
+
     private function defaultCondition(): CardCondition
     {
         return CardCondition::query()->orderBy('sort_order')->first()
@@ -249,21 +315,21 @@ class BulkCreateProducts
             ]);
     }
 
-    private function cardType(string $providerType, string $frame): string
+    private function cardType(string $providerType, string $frame): CardType
     {
         $type = strtolower($providerType);
 
         return match (true) {
-            str_contains($type, 'spell') => 'spell',
-            str_contains($type, 'trap') => 'trap',
-            str_contains($type, 'link') => 'link_monster',
-            str_contains($type, 'xyz') => 'xyz_monster',
-            str_contains($type, 'synchro') => 'synchro_monster',
-            str_contains($type, 'fusion') => 'fusion_monster',
-            str_contains($type, 'ritual') => 'ritual_monster',
-            str_contains($type, 'normal monster') => 'normal_monster',
-            in_array($frame, ['normal'], true) => 'normal_monster',
-            default => 'effect_monster',
+            str_contains($type, 'spell') => CardType::Spell,
+            str_contains($type, 'trap') => CardType::Trap,
+            str_contains($type, 'link') => CardType::LinkMonster,
+            str_contains($type, 'xyz') => CardType::XyzMonster,
+            str_contains($type, 'synchro') => CardType::SynchroMonster,
+            str_contains($type, 'fusion') => CardType::FusionMonster,
+            str_contains($type, 'ritual') => CardType::RitualMonster,
+            str_contains($type, 'normal monster') => CardType::NormalMonster,
+            in_array($frame, ['normal'], true) => CardType::NormalMonster,
+            default => CardType::EffectMonster,
         };
     }
 
@@ -283,6 +349,12 @@ class BulkCreateProducts
             return 0;
         }
 
-        return (int) round((float) $price * 100);
+        if (preg_match('/^\d{1,12}(?:\.\d{1,2})?$/', $price) !== 1) {
+            throw new \Exception('Price must be a valid amount.');
+        }
+
+        [$whole, $fraction] = array_pad(explode('.', $price, 2), 2, '');
+
+        return ((int) $whole * 100) + (int) str_pad($fraction, 2, '0');
     }
 }

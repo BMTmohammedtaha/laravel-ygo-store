@@ -70,4 +70,45 @@ None expected: `products`, `cards`, `card_sets`, `card_printings`, inventory tab
 - Whether image URL is optional per row (fallback to provider/default image) — recommend optional.
 - `composer lint:check`, `composer types:check`, `npm run types:check`, `npm run check` must pass; `composer ci:check` from Phase 01 onward.
 
+## Revision 2027-01-02 — root causes, fixes, and queued execution
+
+### Root causes fixed
+- **Language lookup failure:** `BulkCreateProducts` queried `languages.code` with the uppercase parsed language (`EN`) and a `firstOrFail()` fallback, while seeded `languages.code` values are lowercase (`en`, `fr`, ...). Every real submission threw `No query results for model [App\Models\Language].` The lookup is now case-insensitive (`whereRaw('LOWER(code) = ?', ...)`) with an `en` fallback and an explicit validation error if neither exists.
+- **Printing-code resolution:** `YgoProDeckCatalogService::resolvePrintingCode()` previously matched only the number suffix, allowing codes from the wrong set to resolve. It now requires the parsed set prefix and card number to match.
+- **Card persistence:** bulk-created cards were saved with the product "draft" status value (invalid for card visibility) and incomplete provider metadata. Cards are now created/updated with `Card::STATUS_ACTIVE`, complete provider fields (archetype, attribute, level/rank, link rating/markers, scale, ATK/DEF, text, image source), and locally downloaded provider images via the now-public `downloadCardImage()` method (`image_path`, `image_thumb_path`, `image_source_url`).
+- **Product images and duplicates:** row `image_url` values are imported through `ProductImageService::storeFromUrl()`; duplicate single-card listings for the same printing and default condition are rejected; prices are parsed exactly from decimal strings to cents; SKUs use collision-safe `YGO-` + 10 random uppercase characters.
+- **Frontend errors:** the page read a non-existent `router.errors` value and mapped errors with a one-off row index. It now reads `usePage().props.errors`, maps 0-based `rows.{index}.{field}` keys, shows per-field and global errors, and supports the optional row name override.
+
+### Queued execution and batch tracking
+- `ProductBulkCreateController@store()` validates with `ProductBulkCreateRequest`, creates a `BulkProductBatch` (`pending`, submitted rows, total rows, submitting user), dispatches `BulkCreateProductsJob($batch->id)`, and redirects to `admin.products.bulk_create` with queued feedback. `create()` passes statuses, active languages, the default status, and the current user's latest 10 batches.
+- `BulkCreateProductsJob` implements `ShouldQueue` with `$tries = 1` and `$timeout = 1800`. It marks the batch `processing` with `started_at`, calls `BulkCreateProducts::handle()`, and on success stores `completed` status, created/failed counts, created-product summaries (`row`, `ulid`, `name`, `sku`), and `completed_at`. `ValidationException` errors are persisted in `errors`; unexpected throwables are stored as `general` errors and logged via `product.bulk_create_failed` activity. Product writes remain all-or-nothing inside one database transaction.
+- Batch ownership is the submitting admin (`user_id` nullable with `nullOnDelete`). Global admins create unowned products (`owner_id = null`); product-owner admins create products owned by themselves. If the batch owner was deleted before processing, the job marks the batch failed without writing products.
+- Local/production queue uses the database driver, so a worker (`php artisan queue:work`) is required for batches to leave `pending`; tests use the `sync` queue. The UI reloads batch statuses via `router.reload({ only: ['batches'] })` and links each created product to its admin detail page.
+
+### Implemented schema
+Migration `2027_01_02_000002_create_bulk_product_batches_table.php` creates
+**bulk_product_batches**: `id`; `user_id` nullable FK → `users.id` (`nullOnDelete`); `status` string(20)
+default `pending`; `rows` JSON; `total_rows`, `created_rows`, `failed_rows` unsigned integers
+default 0; `errors` nullable JSON; `created_products` nullable JSON; `started_at`/`completed_at`
+nullable timestamps; timestamps; indexes `(user_id, created_at)` and `(status, created_at)`.
+`BulkProductBatch` defines `STATUS_PENDING`, `STATUS_PROCESSING`, `STATUS_COMPLETED`, `STATUS_FAILED`
+and casts JSON/integer/datetime fields. The migration is additive, reversible, and SQLite-compatible.
+
+### Implemented file map
+- `app/Actions/Products/BulkCreateProducts.php` — resolution, validation, atomic catalog/product/stock/image persistence.
+- `app/Jobs/BulkCreateProductsJob.php` — queued processing, status transitions, error capture, activity logging.
+- `app/Models/BulkProductBatch.php` — batch model, statuses, casts, owner relation.
+- `database/migrations/2027_01_02_000002_create_bulk_product_batches_table.php` — new batch table.
+- `app/Http/Controllers/Admin/ProductBulkCreateController.php` — queue dispatch and batch serialization.
+- `app/Http/Requests/Admin/ProductBulkCreateRequest.php` — request validation/authorization.
+- `app/Services/Cards/YgoProDeckCatalogService.php` — prefix+number printing resolution and public image download.
+- `resources/js/pages/admin/products/bulk-create.tsx` — rows, field errors, batch status/results UI.
+- `routes/admin.php` — permission-gated bulk-create routes.
+- `tests/Feature/AdminBulkProductCreateTest.php` and `tests/Unit/PrintingCodeParserTest.php` — coverage.
+
+### Verification notes
+- The migration was applied to the local database; a transaction-wrapped local smoke call for `LCKC-EN008` resolved "Blue-Eyes Shining Dragon" and was rolled back afterward.
+- Automated tests use mocked YGOPRODeck and image responses only; no live provider calls occur in tests.
+- Repository-wide pre-existing check failures are recorded in `TESTING.md`; none are in Phase 25 files.
+
 (End of file)

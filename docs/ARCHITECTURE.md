@@ -93,14 +93,14 @@ app/
 │   ├── Middleware/          # existing + EnsureAccountActive (Phase 09), SecurityHeaders (Phase 11)
 │   ├── Requests/            # Form Requests grouped by domain (Storefront/, Cart/, Checkout/, Account/, Admin/)
 │   └── Resources/           # optional API resources for JSON endpoints (search suggestions)
-├── Jobs/                    # ImportProductsJob, ExportProductsJob, GenerateReportJob?, SendQueuedNotifications
+├── Jobs/                    # ImportProductsJob, ExportProductsJob, BulkCreateProductsJob, GenerateReportJob?, SendQueuedNotifications
 ├── Listeners/               # MergeGuestCartOnLogin, SendOrderNotifications, LogOrderActivity
 ├── Models/                  # existing + Product, ProductImage, ProductCategory, Card, CardPrinting, CardSet,
 │                            # Archetype, CardRarity, CardCondition, Language, Deck, DeckCard, details models,
 │                            # InventoryMovement, Cart, CartItem, Wishlist, WishlistItem, Address, Order,
 │                            # OrderItem, OrderAddress, Payment, Shipment, ShippingMethod, Coupon, CouponUsage,
 │                            # Banner, HomepageSection, Page, StoreSetting, ContactMessage, ActivityLog,
-│                            # Role, Permission
+│                            # Role, Permission, BulkProductBatch
 ├── Notifications/           # OrderConfirmation, OrderStatusChanged, PaymentReceived, LowStock, ContactMessage
 ├── Policies/                # existing TeamPolicy + ProductPolicy, OrderPolicy, AddressPolicy, WishlistPolicy,
 │                            # CartPolicy? (cart ownership), CouponPolicy, RolePolicy, UserPolicy
@@ -247,7 +247,7 @@ Fortify auth routes, `/invitations/*`) remain.
 | Group | Routes |
 |---|---|
 | Dashboard | `GET /admin` → `admin.dashboard` |
-| Products | resource `/admin/products` (index, create, store, show, edit, update, destroy = archive); `POST /admin/products/{product}/images`; `PATCH /admin/products/{product}/images/{image}` (primary/alt/sort); `DELETE /admin/products/{product}/images/{image}`; `POST /admin/products/{product}/stock` (adjust); `GET /admin/products/{product}/stock` (ledger); `POST /admin/products/bulk` (bulk action); `GET/POST /admin/products/import`; `GET /admin/products/export`; `GET /admin/products/generate-sku`; `GET /admin/products/generate-slug`; `GET /admin/products/ygoprodeck/search`; `POST /admin/products/ygoprodeck/stage`. Product-owner admins are scoped to `owner_id = auth user`; null-owned products are global-admin-only. |
+| Products | resource `/admin/products` (index, create, store, show, edit, update, destroy = archive); `POST /admin/products/{product}/images`; `PATCH /admin/products/{product}/images/{image}` (primary/alt/sort); `DELETE /admin/products/{product}/images/{image}`; `POST /admin/products/{product}/stock` (adjust); `GET /admin/products/{product}/stock` (ledger); `POST /admin/products/bulk` (bulk action); `GET/POST /admin/products/bulk-create` (queued bulk creation, `products.bulk_create`); `GET/POST /admin/products/import`; `GET /admin/products/export`; `GET /admin/products/generate-sku`; `GET /admin/products/generate-slug`; `GET /admin/products/ygoprodeck/search`; `POST /admin/products/ygoprodeck/stage`. Product-owner admins are scoped to `owner_id = auth user`; null-owned products are global-admin-only. |
 | Card data | resource `/admin/cards`; nested printings `/admin/cards/{card}/printings`; `/admin/card-sets`; `/admin/archetypes`; `/admin/rarities`; `/admin/conditions`; `/admin/languages`; `/admin/categories`; card import `GET/POST /admin/card-imports` |
 | Orders | `GET /admin/orders`; `GET /admin/orders/{order}`; `PATCH /admin/orders/{order}/status`; `PATCH /admin/orders/{order}/payment`; `POST /admin/orders/{order}/cancel`; `POST /admin/orders/{order}/refund`; `POST /admin/orders/{order}/shipments`; `PATCH /admin/orders/{order}/shipments/{shipment}`; `GET /admin/orders/{order}/invoice`; `GET /admin/orders/{order}/packing-slip` |
 | Customers | `GET /admin/customers`; `GET /admin/customers/{user}`; `PATCH /admin/customers/{user}/status` |
@@ -415,9 +415,14 @@ record payment → order payment_status `paid` (+ optional order status confirma
   `OrderStatusChanged` → queued customer notification; `PaymentRecorded` → receipt notification;
   `ProductStockAdjusted` → low-stock check/notification. Stock changes themselves are synchronous
   inside the checkout transaction, not listeners.
-- Jobs (database queue): product CSV import, product CSV export, bulk updates, image derivative
-  generation if slow, queued notifications. Local default `QUEUE_CONNECTION=database`; tests use
-  `sync`. Production requires a worker.
+- Jobs (database queue): product CSV import, product CSV export, bulk updates, bulk product creation
+  (`BulkCreateProductsJob` with `BulkProductBatch` pending/processing/completed/failed tracking and
+  owner-scoped recent-batch status/results UI), image derivative generation if slow, queued
+  notifications. Bulk product creation validates the request before dispatch, then resolves
+  YGOPRODeck data and writes catalog/products/stock/images atomically in the job; provider or
+  validation failures mark the batch failed with per-row/general errors and leave no partial
+  products. Local default `QUEUE_CONNECTION=database`; tests use `sync`. Production requires a
+  worker (`php artisan queue:work`).
 - Scheduler (`routes/console.php`): `orders:expire-unpaid` (configurable hours, cancels + restocks),
   `carts:prune` (older than 30 days), optional `activity:prune`. Documented cron `schedule:run`.
 - Notifications: Laravel mail and database notifications; purchase-owner notifications are grouped

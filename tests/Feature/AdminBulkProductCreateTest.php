@@ -3,6 +3,9 @@
 namespace Tests\Feature\Admin;
 
 use App\Enums\ProductStatus;
+use App\Jobs\BulkCreateProductsJob;
+use App\Models\BulkProductBatch;
+use App\Models\Card;
 use App\Models\CardCondition;
 use App\Models\CardPrinting;
 use App\Models\Language;
@@ -11,11 +14,20 @@ use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class AdminBulkProductCreateTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Storage::fake('public');
+    }
 
     public function test_admin_can_access_bulk_create_page(): void
     {
@@ -27,7 +39,8 @@ class AdminBulkProductCreateTest extends TestCase
             ->assertInertia(fn ($page) => $page
                 ->component('admin/products/bulk-create')
                 ->has('statuses')
-                ->has('languages'));
+                ->has('languages')
+                ->has('batches'));
     }
 
     public function test_non_admin_cannot_access_bulk_create_page(): void
@@ -47,40 +60,26 @@ class AdminBulkProductCreateTest extends TestCase
 
     public function test_admin_can_bulk_create_products_from_printing_codes(): void
     {
-        Http::fake([
-            'https://db.ygoprodeck.com/api/v7/cardsetsinfo.php?setcode=SDK-EN009' => Http::response([
-                [
-                    'id' => 12345,
-                    'set_code' => 'SDK-EN009',
-                    'set_name' => 'Soul of the Duelist',
-                    'set_rarity' => 'Common',
-                    'set_rarity_code' => '(C)',
-                ],
-            ]),
-            'https://db.ygoprodeck.com/api/v7/cardinfo.php?id=12345' => Http::response([
-                'data' => [
-                    [
-                        'id' => 12345,
-                        'name' => 'Dark Magician',
-                        'type' => 'Spellcaster/Effect',
-                        'frameType' => 'effect',
-                        'desc' => 'A powerful spellcaster monster.',
-                        'race' => 'Spellcaster',
-                        'attribute' => 'DARK',
-                        'level' => 7,
-                        'atk' => 2500,
-                        'def' => 2100,
-                        'card_images' => [
-                            ['image_url' => 'https://images.ygoprodeck.com/images/cards/12345.jpg'],
-                        ],
-                    ],
-                ],
-            ]),
+        $this->fakeYgoProDeck([
+            'SDK-EN009' => [
+                'id' => 12345,
+                'set_code' => 'SDK-EN009',
+                'set_name' => 'Soul of the Duelist',
+                'set_rarity' => 'Common',
+                'name' => 'Dark Magician',
+                'type' => 'Spellcaster/Effect',
+                'frameType' => 'effect',
+                'desc' => 'A powerful spellcaster monster.',
+                'race' => 'Spellcaster',
+                'attribute' => 'DARK',
+                'level' => 7,
+                'atk' => 2500,
+                'def' => 2100,
+            ],
         ]);
 
         $admin = $this->admin();
-        $language = Language::query()->create(['code' => 'EN', 'name' => 'English', 'is_active' => true, 'sort_order' => 1]);
-        CardCondition::query()->create(['name' => 'Near Mint', 'slug' => 'near-mint', 'abbreviation' => 'NM', 'sort_order' => 1]);
+        $this->referenceData();
 
         $response = $this->actingAs($admin)->post('/admin/products/bulk-create', [
             'rows' => [
@@ -95,7 +94,7 @@ class AdminBulkProductCreateTest extends TestCase
             ],
         ]);
 
-        $response->assertRedirect('/admin/products')->assertSessionHas('success');
+        $response->assertRedirect('/admin/products/bulk-create')->assertSessionHas('success');
 
         $product = Product::query()->where('sku', 'LIKE', 'YGO-%')->firstOrFail();
         $this->assertSame('Dark Magician', $product->name);
@@ -107,55 +106,56 @@ class AdminBulkProductCreateTest extends TestCase
 
         $printing = CardPrinting::query()->where('card_number', '009')->firstOrFail();
         $this->assertSame('SDK-EN009', $printing->set_code);
-        $this->assertSame('EN', $printing->language->code);
+        $this->assertSame('en', $printing->language->code);
         $this->assertSame('unlimited', $printing->edition->value);
 
+        $card = Card::query()->where('ygoprodeck_id', 12345)->firstOrFail();
+        $this->assertSame('Dark Magician', $card->name);
+        $this->assertSame(Card::STATUS_ACTIVE, $card->status);
+        $this->assertNotNull($card->image_path);
+        Storage::disk('public')->assertExists($card->image_path);
+
         $this->assertDatabaseHas('card_sets', ['code' => 'SDK']);
-        $this->assertDatabaseHas('cards', ['ygoprodeck_id' => 12345, 'name' => 'Dark Magician']);
+        $this->assertDatabaseHas('bulk_product_batches', ['status' => BulkProductBatch::STATUS_COMPLETED, 'created_rows' => 1, 'failed_rows' => 0]);
     }
 
     public function test_bulk_create_accepts_flexible_printing_codes(): void
     {
-        Http::fake([
-            'https://db.ygoprodeck.com/api/v7/cardsetsinfo.php?setcode=SDK-EN009' => Http::response([
-                [
-                    'id' => 11111,
-                    'set_code' => 'SDK-EN009',
-                    'set_name' => 'Set One',
-                    'set_rarity' => 'Rare',
-                    'set_rarity_code' => '(R)',
-                ],
-            ]),
-            'https://db.ygoprodeck.com/api/v7/cardinfo.php?id=11111' => Http::response([
-                'data' => [[
-                    'id' => 11111, 'name' => 'Card One', 'type' => 'Spellcaster/Effect',
-                    'frameType' => 'effect', 'desc' => '', 'race' => 'Spellcaster',
-                    'attribute' => 'DARK', 'level' => 4, 'atk' => 1000, 'def' => 1000,
-                    'card_images' => [['image_url' => 'https://images.ygoprodeck.com/images/cards/11111.jpg']],
-                ]],
-            ]),
-            'https://db.ygoprodeck.com/api/v7/cardsetsinfo.php?setcode=SDK-EN010' => Http::response([
-                [
-                    'id' => 22222,
-                    'set_code' => 'SDK-EN010',
-                    'set_name' => 'Set One',
-                    'set_rarity' => 'Common',
-                    'set_rarity_code' => '(C)',
-                ],
-            ]),
-            'https://db.ygoprodeck.com/api/v7/cardinfo.php?id=22222' => Http::response([
-                'data' => [[
-                    'id' => 22222, 'name' => 'Card Two', 'type' => 'Warrior/Effect',
-                    'frameType' => 'effect', 'desc' => '', 'race' => 'Warrior',
-                    'attribute' => 'EARTH', 'level' => 3, 'atk' => 800, 'def' => 800,
-                    'card_images' => [['image_url' => 'https://images.ygoprodeck.com/images/cards/22222.jpg']],
-                ]],
-            ]),
+        $this->fakeYgoProDeck([
+            'SDK-EN009' => [
+                'id' => 11111,
+                'set_code' => 'SDK-EN009',
+                'set_name' => 'Set One',
+                'set_rarity' => 'Rare',
+                'name' => 'Card One',
+                'type' => 'Spellcaster/Effect',
+                'frameType' => 'effect',
+                'desc' => '',
+                'race' => 'Spellcaster',
+                'attribute' => 'DARK',
+                'level' => 4,
+                'atk' => 1000,
+                'def' => 1000,
+            ],
+            'SDK-EN010' => [
+                'id' => 22222,
+                'set_code' => 'SDK-EN010',
+                'set_name' => 'Set One',
+                'set_rarity' => 'Common',
+                'name' => 'Card Two',
+                'type' => 'Warrior/Effect',
+                'frameType' => 'effect',
+                'desc' => '',
+                'race' => 'Warrior',
+                'attribute' => 'EARTH',
+                'level' => 3,
+                'atk' => 800,
+                'def' => 800,
+            ],
         ]);
 
         $admin = $this->admin();
-        Language::query()->create(['code' => 'EN', 'name' => 'English', 'is_active' => true, 'sort_order' => 1]);
-        CardCondition::query()->create(['name' => 'Near Mint', 'slug' => 'near-mint', 'abbreviation' => 'NM', 'sort_order' => 1]);
+        $this->referenceData();
 
         $this->actingAs($admin)->post('/admin/products/bulk-create', [
             'rows' => [
@@ -174,7 +174,7 @@ class AdminBulkProductCreateTest extends TestCase
                     'image_url' => '',
                 ],
             ],
-        ])->assertRedirect('/admin/products')->assertSessionHas('success');
+        ])->assertRedirect('/admin/products/bulk-create')->assertSessionHas('success');
 
         $this->assertSame(2, Product::query()->count());
         $this->assertDatabaseHas('products', ['name' => 'Card One']);
@@ -185,33 +185,57 @@ class AdminBulkProductCreateTest extends TestCase
         $this->assertSame(2000, $productTwo->price_cents);
         $this->assertStringStartsWith('YGO-', $productOne->sku);
         $this->assertStringStartsWith('YGO-', $productTwo->sku);
+        $this->assertDatabaseHas('bulk_product_batches', ['status' => BulkProductBatch::STATUS_COMPLETED, 'created_rows' => 2]);
+    }
+
+    public function test_bulk_create_is_queued_with_pending_batch(): void
+    {
+        Queue::fake();
+
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->post('/admin/products/bulk-create', [
+            'rows' => [
+                [
+                    'printing_code' => 'SDK-EN009',
+                    'price' => '10.00',
+                    'status' => 'active',
+                    'quantity' => 2,
+                    'image_url' => '',
+                ],
+            ],
+        ])->assertRedirect('/admin/products/bulk-create')->assertSessionHas('success');
+
+        $batch = BulkProductBatch::query()->firstOrFail();
+        $this->assertSame(BulkProductBatch::STATUS_PENDING, $batch->status);
+        $this->assertSame(1, $batch->total_rows);
+        $this->assertSame($admin->id, $batch->user_id);
+        $this->assertSame(0, Product::query()->count());
+        Queue::assertPushed(BulkCreateProductsJob::class, fn (BulkCreateProductsJob $job): bool => $job->batchId === $batch->id);
     }
 
     public function test_bulk_create_rolls_back_on_row_failure(): void
     {
-        Http::fake([
-            'https://db.ygoprodeck.com/api/v7/cardsetsinfo.php?setcode=SDK-EN009' => Http::response([
-                [
-                    'id' => 12345,
-                    'set_code' => 'SDK-EN009',
-                    'set_name' => 'Soul of the Duelist',
-                    'set_rarity' => 'Common',
-                    'set_rarity_code' => '(C)',
-                ],
-            ]),
-            'https://db.ygoprodeck.com/api/v7/cardinfo.php?id=12345' => Http::response([
-                'data' => [[
-                    'id' => 12345, 'name' => 'Dark Magician', 'type' => 'Spellcaster/Effect',
-                    'frameType' => 'effect', 'desc' => '', 'race' => 'Spellcaster',
-                    'attribute' => 'DARK', 'level' => 7, 'atk' => 2500, 'def' => 2100,
-                    'card_images' => [['image_url' => 'https://images.ygoprodeck.com/images/cards/12345.jpg']],
-                ]],
-            ]),
+        $this->fakeYgoProDeck([
+            'SDK-EN009' => [
+                'id' => 12345,
+                'set_code' => 'SDK-EN009',
+                'set_name' => 'Soul of the Duelist',
+                'set_rarity' => 'Common',
+                'name' => 'Dark Magician',
+                'type' => 'Spellcaster/Effect',
+                'frameType' => 'effect',
+                'desc' => '',
+                'race' => 'Spellcaster',
+                'attribute' => 'DARK',
+                'level' => 7,
+                'atk' => 2500,
+                'def' => 2100,
+            ],
         ]);
 
         $admin = $this->admin();
-        Language::query()->create(['code' => 'EN', 'name' => 'English', 'is_active' => true, 'sort_order' => 1]);
-        CardCondition::query()->create(['name' => 'Near Mint', 'slug' => 'near-mint', 'abbreviation' => 'NM', 'sort_order' => 1]);
+        $this->referenceData();
 
         $this->actingAs($admin)->post('/admin/products/bulk-create', [
             'rows' => [
@@ -230,8 +254,13 @@ class AdminBulkProductCreateTest extends TestCase
                     'image_url' => '',
                 ],
             ],
-        ])->assertSessionHasErrors('rows.1.printing_code');
+        ])->assertRedirect('/admin/products/bulk-create')->assertSessionHas('success');
 
+        $batch = BulkProductBatch::query()->firstOrFail();
+        $this->assertSame(BulkProductBatch::STATUS_FAILED, $batch->status);
+        $this->assertSame(2, $batch->failed_rows);
+        $this->assertSame(0, $batch->created_rows);
+        $this->assertArrayHasKey('rows.1.printing_code', $batch->errors);
         $this->assertSame(0, Product::query()->count());
         $this->assertSame(0, CardPrinting::query()->count());
     }
@@ -259,6 +288,7 @@ class AdminBulkProductCreateTest extends TestCase
         ]);
 
         $this->assertSame(0, Product::query()->count());
+        $this->assertSame(0, BulkProductBatch::query()->count());
     }
 
     public function test_bulk_create_requires_at_least_one_row(): void
@@ -270,33 +300,31 @@ class AdminBulkProductCreateTest extends TestCase
         ])->assertSessionHasErrors('rows');
 
         $this->assertSame(0, Product::query()->count());
+        $this->assertSame(0, BulkProductBatch::query()->count());
     }
 
     public function test_bulk_create_uses_default_name_from_card(): void
     {
-        Http::fake([
-            'https://db.ygoprodeck.com/api/v7/cardsetsinfo.php?setcode=SDK-EN009' => Http::response([
-                [
-                    'id' => 12345,
-                    'set_code' => 'SDK-EN009',
-                    'set_name' => 'Soul of the Duelist',
-                    'set_rarity' => 'Common',
-                    'set_rarity_code' => '(C)',
-                ],
-            ]),
-            'https://db.ygoprodeck.com/api/v7/cardinfo.php?id=12345' => Http::response([
-                'data' => [[
-                    'id' => 12345, 'name' => 'Blue-Eyes White Dragon', 'type' => 'Dragon/Effect',
-                    'frameType' => 'effect', 'desc' => '', 'race' => 'Dragon',
-                    'attribute' => 'LIGHT', 'level' => 8, 'atk' => 3000, 'def' => 2500,
-                    'card_images' => [['image_url' => 'https://images.ygoprodeck.com/images/cards/12345.jpg']],
-                ]],
-            ]),
+        $this->fakeYgoProDeck([
+            'SDK-EN009' => [
+                'id' => 12345,
+                'set_code' => 'SDK-EN009',
+                'set_name' => 'Soul of the Duelist',
+                'set_rarity' => 'Common',
+                'name' => 'Blue-Eyes White Dragon',
+                'type' => 'Dragon/Effect',
+                'frameType' => 'effect',
+                'desc' => '',
+                'race' => 'Dragon',
+                'attribute' => 'LIGHT',
+                'level' => 8,
+                'atk' => 3000,
+                'def' => 2500,
+            ],
         ]);
 
         $admin = $this->admin();
-        Language::query()->create(['code' => 'EN', 'name' => 'English', 'is_active' => true, 'sort_order' => 1]);
-        CardCondition::query()->create(['name' => 'Near Mint', 'slug' => 'near-mint', 'abbreviation' => 'NM', 'sort_order' => 1]);
+        $this->referenceData();
 
         $this->actingAs($admin)->post('/admin/products/bulk-create', [
             'rows' => [
@@ -315,6 +343,53 @@ class AdminBulkProductCreateTest extends TestCase
         $this->assertSame('Blue-Eyes White Dragon', $product->name);
         $this->assertSame(ProductStatus::Draft->value, $product->status->value);
         $this->assertSame(0, $product->stock_quantity);
+        $this->assertDatabaseHas('bulk_product_batches', ['status' => BulkProductBatch::STATUS_COMPLETED, 'created_rows' => 1]);
+    }
+
+    /**
+     * @param  array<string, array<string, mixed>>  $printingsByCode
+     */
+    private function fakeYgoProDeck(array $printingsByCode): void
+    {
+        $fakes = [];
+        foreach ($printingsByCode as $code => $card) {
+            $printing = [
+                'id' => $card['id'],
+                'set_code' => $card['set_code'],
+                'set_name' => $card['set_name'],
+                'set_rarity' => $card['set_rarity'],
+                'set_rarity_code' => '(C)',
+            ];
+            $cardData = $card;
+            unset($cardData['set_code'], $cardData['set_name'], $cardData['set_rarity']);
+            $cardData['card_images'] = [
+                ['image_url' => 'https://images.ygoprodeck.com/images/cards/'.$card['id'].'.jpg'],
+            ];
+            $fakes['https://db.ygoprodeck.com/api/v7/cardsetsinfo.php?setcode='.$code] = Http::response([$printing]);
+            $fakes['https://db.ygoprodeck.com/api/v7/cardinfo.php?id='.$card['id']] = Http::response([
+                'data' => [$cardData],
+            ]);
+        }
+        $fakes['https://images.ygoprodeck.com/images/cards/*'] = fn () => Http::response($this->png(), 200, ['Content-Type' => 'image/png']);
+
+        Http::fake($fakes);
+    }
+
+    private function referenceData(): void
+    {
+        Language::query()->create(['code' => 'en', 'name' => 'English', 'is_active' => true, 'sort_order' => 1]);
+        CardCondition::query()->create(['name' => 'Near Mint', 'slug' => 'near-mint', 'abbreviation' => 'NM', 'sort_order' => 1]);
+    }
+
+    private function png(): string
+    {
+        $image = imagecreatetruecolor(2, 2);
+        ob_start();
+        imagepng($image);
+        $png = ob_get_clean();
+        imagedestroy($image);
+
+        return (string) $png;
     }
 
     private function admin(): User
