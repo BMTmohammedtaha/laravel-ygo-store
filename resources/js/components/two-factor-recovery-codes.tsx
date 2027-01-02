@@ -3,13 +3,6 @@ import { Eye, EyeOff, LockKeyhole, RefreshCw } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import AlertError from '@/components/alert-error';
 import { Button } from '@/components/ui/button';
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
 import { regenerateRecoveryCodes } from '@/routes/two-factor';
 
 type Props = {
@@ -53,20 +46,25 @@ export default function TwoFactorRecoveryCodes({
     const RecoveryCodeIconComponent = codesAreVisible ? EyeOff : Eye;
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle className="flex gap-3">
-                    <LockKeyhole className="size-4" aria-hidden="true" />
-                    2FA recovery codes
-                </CardTitle>
-                <CardDescription>
+        <div className="rounded-lg border border-border/80 bg-muted/20 p-4">
+            <div className="space-y-1">
+                <h3 className="flex items-center gap-2 text-sm font-semibold">
+                    <LockKeyhole
+                        className="size-4 text-muted-foreground"
+                        aria-hidden="true"
+                    />
+                    Recovery codes
+                </h3>
+                <p className="text-sm text-muted-foreground">
                     Recovery codes let you regain access if you lose your 2FA
                     device. Store them in a secure password manager.
-                </CardDescription>
-            </CardHeader>
-            <CardContent>
+                </p>
+            </div>
+            <div className="mt-4">
                 <div className="flex flex-col gap-3 select-none sm:flex-row sm:items-center sm:justify-between">
                     <Button
+                        variant="outline"
+                        size="sm"
                         onClick={toggleCodesVisibility}
                         className="w-fit"
                         aria-expanded={codesAreVisible}
@@ -88,6 +86,7 @@ export default function TwoFactorRecoveryCodes({
                             {({ processing }) => (
                                 <Button
                                     variant="secondary"
+                                    size="sm"
                                     type="submit"
                                     disabled={processing}
                                     aria-describedby="regenerate-warning"
@@ -103,14 +102,14 @@ export default function TwoFactorRecoveryCodes({
                     className={`relative overflow-hidden transition-all duration-300 ${codesAreVisible ? 'h-auto opacity-100' : 'h-0 opacity-0'}`}
                     aria-hidden={!codesAreVisible}
                 >
-                    <div className="mt-3 space-y-3">
+                    <div className="mt-4 space-y-3">
                         {errors?.length ? (
                             <AlertError errors={errors} />
                         ) : (
                             <>
                                 <div
                                     ref={codesSectionRef}
-                                    className="grid gap-1 rounded-lg bg-muted p-4 font-mono text-sm"
+                                    className="grid gap-1 rounded-md border border-border bg-background p-3 font-mono text-sm"
                                     role="list"
                                     aria-label="Recovery codes"
                                 >
@@ -158,7 +157,7 @@ export default function TwoFactorRecoveryCodes({
                         )}
                     </div>
                 </div>
-            </CardContent>
-        </Card>
+            </div>
+        </div>
     );
 }
