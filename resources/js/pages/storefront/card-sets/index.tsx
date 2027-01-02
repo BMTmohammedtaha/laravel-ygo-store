@@ -73,9 +73,13 @@ export default function CardSetsIndex({
                                     className="block aspect-[4/3] w-full bg-gradient-to-br from-muted/70 to-muted/20 p-5 object-contain sm:p-6"
                                 />
                             ) : (
-                                <div className="flex aspect-[16/8] items-center justify-center bg-gradient-to-br from-muted to-muted/20 text-lg font-semibold">
-                                    {set.code}
-                                </div>
+                                <img
+                                    src={`/storage/icons/box.png`}
+                                    alt={set.name}
+                                    loading="lazy"
+                                    decoding="async"
+                                    className="block aspect-[4/3] w-full bg-gradient-to-br from-muted/70 to-muted/20 p-5 object-contain sm:p-6"
+                                />
                             )}
                             <div className="p-5">
                                 <p className="text-xs font-semibold tracking-widest text-primary uppercase">

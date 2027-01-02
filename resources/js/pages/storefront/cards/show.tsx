@@ -195,11 +195,11 @@ export default function CardShow({
                                             <td className="p-4">
                                                 {listing.stock_quantity > 0
                                                     ? t(
-                                                          'catalog.quantity_in_stock',
-                                                          {
-                                                              count: listing.stock_quantity,
-                                                          },
-                                                      )
+                                                        'catalog.quantity_in_stock',
+                                                        {
+                                                            count: listing.stock_quantity,
+                                                        },
+                                                    )
                                                     : t('catalog.out_of_stock')}
                                             </td>
                                             <td className="p-4 text-right font-semibold">
@@ -233,36 +233,42 @@ export default function CardShow({
                     {printings.data.length ? (
                         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                             {printings.data.map((printing, index) => (
-                                    <article
-                                        key={`${printing.set_code}-${index}`}
-                                        className="rounded-xl border p-4 flex flex-col items-center gap-2"
-                                    >
-                                        {printing.set_image ? (
-                                            <img
-                                                src={`/storage/${printing.set_image}`}
-                                                alt={printing.set ?? t('card.set')}
-                                                className="w-24 h-24 object-cover rounded-lg border"
-                                            />
-                                        ) : null}
-                                        <p className="font-medium">
-                                            {printing.set || t('card.set')}{' '}
-                                            <span className="text-muted-foreground">
-                                                {printing.set_code}
-                                            </span>
-                                        </p>
-                                        <p className="mt-2 text-sm text-muted-foreground">
-                                            #{printing.card_number} ·{' '}
-                                            <RarityBadge
-                                                rarity={printing.rarity}
-                                                className="mx-1 align-middle"
-                                            />{' '}
-                                            ·{' '}
-                                            <LanguageFlag
-                                                language={printing.language}
-                                            />{' '}
-                                            · {printing.edition}
-                                        </p>
-                                    </article>
+                                <article
+                                    key={`${printing.set_code}-${index}`}
+                                    className="rounded-xl border p-4 flex flex-col items-center gap-2"
+                                >
+                                    {printing.set_image ? (
+                                        <img
+                                            src={`/storage/${printing.set_image}`}
+                                            alt={printing.set ?? t('card.set')}
+                                            className="w-24 h-24 object-contain rounded-lg border"
+                                        />
+                                    ) :
+                                        (<img
+                                            src={`/storage/icons/box.png`}
+                                            alt={printing.set ?? t('card.set')}
+                                            className="w-24 h-24 object-contain rounded-lg border"
+                                        />)
+                                    }
+                                    <p className="font-medium">
+                                        {printing.set || t('card.set')}{' '}
+                                        <span className="text-muted-foreground">
+                                            {printing.set_code}
+                                        </span>
+                                    </p>
+                                    <p className="mt-2 text-sm text-muted-foreground">
+                                        #{printing.card_number} ·{' '}
+                                        <RarityBadge
+                                            rarity={printing.rarity}
+                                            className="mx-1 align-middle"
+                                        />{' '}
+                                        ·{' '}
+                                        <LanguageFlag
+                                            language={printing.language}
+                                        />{' '}
+                                        · {printing.edition}
+                                    </p>
+                                </article>
                             ))}
                         </div>
                     ) : (
