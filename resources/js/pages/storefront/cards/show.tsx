@@ -1,5 +1,8 @@
 import { Head, Link } from '@inertiajs/react';
 import AddToCartButton from '@/components/store/add-to-cart-button';
+import ArtworkGallery, {
+    type GalleryArtwork,
+} from '@/components/store/artwork-gallery';
 import LanguageFlag from '@/components/store/language-flag';
 import Pagination, {
     type PaginationPaginator,
@@ -22,6 +25,7 @@ type Card = {
     card_text: string | null;
     description: string | null;
     image_path: string | null;
+    artworks?: GalleryArtwork[];
     archetype: string | null;
 };
 type Listing = {
@@ -55,6 +59,7 @@ export default function CardShow({
             rarity: string | null;
             language: string | null;
             edition: string;
+            set_image: string | null;
         }[];
     };
     listings: PaginationPaginator & { data: Listing[] };
@@ -75,19 +80,13 @@ export default function CardShow({
                     <Link href="/cards">{t('public.cards')}</Link> / {card.name}
                 </p>
                 <div className="grid gap-8 lg:grid-cols-[340px_minmax(0,1fr)]">
-                    <div className="overflow-hidden rounded-3xl border bg-muted">
-                        {card.image_path ? (
-                            <img
-                                src={`/storage/${card.image_path}`}
-                                alt={card.name}
-                                className="aspect-[3/4] w-full object-cover"
-                            />
-                        ) : (
-                            <div className="flex aspect-[3/4] items-center justify-center text-muted-foreground">
-                                {t('card.image_unavailable')}
-                            </div>
-                        )}
-                    </div>
+                    <ArtworkGallery
+                        artworks={card.artworks ?? []}
+                        fallbackPath={card.image_path}
+                        alt={card.name}
+                        aspect="card"
+                        unavailableText={t('card.image_unavailable')}
+                    />
                     <section>
                         <p className="text-sm font-semibold text-primary">
                             {card.card_type.replaceAll('_', ' ')}
@@ -234,29 +233,36 @@ export default function CardShow({
                     {printings.data.length ? (
                         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                             {printings.data.map((printing, index) => (
-                                <article
-                                    key={`${printing.set_code}-${index}`}
-                                    className="rounded-xl border p-4"
-                                >
-                                    <p className="font-medium">
-                                        {printing.set || t('card.set')}{' '}
-                                        <span className="text-muted-foreground">
-                                            {printing.set_code}
-                                        </span>
-                                    </p>
-                                    <p className="mt-2 text-sm text-muted-foreground">
-                                        #{printing.card_number} ·{' '}
-                                        <RarityBadge
-                                            rarity={printing.rarity}
-                                            className="mx-1 align-middle"
-                                        />{' '}
-                                        ·{' '}
-                                        <LanguageFlag
-                                            language={printing.language}
-                                        />{' '}
-                                        · {printing.edition}
-                                    </p>
-                                </article>
+                                    <article
+                                        key={`${printing.set_code}-${index}`}
+                                        className="rounded-xl border p-4 flex flex-col items-center gap-2"
+                                    >
+                                        {printing.set_image ? (
+                                            <img
+                                                src={`/storage/${printing.set_image}`}
+                                                alt={printing.set ?? t('card.set')}
+                                                className="w-24 h-24 object-cover rounded-lg border"
+                                            />
+                                        ) : null}
+                                        <p className="font-medium">
+                                            {printing.set || t('card.set')}{' '}
+                                            <span className="text-muted-foreground">
+                                                {printing.set_code}
+                                            </span>
+                                        </p>
+                                        <p className="mt-2 text-sm text-muted-foreground">
+                                            #{printing.card_number} ·{' '}
+                                            <RarityBadge
+                                                rarity={printing.rarity}
+                                                className="mx-1 align-middle"
+                                            />{' '}
+                                            ·{' '}
+                                            <LanguageFlag
+                                                language={printing.language}
+                                            />{' '}
+                                            · {printing.edition}
+                                        </p>
+                                    </article>
                             ))}
                         </div>
                     ) : (

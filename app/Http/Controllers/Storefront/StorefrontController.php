@@ -13,6 +13,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Archetype;
 use App\Models\Banner;
 use App\Models\Card;
+use App\Models\CardArtwork;
 use App\Models\CardCondition;
 use App\Models\CardRarity;
 use App\Models\CardSet;
@@ -157,15 +158,15 @@ class StorefrontController extends Controller
     public function card(Request $request, Card $card): Response
     {
         abort_unless($card->isVisiblePublicly(), 404);
-        $card->load('archetype');
+        $card->load(['archetype', 'artworks']);
         $listings = Product::query()->visible()->whereHas('singleDetail.cardPrinting', fn (Builder $query) => $query->where('card_id', $card->id))
             ->with($this->productRelations())->orderByRaw('CASE WHEN stock_quantity > 0 THEN 0 ELSE 1 END')->orderBy('price_cents')
             ->paginate(12, ['*'], 'listings_page')->withQueryString()->through(fn (Product $product): array => $this->presentProduct($product, true));
         $printings = $card->printings()->with(['set', 'rarity', 'language'])->orderBy('set_code')
-            ->paginate(12, ['*'], 'printings_page')->withQueryString()->through(fn ($printing): array => ['set' => $printing->set?->name, 'set_code' => $printing->set_code, 'card_number' => $printing->card_number, 'rarity' => $printing->rarity?->name, 'language' => $printing->language?->name, 'edition' => $printing->edition->value]);
+            ->paginate(12, ['*'], 'printings_page')->withQueryString()->through(fn ($printing): array => ['set' => $printing->set?->name, 'set_code' => $printing->set_code, 'card_number' => $printing->card_number, 'rarity' => $printing->rarity?->name, 'language' => $printing->language?->name, 'edition' => $printing->edition->value, 'set_image' => $printing->set?->image_path]);
 
         return Inertia::render('storefront/cards/show', [
-            'card' => ['id' => $card->id, 'name' => $card->name, 'slug' => $card->slug, 'card_type' => $card->card_type->value, 'monster_type' => $card->monster_type, 'attribute' => $card->attribute?->value, 'level' => $card->level, 'rank' => $card->rank, 'link_rating' => $card->link_rating, 'atk' => $card->atk, 'def' => $card->def, 'card_text' => $card->card_text, 'description' => $card->description, 'image_path' => $card->image_path, 'archetype' => $card->archetype?->name],
+            'card' => ['id' => $card->id, 'name' => $card->name, 'slug' => $card->slug, 'card_type' => $card->card_type->value, 'monster_type' => $card->monster_type, 'attribute' => $card->attribute?->value, 'level' => $card->level, 'rank' => $card->rank, 'link_rating' => $card->link_rating, 'atk' => $card->atk, 'def' => $card->def, 'card_text' => $card->card_text, 'description' => $card->description, 'image_path' => $card->image_path, 'artworks' => $this->cardArtworkPayload($card, $card->name), 'archetype' => $card->archetype?->name],
             'printings' => $printings,
             'listings' => $listings,
             'meta' => ['title' => $card->name, 'description' => $card->description ?: $card->card_text ?: $card->name],
@@ -247,7 +248,7 @@ class StorefrontController extends Controller
     /** @return list<string> */
     private function productRelations(): array
     {
-        return ['category', 'images', 'singleDetail.cardPrinting.card.archetype', 'singleDetail.cardPrinting.set', 'singleDetail.cardPrinting.rarity', 'singleDetail.cardPrinting.language', 'singleDetail.condition', 'deck.deckCards.card', 'deck.deckCards.cardPrinting', 'setDetail.cardSet', 'sealedDetail.cardSet', 'sealedDetail.language', 'lotDetail.condition', 'lotDetail.language', 'lotItems.card', 'accessoryDetail'];
+        return ['category', 'images', 'singleDetail.cardPrinting.card.archetype', 'singleDetail.cardPrinting.card.artworks', 'singleDetail.cardPrinting.set', 'singleDetail.cardPrinting.rarity', 'singleDetail.cardPrinting.language', 'singleDetail.condition', 'deck.deckCards.card', 'deck.deckCards.cardPrinting', 'setDetail.cardSet', 'sealedDetail.cardSet', 'sealedDetail.language', 'lotDetail.condition', 'lotDetail.language', 'lotItems.card', 'accessoryDetail'];
     }
 
     /**
@@ -417,6 +418,98 @@ class StorefrontController extends Controller
         return $rows;
     }
 
+    /**
+     * @return list<array{key: string, path: string, thumb_path: string|null, alt: string, is_primary: bool}>
+     */
+    private function cardArtworkPayload(Card $card, string $alt): array
+    {
+        $artworks = $card->relationLoaded('artworks')
+            ? $card->artworks->sortBy(fn (CardArtwork $artwork): array => [$artwork->is_primary ? 0 : 1, $artwork->sort_order, $artwork->id])->values()
+            : $card->artworks()->orderByDesc('is_primary')->orderBy('sort_order')->orderBy('id')->get();
+
+        if ($artworks->isEmpty()) {
+            if ($card->image_path === null) {
+                return [];
+            }
+
+            return [[
+                'key' => 'legacy-card-'.$card->id,
+                'path' => $card->image_path,
+                'thumb_path' => $card->image_thumb_path,
+                'alt' => $alt,
+                'is_primary' => true,
+            ]];
+        }
+
+        $primary = $artworks->firstWhere('is_primary', true) ?? $artworks->first();
+        $items = [];
+        foreach ($artworks as $artwork) {
+            $items[] = [
+                'key' => 'artwork-'.$artwork->id,
+                'path' => $artwork->path,
+                'thumb_path' => $artwork->thumb_path,
+                'alt' => $alt,
+                'is_primary' => $artwork->id === $primary->id,
+            ];
+        }
+
+        return $items;
+    }
+
+    /**
+     * @return list<array{key: string, path: string, thumb_path: string|null, alt: string, is_primary: bool}>
+     */
+    private function productArtworks(Product $product, ?Card $card): array
+    {
+        $sortedImages = $product->images
+            ->sortBy(fn ($image): array => [$image->is_primary ? 0 : 1, $image->sort_order, $image->id])
+            ->values();
+        $artworks = [];
+        $seenPaths = [];
+        $primaryAssigned = false;
+
+        foreach ($sortedImages as $image) {
+            $seenPaths[$image->path] = true;
+            $isPrimary = ! $primaryAssigned && ($image->is_primary || $artworks === []);
+            if ($isPrimary) {
+                $primaryAssigned = true;
+            }
+            $artworks[] = [
+                'key' => 'image-'.$image->id,
+                'path' => $image->path,
+                'thumb_path' => $image->thumb_path,
+                'alt' => $image->alt ?: $product->name,
+                'is_primary' => $isPrimary,
+            ];
+        }
+
+        if ($card !== null) {
+            foreach ($this->cardArtworkPayload($card, $product->name) as $artwork) {
+                if (isset($seenPaths[$artwork['path']])) {
+                    continue;
+                }
+                $seenPaths[$artwork['path']] = true;
+                $isPrimary = ! $primaryAssigned && $artwork['is_primary'];
+                if ($isPrimary) {
+                    $primaryAssigned = true;
+                }
+                $artworks[] = [
+                    'key' => $artwork['key'],
+                    'path' => $artwork['path'],
+                    'thumb_path' => $artwork['thumb_path'],
+                    'alt' => $artwork['alt'],
+                    'is_primary' => $isPrimary,
+                ];
+            }
+        }
+
+        if (! $primaryAssigned && $artworks !== []) {
+            $artworks[0]['is_primary'] = true;
+        }
+
+        return $artworks;
+    }
+
     /** @return array<string, mixed> */
     private function presentProduct(Product $product, bool $full = false): array
     {
@@ -433,6 +526,7 @@ class StorefrontController extends Controller
         $result['description'] = $product->description;
         $result['short_description'] = $product->short_description;
         $result['images'] = $product->images->map(fn ($item): array => ['path' => $item->path, 'thumb_path' => $item->thumb_path, 'alt' => $item->alt ?? $product->name, 'is_primary' => $item->is_primary])->all();
+        $result['artworks'] = $this->productArtworks($product, $card);
         $result['detail'] = match ($product->type) {
             ProductType::Single => ['card' => $card?->only(['name', 'slug', 'card_type', 'monster_type', 'attribute', 'level', 'rank', 'link_rating', 'atk', 'def', 'card_text', 'description', 'image_path']), 'set' => $printing?->set?->only(['name', 'code', 'release_date', 'total_cards', 'image_path']), 'set_code' => $printing?->set_code, 'card_number' => $printing?->card_number, 'rarity' => $printing?->rarity?->name, 'language' => $printing?->language?->name, 'edition' => $printing?->edition?->value, 'condition' => $detail?->condition?->name],
             ProductType::Deck => ['description' => $product->deck?->description, 'format' => $product->deck?->format, 'cards' => $product->deck?->deckCards->map(fn ($row): array => ['zone' => $row->zone->value, 'quantity' => $row->quantity, 'card' => $row->card?->only(['name', 'slug', 'image_path']), 'printing' => $row->cardPrinting?->only(['set_code', 'card_number'])])->all() ?? []],

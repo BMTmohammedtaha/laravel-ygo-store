@@ -19,6 +19,7 @@ use App\Models\Product;
 use App\Models\ProductSingleDetail;
 use App\Models\User;
 use App\Services\ActivityLogger;
+use App\Services\Cards\CardArtworkService;
 use App\Services\Cards\YgoProDeckCatalogService;
 use App\Services\Inventory\InventoryService;
 use App\Services\Products\ProductImageService;
@@ -124,12 +125,9 @@ class BulkCreateProducts
                         throw new \Exception('YGOPRODeck returned an unsupported card attribute.');
                     }
 
-                    $providerImageUrl = trim((string) data_get($cardData, 'card_images.0.image_url', ''));
-                    $imagePath = null;
-                    $imageThumbPath = null;
-                    if ($providerImageUrl !== '') {
-                        [$imagePath, $imageThumbPath] = app(YgoProDeckCatalogService::class)->downloadCardImage($providerImageUrl, $cardId);
-                    }
+                    $artworkService = app(CardArtworkService::class);
+                    $artworks = $artworkService->downloadProviderArtworks($cardData, $cardId);
+                    $primaryArtwork = $artworks[0] ?? null;
 
                     $levelOrRank = isset($cardData['level']) ? (int) $cardData['level'] : null;
                     $isXyz = str_contains(strtolower((string) ($cardData['type'] ?? '')), 'xyz');
@@ -147,9 +145,9 @@ class BulkCreateProducts
                         'def' => $cardData['def'] ?? null,
                         'archetype_id' => $archetypeId,
                         'card_text' => $cardData['desc'] ?? null,
-                        'image_path' => $imagePath,
-                        'image_thumb_path' => $imageThumbPath,
-                        'image_source_url' => $providerImageUrl !== '' ? $providerImageUrl : null,
+                        'image_path' => $primaryArtwork['path'] ?? null,
+                        'image_thumb_path' => $primaryArtwork['thumb_path'] ?? null,
+                        'image_source_url' => $primaryArtwork['source_url'] ?? null,
                     ];
 
                     $card = Card::query()->where('ygoprodeck_id', $cardId)->lockForUpdate()->first()
@@ -165,13 +163,17 @@ class BulkCreateProducts
                     } else {
                         $card->ygoprodeck_id ??= $cardId;
                         foreach ($cardValues as $field => $value) {
-                            $isProviderImage = in_array($field, ['image_source_url', 'image_path', 'image_thumb_path'], true);
-                            if ($value !== null && ($isProviderImage || $card->{$field} === null)) {
+                            if (in_array($field, ['image_source_url', 'image_path', 'image_thumb_path'], true)) {
+                                continue;
+                            }
+                            if ($value !== null && $card->{$field} === null) {
                                 $card->{$field} = $value;
                             }
                         }
                         $card->save();
                     }
+
+                    $artworkService->sync($card, $artworks, preserveExistingPrimary: true);
 
                     $language = $this->findLanguage($parsed['language']);
 

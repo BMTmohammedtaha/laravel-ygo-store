@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Str;
 
 /**
@@ -103,6 +104,18 @@ class Card extends Model
     public function printings(): HasMany
     {
         return $this->hasMany(CardPrinting::class);
+    }
+
+    /** @return HasMany<CardArtwork, $this> */
+    public function artworks(): HasMany
+    {
+        return $this->hasMany(CardArtwork::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    /** @return HasOne<CardArtwork, $this> */
+    public function primaryArtwork(): HasOne
+    {
+        return $this->hasOne(CardArtwork::class)->where('is_primary', true)->orderBy('sort_order')->orderBy('id');
     }
 
     /** @return BelongsToMany<CardSet, $this> */

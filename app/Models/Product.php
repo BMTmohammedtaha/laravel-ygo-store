@@ -290,7 +290,7 @@ class Product extends Model
     public function loadPresentationData(): static
     {
         $this->loadMissing([
-            'category', 'images', 'primaryImage', 'singleDetail.cardPrinting.card.archetype',
+            'category', 'images', 'primaryImage', 'singleDetail.cardPrinting.card.archetype', 'singleDetail.cardPrinting.card.artworks',
             'singleDetail.cardPrinting.set', 'singleDetail.cardPrinting.rarity',
             'singleDetail.cardPrinting.language', 'singleDetail.condition', 'deck.deckCards.card',
             'setDetail.cardSet', 'sealedDetail.cardSet', 'sealedDetail.language',

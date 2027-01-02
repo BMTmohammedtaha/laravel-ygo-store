@@ -51,6 +51,17 @@ class YgoProDeckClient
         return $this->getList('cardinfo.php', ['id' => $id])[0] ?? null;
     }
 
+    /** @return array<string, mixed>|null */
+    public function cardByName(string $name): ?array
+    {
+        $name = trim($name);
+        if ($name === '') {
+            return null;
+        }
+
+        return $this->getList('cardinfo.php', ['name' => $name])[0] ?? null;
+    }
+
     /** @return list<array<string, mixed>> */
     public function cardSets(): array
     {

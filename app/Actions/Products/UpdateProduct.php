@@ -7,6 +7,7 @@ use App\Models\DeckCard;
 use App\Models\LotItem;
 use App\Models\Product;
 use App\Services\ActivityLogger;
+use App\Services\Cards\CardArtworkService;
 use Illuminate\Support\Facades\DB;
 
 class UpdateProduct
@@ -22,7 +23,7 @@ class UpdateProduct
             $product->fill($data)->save();
 
             match ($product->type) {
-                ProductType::Single => $product->singleDetail()->update($detail),
+                ProductType::Single => $this->updateSingle($product, $detail),
                 ProductType::Deck => $this->syncDeck($product, $detail, $deckCards),
                 ProductType::Set => $product->setDetail()->update($detail),
                 ProductType::Sealed => $product->sealedDetail()->update($detail),
@@ -34,6 +35,24 @@ class UpdateProduct
 
             return $product->refresh();
         });
+    }
+
+    /** @param array<string, mixed> $detail */
+    private function updateSingle(Product $product, array $detail): void
+    {
+        $artworkId = $detail['card_artwork_id'] ?? null;
+        unset($detail['ygoprodeck_token'], $detail['ygoprodeck_artwork_key'], $detail['card_artwork_id']);
+        $product->singleDetail()->update($detail);
+
+        if ($artworkId === null || $artworkId === '') {
+            return;
+        }
+
+        $product->load('singleDetail.cardPrinting.card');
+        $card = $product->singleDetail?->cardPrinting?->card;
+        if ($card !== null) {
+            app(CardArtworkService::class)->select($card, (int) $artworkId);
+        }
     }
 
     /**

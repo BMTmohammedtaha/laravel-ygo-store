@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin;
 
 use App\Enums\ProductType;
+use App\Models\CardArtwork;
 use App\Models\CardPrinting;
 use App\Models\Product;
 use App\Models\ProductSingleDetail;
@@ -79,6 +80,8 @@ class StoreProductRequest extends FormRequest
                 'archetype_id' => ['nullable', 'integer', 'exists:archetypes,id'],
                 'new_archetype_name' => ['nullable', 'string', 'max:255'],
                 'ygoprodeck_token' => ['nullable', 'uuid'],
+                'card_artwork_id' => ['nullable', 'integer', 'exists:card_artworks,id'],
+                'ygoprodeck_artwork_key' => ['nullable', 'string', 'max:100'],
                 'card_image_url' => ['nullable', 'url', 'max:2048'],
             ],
             'deck' => ['format' => ['nullable', 'string', 'max:50'], 'deck_description' => ['nullable', 'string']],
@@ -105,6 +108,8 @@ class StoreProductRequest extends FormRequest
             }
             if (! ($this->user()?->isAdmin() ?? false) && (
                 filled($detail['ygoprodeck_token'] ?? null)
+                || filled($detail['card_artwork_id'] ?? null)
+                || filled($detail['ygoprodeck_artwork_key'] ?? null)
                 || filled($detail['archetype_id'] ?? null)
                 || filled($detail['new_archetype_name'] ?? null)
                 || filled($detail['card_image_url'] ?? null)
@@ -113,6 +118,30 @@ class StoreProductRequest extends FormRequest
                 $validator->errors()->add('detail', 'Product-owner admins can use existing card printings but cannot change shared card catalog data.');
             }
             $type = $this->input('type');
+            if ($type === 'single') {
+                $tokenValue = trim((string) ($detail['ygoprodeck_token'] ?? ''));
+                $artworkKeyValue = trim((string) ($detail['ygoprodeck_artwork_key'] ?? ''));
+                $artworkId = $detail['card_artwork_id'] ?? null;
+                $hasArtworkId = $artworkId !== null && $artworkId !== '' && is_scalar($artworkId);
+                if ($tokenValue !== '' && $hasArtworkId) {
+                    $validator->errors()->add('detail.card_artwork_id', 'Choose either a staged YGOPRODeck artwork or an existing card artwork, not both.');
+                }
+                if ($artworkKeyValue !== '' && $tokenValue === '') {
+                    $validator->errors()->add('detail.ygoprodeck_artwork_key', 'Search for a YGOPRODeck card before choosing an artwork.');
+                }
+                if ($hasArtworkId) {
+                    $cardId = null;
+                    $printingId = $detail['card_printing_id'] ?? null;
+                    if ($printingId !== null && $printingId !== '' && is_scalar($printingId)) {
+                        $cardId = CardPrinting::query()->whereKey((int) $printingId)->value('card_id');
+                    } elseif (($product = $this->route('product')) instanceof Product) {
+                        $cardId = $product->singleDetail?->cardPrinting?->card_id;
+                    }
+                    if ($cardId !== null && ! CardArtwork::query()->whereKey((int) $artworkId)->where('card_id', $cardId)->exists()) {
+                        $validator->errors()->add('detail.card_artwork_id', 'Choose an artwork that belongs to the selected card.');
+                    }
+                }
+            }
             if ($type === 'single' && isset($detail['card_printing_id'], $detail['condition_id'])) {
                 $duplicateQuery = ProductSingleDetail::query()
                     ->where('card_printing_id', $detail['card_printing_id'])

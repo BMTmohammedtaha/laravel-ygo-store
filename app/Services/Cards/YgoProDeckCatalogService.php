@@ -13,21 +13,16 @@ use App\Models\CardSet;
 use App\Models\Language;
 use App\Models\ProductSingleDetail;
 use App\Models\User;
-use App\Services\Images\ImageProcessor;
 use App\Services\PrintingCodeParser;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
-use RuntimeException;
 
 class YgoProDeckCatalogService
 {
     public function __construct(
         private readonly YgoProDeckClient $client,
-        private readonly ImageProcessor $images,
+        private readonly CardArtworkService $artworks,
         private readonly PrintingCodeParser $parser,
     ) {}
 
@@ -92,7 +87,7 @@ class YgoProDeckCatalogService
             if (preg_match('/^([A-Z0-9]+)-(?:EN|FR|DE|IT|PT|ES|JA|KO)?([A-Z0-9]+)$/', $setCode, $matches) === 1
                 && $matches[1] === $parsed['prefix']
                 && $matches[2] === $targetNumber) {
-                return ['card' => $card, 'printing' => $matched, 'parsed' => $parsed];
+                return ['card' => $this->withAllArtworks($card), 'printing' => $matched, 'parsed' => $parsed];
             }
         }
 
@@ -114,6 +109,7 @@ class YgoProDeckCatalogService
         if ($card === null) {
             throw ValidationException::withMessages(['detail.ygoprodeck_card_id' => 'The selected card could not be found. Search again.']);
         }
+        $card = $this->withAllArtworks($card);
         $providerCode = strtoupper(trim($providerSetCode));
         $printing = collect((array) ($card['card_sets'] ?? []))->first(
             fn ($row): bool => is_array($row) && strtoupper((string) ($row['set_code'] ?? '')) === $providerCode,
@@ -147,15 +143,12 @@ class YgoProDeckCatalogService
         $local = Card::query()->where('ygoprodeck_id', $cardId)->first()
             ?? Card::query()->where('search_name', mb_strtolower((string) $card['name']))
                 ->where('card_type', $this->cardType((string) ($card['type'] ?? ''), (string) ($card['frameType'] ?? '')))->first();
-        $imageUrl = (string) data_get($card, 'card_images.0.image_url', '');
-        $imagePath = null;
-        $imageThumbPath = null;
-        if ($imageUrl !== '') {
-            [$imagePath, $imageThumbPath] = $this->downloadCardImage($imageUrl, $cardId);
-        } else {
-            $imagePath = $local?->image_path;
-            $imageThumbPath = $local?->image_thumb_path;
-        }
+        $artworks = $this->artworks->downloadProviderArtworks($card, $cardId);
+        $selectedArtworkKey = $this->artworks->defaultKey($local, $artworks);
+        $selectedArtwork = $this->artworks->findArtwork($artworks, $selectedArtworkKey);
+        $imagePath = $selectedArtwork['path'] ?? $local?->image_path;
+        $imageThumbPath = $selectedArtwork['thumb_path'] ?? $local?->image_thumb_path;
+        $imageSourceUrl = $selectedArtwork['source_url'] ?? $local?->image_source_url;
 
         $selection = [
             'user_id' => $userId,
@@ -168,6 +161,9 @@ class YgoProDeckCatalogService
             'edition' => $editionEnum->value,
             'image_path' => $imagePath,
             'image_thumb_path' => $imageThumbPath,
+            'image_source_url' => $imageSourceUrl,
+            'artworks' => $artworks,
+            'selected_artwork_key' => $selectedArtworkKey,
         ];
         Cache::put($this->cacheKey($token), $selection, now()->addHours(2));
 
@@ -177,6 +173,9 @@ class YgoProDeckCatalogService
             'description' => (string) ($card['desc'] ?? ''),
             'image_path' => $imagePath,
             'image_thumb_path' => $imageThumbPath,
+            'image_source_url' => $imageSourceUrl,
+            'artworks' => $this->artworkPayload($artworks, $selectedArtworkKey),
+            'selected_artwork_key' => $selectedArtworkKey,
             'card_type' => $this->cardType((string) ($card['type'] ?? ''), (string) ($card['frameType'] ?? ''))->value,
             'monster_type' => $card['race'] ?? null,
             'attribute' => isset($card['attribute']) ? strtolower((string) $card['attribute']) : null,
@@ -194,12 +193,31 @@ class YgoProDeckCatalogService
     }
 
     /** Persist the staged card and printing inside the caller's product transaction. */
-    public function persist(string $token, int $userId): CardPrinting
+    public function persist(string $token, int $userId, ?string $artworkKey = null): CardPrinting
     {
         $selection = Cache::get($this->cacheKey($token));
         if (! is_array($selection) || (int) ($selection['user_id'] ?? 0) !== $userId) {
             throw ValidationException::withMessages(['detail.ygoprodeck_token' => 'The card lookup expired. Search and select the card again.']);
         }
+
+        /** @var list<array{key: string, provider_artwork_id: int|null, source_url: string, path: string, thumb_path: string}> $artworks */
+        $artworks = is_array($selection['artworks'] ?? null) ? array_values($selection['artworks']) : [];
+        $selectedKey = is_string($selection['selected_artwork_key'] ?? null) ? $selection['selected_artwork_key'] : null;
+        $suppliedKey = $artworkKey === null ? null : trim($artworkKey);
+        if ($suppliedKey !== null && $suppliedKey !== '') {
+            if ($this->artworks->findArtwork($artworks, $suppliedKey) === null) {
+                throw ValidationException::withMessages(['detail.ygoprodeck_artwork_key' => 'Choose a valid artwork for this card.']);
+            }
+            $selectedKey = $suppliedKey;
+        }
+        $selectedArtwork = $this->artworks->findArtwork($artworks, $selectedKey);
+        if ($artworks !== [] && $selectedArtwork === null) {
+            $selectedKey = $artworks[0]['key'];
+            $selectedArtwork = $this->artworks->findArtwork($artworks, $selectedKey);
+        }
+        $imagePath = $selectedArtwork['path'] ?? ($selection['image_path'] ?? null);
+        $imageThumbPath = $selectedArtwork['thumb_path'] ?? ($selection['image_thumb_path'] ?? null);
+        $imageSourceUrl = $selectedArtwork['source_url'] ?? null;
 
         $data = $selection['card'];
         $cardId = (int) $data['id'];
@@ -228,9 +246,9 @@ class YgoProDeckCatalogService
             'link_rating' => $data['linkval'] ?? null, 'atk' => $data['atk'] ?? null, 'def' => $data['def'] ?? null,
             'scale' => $data['scale'] ?? null, 'link_markers' => $data['linkmarkers'] ?? null,
             'archetype_id' => $archetypeId, 'card_text' => $data['desc'] ?? null,
-            'image_source_url' => data_get($data, 'card_images.0.image_url'),
-            'image_path' => $selection['image_path'] ?? null,
-            'image_thumb_path' => $selection['image_thumb_path'] ?? null,
+            'image_source_url' => $imageSourceUrl,
+            'image_path' => $imagePath,
+            'image_thumb_path' => $imageThumbPath,
         ];
         if ($card === null) {
             $card = Card::query()->create(['ygoprodeck_id' => $cardId] + $cardValues);
@@ -244,6 +262,8 @@ class YgoProDeckCatalogService
             }
             $card->save();
         }
+
+        $this->artworks->sync($card, $artworks, $selectedKey, preserveExistingPrimary: false);
 
         $providerPrint = $selection['printing'];
         $localParts = $this->parseSetCode((string) $selection['local_set_code']);
@@ -337,39 +357,46 @@ class YgoProDeckCatalogService
     /** @return array{0: string, 1: string} */
     public function downloadCardImage(string $url, int $cardId, string $errorKey = 'detail.ygoprodeck_card_id'): array
     {
-        $parts = parse_url($url);
-        if (($parts['scheme'] ?? '') !== 'https' || ($parts['host'] ?? '') !== 'images.ygoprodeck.com' || ! str_starts_with((string) ($parts['path'] ?? ''), '/images/cards/')) {
-            throw ValidationException::withMessages([$errorKey => 'The selected card image URL is not allowed.']);
+        return $this->artworks->downloadCardImage($url, $cardId, $errorKey);
+    }
+
+    /**
+     * @param  array<string, mixed>  $card
+     * @return array<string, mixed>
+     */
+    private function withAllArtworks(array $card): array
+    {
+        $name = trim((string) ($card['name'] ?? ''));
+        if ($name === '' || ! isset($card['id'])) {
+            return $card;
         }
 
-        $directory = 'cards/ygoprodeck/'.$cardId;
-        $existing = collect(Storage::disk('public')->files($directory))->first(fn (string $file): bool => str_ends_with($file, '.webp') && ! str_ends_with($file, '-thumb.webp'));
-        if (is_string($existing)) {
-            $thumb = preg_replace('/\.webp$/', '-thumb.webp', $existing);
-
-            return [$existing, is_string($thumb) && Storage::disk('public')->exists($thumb) ? $thumb : $existing];
-        }
-
-        $temporary = tempnam(sys_get_temp_dir(), 'ygoprodeck_');
-        if (! is_string($temporary)) {
-            throw new RuntimeException('The card image could not be staged.');
-        }
         try {
-            $response = Http::connectTimeout(3)->timeout(12)->withOptions(['allow_redirects' => false, 'sink' => $temporary])->get($url);
-            if (! $response->successful() || filesize($temporary) === false || filesize($temporary) > 5_000_000) {
-                throw new RuntimeException('The card image could not be downloaded safely.');
-            }
-            $mime = mime_content_type($temporary);
-            if (! in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true)) {
-                throw new RuntimeException('The provider returned an unsupported card image.');
-            }
-            $upload = new UploadedFile($temporary, 'ygoprodeck-card.jpg', $mime, null, true);
-            $processed = $this->images->storeUploadedImage($upload, $directory, ['max_bytes' => 5_000_000]);
-
-            return [$processed->path, $processed->thumbPath];
-        } finally {
-            @unlink($temporary);
+            $full = $this->client->cardByName($name);
+        } catch (\Throwable) {
+            return $card;
         }
+
+        if (! is_array($full) || (int) ($full['id'] ?? 0) !== (int) $card['id']) {
+            return $card;
+        }
+        if (! is_array($full['card_images'] ?? null) || $full['card_images'] === []) {
+            unset($full['card_images']);
+        }
+
+        return array_replace($card, $full);
+    }
+
+    /**
+     * @param  list<array{key: string, provider_artwork_id: int|null, source_url: string, path: string, thumb_path: string}>  $artworks
+     * @return list<array{key: string, provider_artwork_id: int|null, source_url: string, path: string, thumb_path: string, is_primary: bool}>
+     */
+    private function artworkPayload(array $artworks, ?string $selectedKey): array
+    {
+        return array_map(
+            fn (array $artwork): array => $artwork + ['is_primary' => $artwork['key'] === $selectedKey],
+            $artworks,
+        );
     }
 
     private function cacheKey(string $token): string

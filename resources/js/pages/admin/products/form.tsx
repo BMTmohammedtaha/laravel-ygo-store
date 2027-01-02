@@ -32,12 +32,23 @@ type YgoResult = {
     }[];
     printings: YgoPrinting[];
 };
+type StageArtwork = {
+    key: string;
+    provider_artwork_id: number | null;
+    source_url: string;
+    path: string;
+    thumb_path: string | null;
+    is_primary: boolean;
+};
 type YgoStage = {
     token: string;
     name: string;
     description: string;
-    image_path: string;
+    image_path: string | null;
     image_thumb_path: string | null;
+    image_source_url: string | null;
+    artworks: StageArtwork[];
+    selected_artwork_key: string | null;
     local_card_exists: boolean;
     local_listings: YgoResult['local_listings'];
     printing: {
@@ -73,6 +84,14 @@ type ProductData = {
     deck_cards: DeckRow[];
     lot_items: LotRow[];
     images: ImageRow[];
+    card_artworks?: CardArtworkRow[];
+};
+type CardArtworkRow = {
+    id: number;
+    path: string;
+    thumb_path: string | null;
+    source_url: string | null;
+    is_primary: boolean;
 };
 type DeckRow = {
     card_id: number;
@@ -164,32 +183,42 @@ export default function ProductFormPage(props: Props) {
     const form = useForm<ProductForm>(
         product
             ? {
-                ...emptyForm,
-                type: product.type,
-                name: product.name,
-                slug: product.slug,
-                sku: product.sku,
-                category_id: product.category_id ?? '',
-                owner_id: product.owner_id ?? '',
-                short_description: product.short_description ?? '',
-                description: product.description ?? '',
-                price: (product.price_cents / 100).toFixed(2),
-                original_price:
-                    product.original_price_cents === null
-                        ? ''
-                        : (product.original_price_cents / 100).toFixed(2),
-                initial_stock: 0,
-                low_stock_threshold: product.low_stock_threshold ?? '',
-                status: product.status,
-                release_date: product.release_date ?? '',
-                is_featured: product.is_featured,
-                weight_grams: product.weight_grams ?? '',
-                meta_title: product.meta_title ?? '',
-                meta_description: product.meta_description ?? '',
-                detail: product.detail,
-                deck_cards: product.deck_cards,
-                lot_items: product.lot_items,
-            }
+                  ...emptyForm,
+                  type: product.type,
+                  name: product.name,
+                  slug: product.slug,
+                  sku: product.sku,
+                  category_id: product.category_id ?? '',
+                  owner_id: product.owner_id ?? '',
+                  short_description: product.short_description ?? '',
+                  description: product.description ?? '',
+                  price: (product.price_cents / 100).toFixed(2),
+                  original_price:
+                      product.original_price_cents === null
+                          ? ''
+                          : (product.original_price_cents / 100).toFixed(2),
+                  initial_stock: 0,
+                  low_stock_threshold: product.low_stock_threshold ?? '',
+                  status: product.status,
+                  release_date: product.release_date ?? '',
+                  is_featured: product.is_featured,
+                  weight_grams: product.weight_grams ?? '',
+                  meta_title: product.meta_title ?? '',
+                  meta_description: product.meta_description ?? '',
+                  detail:
+                      props.is_platform_admin &&
+                      (product.card_artworks?.length ?? 0) > 0
+                          ? {
+                                ...product.detail,
+                                card_artwork_id:
+                                    product.card_artworks?.find(
+                                        (artwork) => artwork.is_primary,
+                                    )?.id ?? null,
+                            }
+                          : product.detail,
+                  deck_cards: product.deck_cards,
+                  lot_items: product.lot_items,
+              }
             : emptyForm,
     );
     const [files, setFiles] = useState<File[]>([]);
@@ -217,6 +246,16 @@ export default function ProductFormPage(props: Props) {
     const newArchetypeError = archetypeNameError(
         form.errors as Record<string, string | undefined>,
     );
+    const selectedStageArtwork =
+        ygoStage?.artworks.find(
+            (artwork) =>
+                artwork.key === form.data.detail.ygoprodeck_artwork_key,
+        ) ??
+        ygoStage?.artworks.find((artwork) => artwork.is_primary) ??
+        ygoStage?.artworks[0];
+    const stagePreviewPath = selectedStageArtwork
+        ? selectedStageArtwork.thumb_path || selectedStageArtwork.path
+        : ygoStage?.image_thumb_path || ygoStage?.image_path;
     const updateDetail = (
         key: string,
         value: string | number | boolean | null,
@@ -244,8 +283,8 @@ export default function ProductFormPage(props: Props) {
                     .join(' ');
                 throw new Error(
                     payload.message ??
-                    validationMessage ??
-                    'Could not generate this value.',
+                        validationMessage ??
+                        'Could not generate this value.',
                 );
             }
             form.setData(
@@ -270,6 +309,8 @@ export default function ProductFormPage(props: Props) {
         form.setData('detail', {
             ...form.data.detail,
             ygoprodeck_token: null,
+            ygoprodeck_artwork_key: null,
+            card_artwork_id: null,
             card_printing_id: null,
         });
         try {
@@ -322,17 +363,17 @@ export default function ProductFormPage(props: Props) {
         const inputLanguage =
             ygoMode === 'code'
                 ? ygoQuery
-                    .trim()
-                    .toUpperCase()
-                    .match(
-                        /^[A-Z0-9]+-(EN|FR|DE|IT|PT|ES|JA|KO)[A-Z0-9]+$/,
-                    )?.[1]
+                      .trim()
+                      .toUpperCase()
+                      .match(
+                          /^[A-Z0-9]+-(EN|FR|DE|IT|PT|ES|JA|KO)[A-Z0-9]+$/,
+                      )?.[1]
                 : undefined;
         const language =
             (inputLanguage
                 ? props.languages.find(
-                    (item) => item.code?.toUpperCase() === inputLanguage,
-                )
+                      (item) => item.code?.toUpperCase() === inputLanguage,
+                  )
                 : props.languages.find((item) => item.id === ygoLanguageId)) ??
             props.languages.find((item) => item.id === ygoLanguageId);
         if (!language) {
@@ -386,8 +427,8 @@ export default function ProductFormPage(props: Props) {
             if (!response.ok || !payload.data)
                 throw new Error(
                     payload.message ||
-                    validationMessage ||
-                    'Could not stage this card.',
+                        validationMessage ||
+                        'Could not stage this card.',
                 );
             setYgoStage(payload.data);
             form.setData('name', payload.data.name);
@@ -395,6 +436,8 @@ export default function ProductFormPage(props: Props) {
             form.setData('detail', {
                 ...form.data.detail,
                 ygoprodeck_token: payload.data.token,
+                ygoprodeck_artwork_key: payload.data.selected_artwork_key,
+                card_artwork_id: null,
                 card_printing_id: null,
                 condition_id:
                     form.data.detail.condition_id ??
@@ -452,8 +495,8 @@ export default function ProductFormPage(props: Props) {
                     name === 'weight_grams'
                         ? '0.01'
                         : type === 'number'
-                            ? 'any'
-                            : undefined
+                          ? 'any'
+                          : undefined
                 }
                 value={(() => {
                     const value = form.data[name];
@@ -541,6 +584,8 @@ export default function ProductFormPage(props: Props) {
                                         form.setData('detail', {
                                             ...form.data.detail,
                                             ygoprodeck_token: null,
+                                            ygoprodeck_artwork_key: null,
+                                            card_artwork_id: null,
                                             card_printing_id: null,
                                         });
                                     }}
@@ -827,9 +872,9 @@ export default function ProductFormPage(props: Props) {
                                                             setYgoMode(
                                                                 event.target
                                                                     .value as
-                                                                | 'name'
-                                                                | 'code'
-                                                                | 'id',
+                                                                    | 'name'
+                                                                    | 'code'
+                                                                    | 'id',
                                                             )
                                                         }
                                                         className="mt-1 block rounded-md border bg-background px-3 py-2"
@@ -870,8 +915,8 @@ export default function ProductFormPage(props: Props) {
                                                                 ? 'LCKC-EN008 or LCKC-008'
                                                                 : ygoMode ===
                                                                     'id'
-                                                                    ? '6983839'
-                                                                    : 'Card name'
+                                                                  ? '6983839'
+                                                                  : 'Card name'
                                                         }
                                                         className="mt-1 block w-full rounded-md border bg-background px-3 py-2"
                                                     />
@@ -888,10 +933,10 @@ export default function ProductFormPage(props: Props) {
                                                                 event.target
                                                                     .value
                                                                     ? Number(
-                                                                        event
-                                                                            .target
-                                                                            .value,
-                                                                    )
+                                                                          event
+                                                                              .target
+                                                                              .value,
+                                                                      )
                                                                     : '',
                                                             )
                                                         }
@@ -980,13 +1025,60 @@ export default function ProductFormPage(props: Props) {
                                             )}
                                             {ygoStage && (
                                                 <div className="flex flex-wrap items-start gap-4 rounded-md border bg-background p-3">
-                                                    {ygoStage.image_path && (
-                                                        <img
-                                                            src={`/storage/${ygoStage.image_thumb_path || ygoStage.image_path}`}
-                                                            alt={`${ygoStage.name} card artwork`}
-                                                            className="h-24 w-16 rounded border object-cover"
-                                                        />
-                                                    )}
+                                                    <div className="space-y-2">
+                                                        {stagePreviewPath && (
+                                                            <img
+                                                                src={`/storage/${stagePreviewPath}`}
+                                                                alt={`${ygoStage.name} card artwork`}
+                                                                className="h-24 w-16 rounded border object-cover"
+                                                            />
+                                                        )}
+                                                        {ygoStage.artworks
+                                                            .length > 1 && (
+                                                            <div
+                                                                className="grid w-24 grid-cols-3 gap-1"
+                                                                role="group"
+                                                                aria-label="Card artworks"
+                                                            >
+                                                                {ygoStage.artworks.map(
+                                                                    (
+                                                                        artwork,
+                                                                        index,
+                                                                    ) => (
+                                                                        <button
+                                                                            type="button"
+                                                                            key={
+                                                                                artwork.key
+                                                                            }
+                                                                            aria-pressed={
+                                                                                artwork.key ===
+                                                                                selectedStageArtwork?.key
+                                                                            }
+                                                                            aria-label={`Artwork ${index + 1}`}
+                                                                            onClick={() =>
+                                                                                updateDetail(
+                                                                                    'ygoprodeck_artwork_key',
+                                                                                    artwork.key,
+                                                                                )
+                                                                            }
+                                                                            className={`overflow-hidden rounded border ${
+                                                                                artwork.key ===
+                                                                                selectedStageArtwork?.key
+                                                                                    ? 'border-primary ring-2 ring-primary'
+                                                                                    : ''
+                                                                            }`}
+                                                                        >
+                                                                            <img
+                                                                                src={`/storage/${artwork.thumb_path || artwork.path}`}
+                                                                                alt=""
+                                                                                className="aspect-square w-full object-cover"
+                                                                            />
+                                                                        </button>
+                                                                    ),
+                                                                )}
+                                                            </div>
+                                                        )}
+                                                    </div>
                                                     <div className="min-w-48 flex-1 text-sm">
                                                         <p className="font-medium">
                                                             Selected:{' '}
@@ -1037,37 +1129,37 @@ export default function ProductFormPage(props: Props) {
                                                         )}
                                                         {ygoStage.local_listings
                                                             .length > 0 && (
-                                                                <ul className="mt-2 list-inside list-disc text-xs text-muted-foreground">
-                                                                    {ygoStage.local_listings.map(
-                                                                        (
-                                                                            item,
-                                                                            index,
-                                                                        ) => (
-                                                                            <li
-                                                                                key={`${item.set_code}-${index}`}
-                                                                            >
-                                                                                {
-                                                                                    item.set_code
-                                                                                }{' '}
-                                                                                ·{' '}
-                                                                                {
-                                                                                    item.language
-                                                                                }{' '}
-                                                                                ·{' '}
-                                                                                {item.edition.replaceAll(
-                                                                                    '_',
-                                                                                    ' ',
-                                                                                )}{' '}
-                                                                                ·{' '}
-                                                                                {item.conditions.join(
-                                                                                    ', ',
-                                                                                ) ||
-                                                                                    'No listings'}
-                                                                            </li>
-                                                                        ),
-                                                                    )}
-                                                                </ul>
-                                                            )}
+                                                            <ul className="mt-2 list-inside list-disc text-xs text-muted-foreground">
+                                                                {ygoStage.local_listings.map(
+                                                                    (
+                                                                        item,
+                                                                        index,
+                                                                    ) => (
+                                                                        <li
+                                                                            key={`${item.set_code}-${index}`}
+                                                                        >
+                                                                            {
+                                                                                item.set_code
+                                                                            }{' '}
+                                                                            ·{' '}
+                                                                            {
+                                                                                item.language
+                                                                            }{' '}
+                                                                            ·{' '}
+                                                                            {item.edition.replaceAll(
+                                                                                '_',
+                                                                                ' ',
+                                                                            )}{' '}
+                                                                            ·{' '}
+                                                                            {item.conditions.join(
+                                                                                ', ',
+                                                                            ) ||
+                                                                                'No listings'}
+                                                                        </li>
+                                                                    ),
+                                                                )}
+                                                            </ul>
+                                                        )}
                                                     </div>
                                                     <button
                                                         type="button"
@@ -1079,6 +1171,10 @@ export default function ProductFormPage(props: Props) {
                                                                     ...form.data
                                                                         .detail,
                                                                     ygoprodeck_token:
+                                                                        null,
+                                                                    ygoprodeck_artwork_key:
+                                                                        null,
+                                                                    card_artwork_id:
                                                                         null,
                                                                     card_printing_id:
                                                                         null,
@@ -1131,15 +1227,15 @@ export default function ProductFormPage(props: Props) {
                                                                 {result
                                                                     .printings
                                                                     .length >
-                                                                    0 ? (
+                                                                0 ? (
                                                                     <div className="mt-2 flex flex-wrap items-end gap-2">
                                                                         <label className="min-w-56 flex-1 text-xs">
                                                                             Printing
                                                                             <select
                                                                                 value={
                                                                                     ygoPrintCode[
-                                                                                    result
-                                                                                        .id
+                                                                                        result
+                                                                                            .id
                                                                                     ] ??
                                                                                     ''
                                                                                 }
@@ -1215,7 +1311,7 @@ export default function ProductFormPage(props: Props) {
                                                                     result
                                                                         .local_listings
                                                                         .length >
-                                                                    0 && (
+                                                                        0 && (
                                                                         <p className="mt-2 text-xs text-muted-foreground">
                                                                             Existing:{' '}
                                                                             {result.local_listings
@@ -1261,17 +1357,45 @@ export default function ProductFormPage(props: Props) {
                                                 form.data.detail
                                                     .card_printing_id ?? '',
                                             )}
-                                            onChange={(event) =>
-                                                updateDetail(
-                                                    'card_printing_id',
-                                                    event.target.value
-                                                        ? Number(
-                                                            event.target
-                                                                .value,
-                                                        )
-                                                        : null,
-                                                )
-                                            }
+                                            onChange={(event) => {
+                                                const nextPrintingId = event
+                                                    .target.value
+                                                    ? Number(event.target.value)
+                                                    : null;
+                                                const currentPrinting =
+                                                    props.printings.find(
+                                                        (item) =>
+                                                            item.id ===
+                                                            Number(
+                                                                form.data.detail
+                                                                    .card_printing_id,
+                                                            ),
+                                                    );
+                                                const nextPrinting =
+                                                    props.printings.find(
+                                                        (item) =>
+                                                            item.id ===
+                                                            nextPrintingId,
+                                                    );
+                                                const cardChanged =
+                                                    currentPrinting !==
+                                                        undefined &&
+                                                    nextPrinting !==
+                                                        undefined &&
+                                                    currentPrinting.card_id !==
+                                                        nextPrinting.card_id;
+                                                form.setData('detail', {
+                                                    ...form.data.detail,
+                                                    card_printing_id:
+                                                        nextPrintingId,
+                                                    ...(cardChanged
+                                                        ? {
+                                                              card_artwork_id:
+                                                                  null,
+                                                          }
+                                                        : {}),
+                                                });
+                                            }}
                                             className="mt-1 block w-full rounded-md border bg-background px-3 py-2"
                                         >
                                             <option value="">
@@ -1312,10 +1436,10 @@ export default function ProductFormPage(props: Props) {
                                                             archetype_id: event
                                                                 .target.value
                                                                 ? Number(
-                                                                    event
-                                                                        .target
-                                                                        .value,
-                                                                )
+                                                                      event
+                                                                          .target
+                                                                          .value,
+                                                                  )
                                                                 : null,
                                                             new_archetype_name:
                                                                 '',
@@ -1349,7 +1473,7 @@ export default function ProductFormPage(props: Props) {
                                                     value={String(
                                                         form.data.detail
                                                             .new_archetype_name ??
-                                                        '',
+                                                            '',
                                                     )}
                                                     onChange={(event) => {
                                                         form.setData('detail', {
@@ -1360,9 +1484,9 @@ export default function ProductFormPage(props: Props) {
                                                             ...(event.target
                                                                 .value
                                                                 ? {
-                                                                    archetype_id:
-                                                                        null,
-                                                                }
+                                                                      archetype_id:
+                                                                          null,
+                                                                  }
                                                                 : {}),
                                                         });
                                                     }}
@@ -1619,6 +1743,63 @@ export default function ProductFormPage(props: Props) {
                                 className="mt-2 block w-full text-sm"
                             />
                         </label>
+                        {props.mode === 'edit' &&
+                            props.is_platform_admin &&
+                            (product?.card_artworks?.length ?? 0) > 0 && (
+                                <div className="space-y-3 rounded-md border p-3">
+                                    <div>
+                                        <h3 className="text-sm font-medium">
+                                            Primary card artwork
+                                        </h3>
+                                        <p className="text-xs text-muted-foreground">
+                                            Used for this card across the
+                                            catalog when no product image takes
+                                            precedence.
+                                        </p>
+                                    </div>
+                                    <div
+                                        className="grid grid-cols-4 gap-2 sm:grid-cols-6"
+                                        role="group"
+                                        aria-label="Card artwork"
+                                    >
+                                        {(product?.card_artworks ?? []).map(
+                                            (artwork, index) => {
+                                                const selected =
+                                                    Number(
+                                                        form.data.detail
+                                                            .card_artwork_id,
+                                                    ) === artwork.id;
+
+                                                return (
+                                                    <button
+                                                        type="button"
+                                                        key={artwork.id}
+                                                        aria-pressed={selected}
+                                                        aria-label={`Select artwork ${index + 1}`}
+                                                        onClick={() =>
+                                                            updateDetail(
+                                                                'card_artwork_id',
+                                                                artwork.id,
+                                                            )
+                                                        }
+                                                        className={`overflow-hidden rounded-md border bg-muted ${
+                                                            selected
+                                                                ? 'border-primary ring-2 ring-primary'
+                                                                : 'hover:border-primary/60'
+                                                        }`}
+                                                    >
+                                                        <img
+                                                            src={`/storage/${artwork.thumb_path || artwork.path}`}
+                                                            alt=""
+                                                            className="aspect-square w-full object-cover"
+                                                        />
+                                                    </button>
+                                                );
+                                            },
+                                        )}
+                                    </div>
+                                </div>
+                            )}
                         {form.data.type === 'single' &&
                             props.is_platform_admin && (
                                 <div className="space-y-3 rounded-md border p-3">
@@ -1651,7 +1832,7 @@ export default function ProductFormPage(props: Props) {
                                             onChange={(event) =>
                                                 setCardImageFile(
                                                     event.target.files?.[0] ??
-                                                    null,
+                                                        null,
                                                 )
                                             }
                                             className="mt-2 block w-full text-sm"
@@ -1918,13 +2099,13 @@ function DeckBuilder({
                                 rows.map((item, i) =>
                                     i === index
                                         ? {
-                                            ...item,
-                                            card_printing_id:
-                                                printing?.id ?? null,
-                                            card_id:
-                                                printing?.card_id ??
-                                                item.card_id,
-                                        }
+                                              ...item,
+                                              card_printing_id:
+                                                  printing?.id ?? null,
+                                              card_id:
+                                                  printing?.card_id ??
+                                                  item.card_id,
+                                          }
                                         : item,
                                 ),
                             );
@@ -1965,11 +2146,11 @@ function DeckBuilder({
                                 rows.map((item, i) =>
                                     i === index
                                         ? {
-                                            ...item,
-                                            quantity: Number(
-                                                event.target.value,
-                                            ),
-                                        }
+                                              ...item,
+                                              quantity: Number(
+                                                  event.target.value,
+                                              ),
+                                          }
                                         : item,
                                 ),
                             )
@@ -2027,9 +2208,9 @@ function LotBuilder({
                                 rows.map((item, i) =>
                                     i === index
                                         ? {
-                                            ...item,
-                                            description: event.target.value,
-                                        }
+                                              ...item,
+                                              description: event.target.value,
+                                          }
                                         : item,
                                 ),
                             )
@@ -2046,11 +2227,11 @@ function LotBuilder({
                                 rows.map((item, i) =>
                                     i === index
                                         ? {
-                                            ...item,
-                                            quantity: Number(
-                                                event.target.value,
-                                            ),
-                                        }
+                                              ...item,
+                                              quantity: Number(
+                                                  event.target.value,
+                                              ),
+                                          }
                                         : item,
                                 ),
                             )

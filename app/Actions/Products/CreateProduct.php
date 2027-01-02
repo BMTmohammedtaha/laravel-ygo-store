@@ -17,6 +17,7 @@ use App\Models\ProductSingleDetail;
 use App\Models\SealedProductDetail;
 use App\Models\User;
 use App\Services\ActivityLogger;
+use App\Services\Cards\CardArtworkService;
 use App\Services\Cards\YgoProDeckCatalogService;
 use App\Services\Inventory\InventoryService;
 use Illuminate\Support\Facades\DB;
@@ -62,16 +63,39 @@ class CreateProduct
     private function createSingle(Product $product, array $detail, ?User $user): void
     {
         $selectionToken = trim((string) ($detail['ygoprodeck_token'] ?? ''));
+        $artworkKey = trim((string) ($detail['ygoprodeck_artwork_key'] ?? ''));
+        $artworkId = $detail['card_artwork_id'] ?? null;
+        $hasArtworkId = $artworkId !== null && $artworkId !== '';
+        if ($selectionToken !== '' && $hasArtworkId) {
+            throw ValidationException::withMessages(['detail.card_artwork_id' => 'Choose either a staged YGOPRODeck artwork or an existing card artwork, not both.']);
+        }
+        if ($selectionToken === '' && $artworkKey !== '') {
+            throw ValidationException::withMessages(['detail.ygoprodeck_artwork_key' => 'Search for a YGOPRODeck card before choosing an artwork.']);
+        }
         $printing = $selectionToken === ''
             ? CardPrinting::query()->findOrFail((int) $detail['card_printing_id'])
-            : app(YgoProDeckCatalogService::class)->persist($selectionToken, (int) ($user?->id ?? 0));
+            : app(YgoProDeckCatalogService::class)->persist(
+                $selectionToken,
+                $user === null ? 0 : (int) $user->id,
+                $artworkKey === '' ? null : $artworkKey,
+            );
         $printingId = (int) $printing->id;
         if (ProductSingleDetail::query()->where('card_printing_id', $printingId)->where('condition_id', (int) $detail['condition_id'])->exists()) {
             throw ValidationException::withMessages(['detail.condition_id' => 'A listing already exists for this printing and condition. Choose another condition or printing.']);
         }
+        if ($hasArtworkId) {
+            $printing->loadMissing('card');
+            app(CardArtworkService::class)->select($printing->card, (int) $artworkId);
+        }
         $archetypeId = $detail['archetype_id'] ?? null;
         $newArchetypeName = trim((string) ($detail['new_archetype_name'] ?? ''));
-        unset($detail['archetype_id'], $detail['new_archetype_name'], $detail['ygoprodeck_token']);
+        unset(
+            $detail['archetype_id'],
+            $detail['new_archetype_name'],
+            $detail['ygoprodeck_token'],
+            $detail['ygoprodeck_artwork_key'],
+            $detail['card_artwork_id'],
+        );
 
         ProductSingleDetail::query()->create([
             'product_id' => $product->id,

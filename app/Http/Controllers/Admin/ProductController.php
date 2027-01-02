@@ -23,6 +23,7 @@ use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\User;
 use App\Services\ActivityLogger;
+use App\Services\Cards\CardArtworkService;
 use App\Services\Cards\YgoProDeckCatalogService;
 use App\Services\Content\StoreSettingService;
 use App\Services\Images\ImageProcessor;
@@ -203,10 +204,10 @@ class ProductController extends Controller
         $url = trim((string) $request->input('detail.card_image_url', ''));
         if ($file !== null) {
             $processed = $processor->storeUploadedImage($file, 'cards/manual/'.$card->id, ['max_bytes' => 5_000_000]);
-            $card->update(['image_path' => $processed->path, 'image_thumb_path' => $processed->thumbPath]);
+            app(CardArtworkService::class)->recordManual($card, null, $processed->path, $processed->thumbPath);
         } elseif ($url !== '') {
             $processed = app(RemoteImageImporter::class)->store($url, 'cards/manual/'.$card->id, 'detail.card_image_url');
-            $card->update(['image_source_url' => $url, 'image_path' => $processed->path, 'image_thumb_path' => $processed->thumbPath]);
+            app(CardArtworkService::class)->recordManual($card, $url, $processed->path, $processed->thumbPath);
         }
     }
 
@@ -334,6 +335,7 @@ class ProductController extends Controller
             'detail' => $product->resolveDetail()?->toArray() ?? [], 'deck_cards' => $product->deck?->deckCards->map(fn ($row): array => ['card_id' => $row->card_id, 'card_printing_id' => $row->card_printing_id, 'zone' => $row->zone->value, 'quantity' => $row->quantity])->all() ?? [],
             'lot_items' => $product->lotItems->map(fn ($row): array => ['card_id' => $row->card_id, 'description' => $row->description, 'quantity' => $row->quantity])->all(),
             'images' => $product->images->map(fn ($image): array => ['id' => $image->id, 'path' => $image->path, 'thumb_path' => $image->thumb_path, 'alt' => $image->alt, 'sort_order' => $image->sort_order, 'is_primary' => $image->is_primary])->all(),
+            'card_artworks' => $product->singleDetail?->cardPrinting?->card?->artworks->map(fn ($artwork): array => ['id' => $artwork->id, 'path' => $artwork->path, 'thumb_path' => $artwork->thumb_path, 'source_url' => $artwork->source_url, 'is_primary' => $artwork->is_primary])->values()->all() ?? [],
         ];
     }
 

@@ -1,5 +1,8 @@
 import { Head, Link } from '@inertiajs/react';
 import AddToCartButton from '@/components/store/add-to-cart-button';
+import ArtworkGallery, {
+    type GalleryArtwork,
+} from '@/components/store/artwork-gallery';
 import LanguageFlag from '@/components/store/language-flag';
 import RarityBadge from '@/components/store/rarity-badge';
 import WishlistButton from '@/components/store/wishlist-button';
@@ -24,6 +27,7 @@ type Product = {
         alt: string;
         is_primary: boolean;
     }[];
+    artworks?: GalleryArtwork[];
     description: string | null;
     short_description: string | null;
 };
@@ -42,8 +46,6 @@ export default function ProductShow({
     meta: { title: string; description: string };
 }) {
     const t = useT();
-    const primary =
-        product.images.find((image) => image.is_primary) ?? product.images[0];
     return (
         <StorefrontLayout>
             <Head title={meta.title}>
@@ -61,31 +63,16 @@ export default function ProductShow({
                 </p>
                 <div className="grid gap-8 lg:grid-cols-[1.05fr_0.95fr]">
                     <section>
-                        <div className="overflow-hidden rounded-3xl border bg-muted">
-                            {primary?.path || product.image_path ? (
-                                <img
-                                    src={`/storage/${primary?.path ?? product.image_path}`}
-                                    alt={primary?.alt || product.name}
-                                    className="aspect-square w-full object-contain"
-                                />
-                            ) : (
-                                <div className="flex aspect-square items-center justify-center text-sm text-muted-foreground">
-                                    {t('product.image_unavailable')}
-                                </div>
-                            )}
-                        </div>
-                        {product.images.length > 1 && (
-                            <div className="mt-3 grid grid-cols-5 gap-2">
-                                {product.images.map((image) => (
-                                    <img
-                                        key={image.path}
-                                        src={`/storage/${image.thumb_path || image.path}`}
-                                        alt={image.alt || product.name}
-                                        className="aspect-square w-full rounded-lg border object-cover"
-                                    />
-                                ))}
-                            </div>
-                        )}
+                        <ArtworkGallery
+                            artworks={product.artworks ?? []}
+                            fallbackPath={product.image_path}
+                            fallbackThumbPath={
+                                product.images[0]?.thumb_path ?? null
+                            }
+                            alt={product.name}
+                            aspect="square"
+                            unavailableText={t('product.image_unavailable')}
+                        />
                     </section>
                     <section className="lg:sticky lg:top-36 lg:self-start">
                         <p className="text-sm font-medium text-primary">
@@ -163,12 +150,12 @@ export default function ProductShow({
                                     href={`/products/${item.ulid}`}
                                     className="overflow-hidden rounded-xl border"
                                 >
-                                    <div className="aspect-square bg-muted">
+                                    <div className="aspect-square bg-muted p-2">
                                         {item.image_path && (
                                             <img
                                                 src={`/storage/${item.image_path}`}
                                                 alt={item.name}
-                                                className="h-full w-full object-cover"
+                                                className="h-full w-full object-contain"
                                             />
                                         )}
                                     </div>
@@ -214,7 +201,7 @@ function DetailView({ type, detail }: { type: string; detail: Detail }) {
                                         }
                                         loading="lazy"
                                         decoding="async"
-                                        className="aspect-[4/3] w-full bg-gradient-to-br from-muted/70 to-muted/20 p-4 object-contain"
+                                        className="aspect-[4/3] w-full bg-gradient-to-br from-muted/70 to-muted/20 object-contain p-4"
                                     />
                                 )}
                                 <div className="p-3">

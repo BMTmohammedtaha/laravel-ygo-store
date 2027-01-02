@@ -369,6 +369,9 @@ class AdminBulkProductCreateTest extends TestCase
             $fakes['https://db.ygoprodeck.com/api/v7/cardinfo.php?id='.$card['id']] = Http::response([
                 'data' => [$cardData],
             ]);
+            $fakes['https://db.ygoprodeck.com/api/v7/cardinfo.php?name='.urlencode($cardData['name'])] = Http::response([
+                'data' => [$cardData],
+            ]);
         }
         $fakes['https://images.ygoprodeck.com/images/cards/*'] = fn () => Http::response($this->png(), 200, ['Content-Type' => 'image/png']);
 
